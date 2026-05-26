@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@plugin "flowbite/plugin";
+
+@source "../../node_modules/flowbite";
+
+:root{
+    --primary:#7c3aed;
+    --secondary:#06b6d4;
+    --dark:#0f172a;
+    --card:#111827;
+}
+
+body{
+    font-family: 'Inter', sans-serif;
+    background: #030712;
+    color: white;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{
+    width:8px;
+}
+
+::-webkit-scrollbar-thumb{
+    background:#7c3aed;
+    border-radius:999px;
+}
+
+/* Gradient Text */
+.gradient-text{
+    background: linear-gradient(to right,#7c3aed,#06b6d4);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+}
+
+/* Glass */
+.glass{
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    border:1px solid rgba(255,255,255,0.08);
+}
+
+/* Hover */
+.hover-scale{
+    transition:all .3s ease;
+}
+
+.hover-scale:hover{
+    transform:translateY(-5px);
+}
+
+@keyframes modalAnimation {
+
+    from {
+        opacity: 0;
+        transform: scale(.9) translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+
+}
+
+.animate-modal {
+
+    animation: modalAnimation .25s ease;
+
+}
+
+@keyframes dropdownAnimation {
+
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+}
+
+.animate-dropdown {
+
+    animation: dropdownAnimation .2s ease;
+
+}
+
+@keyframes toastAnimation {
+
+    from {
+        opacity: 0;
+        transform: translateX(50px) scale(.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+
+}
+
+.animate-toast {
+
+    animation: toastAnimation .3s ease;
+
+}
