@@ -3,54 +3,148 @@
 
 @source "../../node_modules/flowbite";
 
-:root{
-    --primary:#7c3aed;
-    --secondary:#06b6d4;
-    --dark:#0f172a;
-    --card:#111827;
+/* =====================================================
+   ROOT THEME
+===================================================== */
+
+:root {
+    --primary: #7c3aed;
+    --secondary: #06b6d4;
+    --dark: #0f172a;
+    --card: #111827;
 }
 
-body{
+/* =====================================================
+   GLOBAL BASE
+===================================================== */
+
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
     font-family: 'Inter', sans-serif;
     background: #030712;
     color: white;
 }
 
-/* Scrollbar */
-::-webkit-scrollbar{
-    width:8px;
+img,
+video {
+    max-width: 100%;
+    height: auto;
 }
 
-::-webkit-scrollbar-thumb{
-    background:#7c3aed;
-    border-radius:999px;
+button,
+a,
+input,
+select,
+textarea {
+    -webkit-tap-highlight-color: transparent;
 }
 
-/* Gradient Text */
-.gradient-text{
-    background: linear-gradient(to right,#7c3aed,#06b6d4);
-    -webkit-background-clip:text;
-    -webkit-text-fill-color:transparent;
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+::-webkit-scrollbar {
+    width: 8px;
 }
 
-/* Glass */
-.glass{
-    background: rgba(255,255,255,0.05);
+::-webkit-scrollbar-thumb {
+    background: #7c3aed;
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.responsive-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.responsive-scroll::-webkit-scrollbar {
+    height: 8px;
+}
+
+.responsive-scroll::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 999px;
+}
+
+.responsive-scroll::-webkit-scrollbar-thumb {
+    background: rgba(124, 58, 237, 0.8);
+    border-radius: 999px;
+}
+
+/* =====================================================
+   UTILITIES
+===================================================== */
+
+.gradient-text {
+    background: linear-gradient(to right, #7c3aed, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.glass {
+    background: rgba(255, 255, 255, 0.05);
     backdrop-filter: blur(12px);
-    border:1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Hover */
-.hover-scale{
-    transition:all .3s ease;
+.hover-scale {
+    transition: all .3s ease;
 }
 
-.hover-scale:hover{
-    transform:translateY(-5px);
+.hover-scale:hover {
+    transform: translateY(-5px);
 }
+
+.responsive-table {
+    width: 100%;
+    min-width: 900px;
+}
+
+.mobile-safe-bottom {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 640px) {
+    .mobile-heading {
+        font-size: 2rem;
+        line-height: 2.4rem;
+    }
+
+    .mobile-card-padding {
+        padding: 1.25rem;
+    }
+
+    .mobile-rounded {
+        border-radius: 1.75rem;
+    }
+}
+
+/* =====================================================
+   ALPINE JS
+===================================================== */
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* =====================================================
+   ANIMATIONS
+===================================================== */
 
 @keyframes modalAnimation {
-
     from {
         opacity: 0;
         transform: scale(.9) translateY(30px);
@@ -60,17 +154,13 @@ body{
         opacity: 1;
         transform: scale(1) translateY(0);
     }
-
 }
 
 .animate-modal {
-
     animation: modalAnimation .25s ease;
-
 }
 
 @keyframes dropdownAnimation {
-
     from {
         opacity: 0;
         transform: translateY(10px) scale(.98);
@@ -80,17 +170,13 @@ body{
         opacity: 1;
         transform: translateY(0) scale(1);
     }
-
 }
 
 .animate-dropdown {
-
     animation: dropdownAnimation .2s ease;
-
 }
 
 @keyframes toastAnimation {
-
     from {
         opacity: 0;
         transform: translateX(50px) scale(.95);
@@ -100,11 +186,118 @@ body{
         opacity: 1;
         transform: translateX(0) scale(1);
     }
-
 }
 
 .animate-toast {
-
     animation: toastAnimation .3s ease;
+}
 
+/* =====================================================
+   TOAST NOTIFICATION
+===================================================== */
+
+@keyframes toastEnter {
+    from {
+        opacity: 0;
+        transform: translateX(40px) scale(.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes toastExit {
+    from {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateX(40px) scale(.95);
+    }
+}
+
+@keyframes toastProgress {
+    from {
+        width: 100%;
+    }
+
+    to {
+        width: 0%;
+    }
+}
+
+.toast-enter {
+    animation: toastEnter .25s ease forwards;
+}
+
+.toast-exit {
+    animation: toastExit .25s ease forwards;
+}
+
+.toast-progress {
+    animation-name: toastProgress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+@media (max-width: 640px) {
+    @keyframes toastEnter {
+        from {
+            opacity: 0;
+            transform: translateY(-20px) scale(.95);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes toastExit {
+        from {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateY(-20px) scale(.95);
+        }
+    }
+}
+
+/* =====================================================
+   SIDEBAR INTERNAL SCROLLBAR
+===================================================== */
+
+aside .responsive-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+aside .responsive-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+aside .responsive-scroll::-webkit-scrollbar-thumb {
+    background: rgba(124, 58, 237, 0.45);
+    border-radius: 999px;
+}
+
+aside .responsive-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(124, 58, 237, 0.75);
+}
+
+/* =====================================================
+   SAFE MOBILE LAYOUT
+===================================================== */
+
+@media (max-width: 1023px) {
+    body {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
 }

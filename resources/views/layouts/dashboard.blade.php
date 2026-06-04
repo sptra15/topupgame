@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
 
-    <meta name="viewport"
+    <meta
+        name="viewport"
         content="width=device-width, initial-scale=1.0">
 
-    <title>{{ $title ?? 'Dashboard' }}</title>
+    <title>{{ $title ?? 'User Dashboard - TopUp Game' }}</title>
 
     @vite([
         'resources/css/app.css',
@@ -14,31 +15,37 @@
     ])
 </head>
 
-<body class="bg-slate-950 text-white">
+<body class="min-h-screen overflow-x-hidden bg-slate-950 text-white">
 
-<div class="flex min-h-screen">
+    {{-- Toast --}}
+    @include('components.toasts.toast-container')
 
-    {{-- Sidebar --}}
-    @include('components.sidebar.dashboard-sidebar')
+    <div class="flex min-h-screen w-full max-w-full">
 
-    <div class="flex-1 flex flex-col">
+        {{-- Desktop Sidebar --}}
+        @include('components.sidebar.dashboard-sidebar')
 
-        {{-- Navbar --}}
-        @include('components.navbar.dashboard-navbar')
+        {{-- Mobile Sidebar --}}
+        @include('components.sidebar.dashboard-mobile-sidebar')
 
-        {{-- Content --}}
-        <main class="flex-1 p-6">
+        <div class="flex min-w-0 flex-1 flex-col">
 
-            @yield('content')
+            {{-- Navbar --}}
+            @include('components.navbar.dashboard-navbar')
 
-        </main>
+            {{-- Content --}}
+            <main class="min-w-0 flex-1 overflow-x-hidden px-4 py-5 pb-28 sm:px-5 sm:py-6 sm:pb-28 lg:px-6 lg:py-7 lg:pb-7 xl:px-8">
 
-        {{-- Footer --}}
-        @include('components.footers.dashboard-footer')
+                @yield('content')
+
+            </main>
+
+        </div>
 
     </div>
 
-</div>
+    {{-- Mobile Bottom Navigation --}}
+    @include('components.navbar.dashboard-bottom-navbar')
 
 </body>
 </html>

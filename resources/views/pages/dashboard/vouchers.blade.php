@@ -2,74 +2,112 @@
 
 @section('content')
 
-<section>
+<section class="w-full max-w-full space-y-6 overflow-hidden lg:space-y-8">
 
-    {{-- Header --}}
-    <div class="mb-10">
+    <x-ui.page-header
+        title="Vouchers"
+        description="Gunakan voucher aktif untuk mendapatkan potongan harga dan cashback."
+        icon="🎁">
 
-        <h1 class="text-5xl font-black mb-4">
-            Voucher & Promo
-        </h1>
+        <x-slot name="action">
 
-        <p class="text-gray-400 text-lg">
-            Gunakan voucher untuk mendapatkan potongan harga.
-        </p>
+            <x-ui.secondary-button href="/promo">
+                Lihat Semua Promo
+            </x-ui.secondary-button>
+
+        </x-slot>
+
+    </x-ui.page-header>
+
+    {{-- Stats --}}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 sm:gap-6">
+
+        @include('components.cards.statistic-card',[
+            'title' => 'Active Vouchers',
+            'value' => '8',
+            'growth' => '10',
+            'icon' => '🎁'
+        ])
+
+        @include('components.cards.statistic-card',[
+            'title' => 'Voucher Used',
+            'value' => '24',
+            'growth' => '18',
+            'icon' => '✅'
+        ])
+
+        @include('components.cards.statistic-card',[
+            'title' => 'Cashback Earned',
+            'value' => 'Rp 42K',
+            'growth' => '15',
+            'icon' => '💰'
+        ])
+
+        @include('components.cards.statistic-card',[
+            'title' => 'Expired Soon',
+            'value' => '2',
+            'growth' => '4',
+            'icon' => '⏳'
+        ])
 
     </div>
 
     {{-- Voucher Grid --}}
-    <div class="grid lg:grid-cols-2 gap-8">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
 
-        @for($i = 0; $i < 4; $i++)
+        @include('components.cards.promo-card',[
+            'code' => 'GOLD20',
+            'title' => 'Diskon Member Gold',
+            'description' => 'Potongan 20% untuk transaksi game pilihan.',
+            'type' => 'Membership',
+            'status' => 'active',
+            'url' => '/games'
+        ])
 
-        <div class="bg-gradient-to-r from-violet-600 to-cyan-500 rounded-[40px] p-8 relative overflow-hidden">
+        @include('components.cards.promo-card',[
+            'code' => 'CASHBACK',
+            'title' => 'Cashback Wallet',
+            'description' => 'Dapatkan cashback hingga Rp 10.000.',
+            'type' => 'Cashback',
+            'status' => 'active',
+            'url' => '/games'
+        ])
 
-            <div class="relative z-10">
+        @include('components.cards.promo-card',[
+            'code' => 'WEEKEND',
+            'title' => 'Weekend Sale',
+            'description' => 'Promo akhir pekan untuk semua game populer.',
+            'type' => 'Discount',
+            'status' => 'active',
+            'url' => '/games'
+        ])
 
-                <span class="px-4 py-2 rounded-full bg-white/20 text-sm">
-                    Voucher Aktif
-                </span>
+        @include('components.cards.promo-card',[
+            'code' => 'MLBB10',
+            'title' => 'Diskon Mobile Legends',
+            'description' => 'Voucher khusus diamond Mobile Legends.',
+            'type' => 'Game Promo',
+            'status' => 'active',
+            'url' => '/games/mobile-legends'
+        ])
 
-                <h2 class="text-4xl font-black mt-6 mb-4">
-                    DISKON20
-                </h2>
+        @include('components.cards.promo-card',[
+            'code' => 'MIDNIGHT',
+            'title' => 'Promo Midnight',
+            'description' => 'Diskon top up pada jam tertentu.',
+            'type' => 'Event',
+            'status' => 'active',
+            'url' => '/games'
+        ])
 
-                <p class="text-white/80 mb-8">
-
-                    Potongan harga 20% untuk semua transaksi game.
-
-                </p>
-
-                <div class="flex items-center justify-between">
-
-                    <div>
-
-                        <p class="text-sm text-white/70">
-                            Expired
-                        </p>
-
-                        <h4 class="font-bold">
-                            30 Mei 2026
-                        </h4>
-
-                    </div>
-
-                    <button
-                        class="px-5 py-3 rounded-2xl bg-white text-black font-semibold">
-
-                        Gunakan
-
-                    </button>
-
-                </div>
-
-            </div>
-
-            <div class="absolute -right-10 -top-10 w-52 h-52 rounded-full bg-white/10"></div>
-
-        </div>
-
-        @endfor
+        @include('components.cards.promo-card',[
+            'code' => 'FF20',
+            'title' => 'Free Fire Cashback',
+            'description' => 'Cashback khusus pembelian diamond Free Fire.',
+            'type' => 'Game Promo',
+            'status' => 'active',
+            'url' => '/games'
+        ])
 
     </div>
 

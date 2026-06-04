@@ -8,7 +8,7 @@
 
     <div
         id="{{ $id }}"
-        class="hidden absolute right-0 top-full mt-4 w-72 rounded-[30px] bg-slate-900 border border-white/10 shadow-2xl overflow-hidden z-50 animate-dropdown">
+        class="absolute right-0 top-full z-50 mt-3 hidden w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-slate-900 shadow-2xl animate-dropdown sm:w-80">
 
         {{ $slot }}
 

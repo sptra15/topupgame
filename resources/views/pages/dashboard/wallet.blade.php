@@ -2,96 +2,218 @@
 
 @section('content')
 
-<section>
+<section class="w-full max-w-full space-y-6 overflow-hidden lg:space-y-8">
 
-    {{-- Header --}}
-    <div class="mb-10">
+    <x-ui.page-header
+        title="Wallet"
+        description="Kelola saldo wallet untuk pembayaran top up yang lebih cepat."
+        icon="💰">
 
-        <h1 class="text-5xl font-black mb-4">
-            Wallet
-        </h1>
+        <x-slot name="action">
 
-        <p class="text-gray-400 text-lg">
-            Kelola saldo wallet dan deposit akun kamu.
-        </p>
+            <x-ui.primary-button onclick="openModal('topupWalletModal')">
+                + Isi Saldo
+            </x-ui.primary-button>
 
-    </div>
+        </x-slot>
 
-    {{-- Balance Card --}}
-    <div class="bg-gradient-to-r from-violet-600 to-cyan-500 rounded-[40px] p-10 mb-10 relative overflow-hidden">
+    </x-ui.page-header>
+
+    {{-- Wallet Banner --}}
+    <div class="relative overflow-hidden rounded-[28px] border border-white/10 bg-linear-to-r from-violet-600 to-cyan-500 p-6 sm:rounded-[40px] sm:p-8 lg:p-10">
+
+        <div class="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/10"></div>
 
         <div class="relative z-10">
 
-            <p class="text-white/80 mb-4">
-                Total Saldo
-            </p>
+            <span class="mb-4 inline-flex rounded-full bg-white/20 px-4 py-2 text-sm">
+                Saldo Wallet
+            </span>
 
-            <h2 class="text-6xl font-black mb-8">
-                Rp 500.000
+            <h2 class="text-4xl font-black sm:text-5xl lg:text-6xl">
+                Rp 185.000
             </h2>
 
-            <div class="flex flex-wrap gap-4">
-
-                <button
-                    class="px-6 py-4 rounded-2xl bg-white text-black font-semibold hover:scale-105 transition">
-
-                    Deposit
-
-                </button>
-
-                <button
-                    class="px-6 py-4 rounded-2xl border border-white/20 hover:bg-white/10">
-
-                    Riwayat Wallet
-
-                </button>
-
-            </div>
+            <p class="mt-4 max-w-xl leading-relaxed text-white/80">
+                Gunakan saldo wallet untuk mempercepat pembayaran top up tanpa perlu memilih payment gateway kembali.
+            </p>
 
         </div>
 
-        <div class="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-white/10"></div>
+    </div>
+
+    {{-- Stats --}}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 sm:gap-6">
+
+        @include('components.cards.statistic-card',[
+            'title' => 'Wallet Balance',
+            'value' => 'Rp 185K',
+            'growth' => '12',
+            'icon' => '💰'
+        ])
+
+        @include('components.cards.statistic-card',[
+            'title' => 'Total Top Up',
+            'value' => 'Rp 780K',
+            'growth' => '16',
+            'icon' => '⬆️'
+        ])
+
+        @include('components.cards.statistic-card',[
+            'title' => 'Wallet Usage',
+            'value' => 'Rp 595K',
+            'growth' => '8',
+            'icon' => '⬇️'
+        ])
+
+        @include('components.cards.statistic-card',[
+            'title' => 'Cashback',
+            'value' => 'Rp 42K',
+            'growth' => '24',
+            'icon' => '🎁'
+        ])
 
     </div>
 
-    {{-- Deposit Form --}}
-    <div class="bg-slate-900 border border-white/10 rounded-[40px] p-10">
+    {{-- History --}}
+    <x-ui.card>
 
-        <h2 class="text-3xl font-black mb-8">
-            Deposit Saldo
+        <x-ui.section-header
+            title="Wallet History"
+            description="Riwayat saldo masuk dan saldo keluar."/>
+
+        <div class="space-y-4">
+
+            @php
+                $histories = [
+                    ['title' => 'Top Up Wallet', 'date' => '26 Mei 2026, 10:00', 'amount' => '+ Rp 100.000', 'type' => 'income', 'icon' => '⬆️'],
+                    ['title' => 'Pembayaran Mobile Legends', 'date' => '26 Mei 2026, 20:30', 'amount' => '- Rp 40.000', 'type' => 'expense', 'icon' => '🎮'],
+                    ['title' => 'Cashback Member Gold', 'date' => '25 Mei 2026, 12:45', 'amount' => '+ Rp 5.000', 'type' => 'income', 'icon' => '🎁'],
+                    ['title' => 'Pembayaran Free Fire', 'date' => '24 Mei 2026, 18:10', 'amount' => '- Rp 25.000', 'type' => 'expense', 'icon' => '🔥'],
+                ];
+            @endphp
+
+            @foreach($histories as $history)
+
+                <div class="flex items-center justify-between gap-5 rounded-3xl bg-white/5 p-5">
+
+                    <div class="flex min-w-0 items-center gap-4">
+
+                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-2xl">
+                            {{ $history['icon'] }}
+                        </div>
+
+                        <div class="min-w-0">
+
+                            <h3 class="font-bold">
+                                {{ $history['title'] }}
+                            </h3>
+
+                            <p class="mt-1 text-sm text-gray-400">
+                                {{ $history['date'] }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <span class="whitespace-nowrap font-black {{ $history['type'] === 'income' ? 'text-green-400' : 'text-red-400' }}">
+                        {{ $history['amount'] }}
+                    </span>
+
+                </div>
+
+            @endforeach
+
+        </div>
+
+    </x-ui.card>
+
+</section>
+
+{{-- Top Up Wallet Modal --}}
+<x-modals.modal id="topupWalletModal">
+
+    <x-modals.modal-header>
+
+        <h2 class="text-2xl font-black">
+            Isi Saldo Wallet
         </h2>
 
-        <form class="space-y-6">
+        <p class="mt-2 text-gray-400">
+            Pilih nominal dan metode pembayaran wallet.
+        </p>
 
-            @include('components.forms.input',[
-                'label' => 'Nominal Deposit',
-                'name' => 'amount',
-                'placeholder' => 'Masukkan Nominal'
-            ])
+    </x-modals.modal-header>
 
-            @include('components.forms.select',[
-                'label' => 'Metode Pembayaran',
-                'name' => 'payment_method'
-            ])
+    <x-modals.modal-body>
 
-                <option>QRIS</option>
-                <option>DANA</option>
-                <option>OVO</option>
-                <option>Bank Transfer</option>
+        <form class="space-y-5">
 
-            @endinclude
+            <x-forms.select
+                label="Nominal Saldo"
+                name="wallet_amount"
+                placeholder="Pilih nominal saldo"
+                icon="💰">
 
-            <button
-                class="w-full py-4 rounded-2xl bg-violet-600 hover:bg-violet-700 font-semibold text-lg">
+                <option value="50000" class="bg-slate-900 text-white">
+                    Rp 50.000
+                </option>
 
-                Deposit Sekarang
+                <option value="100000" class="bg-slate-900 text-white">
+                    Rp 100.000
+                </option>
 
-            </button>
+                <option value="250000" class="bg-slate-900 text-white">
+                    Rp 250.000
+                </option>
+
+                <option value="500000" class="bg-slate-900 text-white">
+                    Rp 500.000
+                </option>
+
+            </x-forms.select>
+
+            <x-forms.select
+                label="Metode Pembayaran"
+                name="payment_method"
+                placeholder="Pilih metode pembayaran"
+                icon="💳">
+
+                <option value="qris" class="bg-slate-900 text-white">
+                    QRIS
+                </option>
+
+                <option value="dana" class="bg-slate-900 text-white">
+                    DANA
+                </option>
+
+                <option value="ovo" class="bg-slate-900 text-white">
+                    OVO
+                </option>
+
+                <option value="virtual-account" class="bg-slate-900 text-white">
+                    Virtual Account
+                </option>
+
+            </x-forms.select>
 
         </form>
 
-    </div>
+    </x-modals.modal-body>
 
-</section>
+    <x-modals.modal-footer>
+
+        <x-ui.secondary-button onclick="closeModal()">
+            Cancel
+        </x-ui.secondary-button>
+
+        <x-ui.primary-button onclick="showToast('success','Permintaan isi saldo wallet berhasil dibuat.'); closeModal();">
+            Lanjut Bayar
+        </x-ui.primary-button>
+
+    </x-modals.modal-footer>
+
+</x-modals.modal>
 
 @endsection

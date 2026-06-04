@@ -1,4 +1,4 @@
 <div
     id="toastContainer"
-    class="fixed top-5 right-5 z-[9999] flex flex-col gap-4 w-full max-w-sm">
+    class="pointer-events-none fixed right-4 top-4 z-[100] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-3 sm:right-6 sm:top-6">
 </div>

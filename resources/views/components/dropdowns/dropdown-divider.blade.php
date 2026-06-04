@@ -1,1 +1,1 @@
-<div class="border-t border-white/10"></div>
+<div class="my-2 border-t border-white/10"></div>

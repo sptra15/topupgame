@@ -1,75 +1,97 @@
 @props([
     'id' => 'confirmationModal',
-    'title' => 'Konfirmasi',
-    'message' => 'Apakah anda yakin?',
+    'title' => 'Confirm Action',
+    'message' => 'Apakah kamu yakin ingin melanjutkan tindakan ini?',
     'confirmText' => 'Confirm',
-    'cancelText' => 'Cancel',
-    'confirmColor' => 'red',
+    'confirmColor' => 'red'
 ])
+
+@php
+    $buttonClasses = [
+        'red' => 'bg-red-600 text-white hover:bg-red-700',
+        'yellow' => 'bg-yellow-500 text-black hover:bg-yellow-600',
+        'green' => 'bg-green-600 text-white hover:bg-green-700',
+        'violet' => 'bg-violet-600 text-white hover:bg-violet-700',
+        'cyan' => 'bg-cyan-600 text-white hover:bg-cyan-700',
+    ];
+
+    $confirmButtonClass = $buttonClasses[$confirmColor]
+        ?? $buttonClasses['red'];
+@endphp
 
 <div
     id="{{ $id }}"
-    tabindex="-1"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-5">
+    class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto p-4 sm:p-5">
 
-    {{-- Backdrop --}}
+    {{-- Overlay --}}
     <div
-        onclick="closeModal()"
-        class="absolute inset-0 bg-black/70 backdrop-blur-sm">
+        class="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        onclick="closeModal('{{ $id }}')">
     </div>
 
-    {{-- Modal --}}
-    <div
-        class="relative w-full max-w-md rounded-[35px] bg-slate-900 border border-white/10 overflow-hidden animate-modal">
+    {{-- Content --}}
+    <div class="relative my-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-slate-900 shadow-2xl animate-modal">
 
-        {{-- Header --}}
-        <div class="p-8 border-b border-white/10">
+        <div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-6 sm:py-6">
 
-            <div class="flex items-start gap-5">
+            <div class="min-w-0">
 
-                {{-- Icon --}}
-                <div
-                    class="w-16 h-16 rounded-2xl bg-red-500/20 flex items-center justify-center text-3xl">
+                <h2 class="wrap-break-word text-2xl font-black">
 
-                    ⚠️
+                    {{ $title }}
 
-                </div>
+                </h2>
 
-                <div>
+                <p class="mt-2 text-sm text-gray-400">
 
-                    <h3 class="text-3xl font-black mb-3">
-                        {{ $title }}
-                    </h3>
+                    Confirmation required
 
-                    <p class="text-gray-400 leading-relaxed">
-                        {{ $message }}
-                    </p>
-
-                </div>
+                </p>
 
             </div>
 
-        </div>
-
-        {{-- Footer --}}
-        <div class="flex items-center justify-end gap-4 p-6">
-
-            {{-- Cancel --}}
             <button
-                onclick="closeModal()"
-                class="px-5 py-3 rounded-2xl border border-white/10 hover:bg-white/10 transition">
+                type="button"
+                onclick="closeModal('{{ $id }}')"
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/5 transition hover:bg-white/10">
 
-                {{ $cancelText }}
+                ✕
 
             </button>
 
-            {{-- Confirm --}}
+        </div>
+
+        <div class="px-5 py-6 sm:px-6">
+
+            <div class="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-yellow-500/20 text-3xl">
+
+                ⚠️
+
+            </div>
+
+            <p class="leading-relaxed text-gray-300">
+
+                {{ $message }}
+
+            </p>
+
+        </div>
+
+        <div class="flex flex-col gap-3 border-t border-white/10 px-5 py-5 sm:flex-row sm:justify-end sm:px-6">
+
             <button
-                class="px-5 py-3 rounded-2xl transition
-                {{ $confirmColor == 'red' ? 'bg-red-600 hover:bg-red-700' : '' }}
-                {{ $confirmColor == 'violet' ? 'bg-violet-600 hover:bg-violet-700' : '' }}
-                {{ $confirmColor == 'yellow' ? 'bg-yellow-500 hover:bg-yellow-600' : '' }}
-                {{ $confirmColor == 'green' ? 'bg-green-600 hover:bg-green-700' : '' }}">
+                type="button"
+                onclick="closeModal('{{ $id }}')"
+                class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3 font-bold transition hover:bg-white/10">
+
+                Cancel
+
+            </button>
+
+            <button
+                type="button"
+                onclick="showToast('success','Aksi berhasil dijalankan.'); closeModal('{{ $id }}');"
+                class="rounded-2xl px-5 py-3 font-bold transition {{ $confirmButtonClass }}">
 
                 {{ $confirmText }}
 

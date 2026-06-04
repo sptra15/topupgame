@@ -2,24 +2,179 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('superadmin')->group(function () {
+/*
+|--------------------------------------------------------------------------
+| PUBLIC FRONTEND ROUTES
+|--------------------------------------------------------------------------
+*/
 
-    Route::view('/dashboard', 'pages.superadmin.dashboard');
+Route::view('/', 'pages.public.home')->name('home');
 
-    Route::view('/admins', 'pages.superadmin.admins.index');
+Route::view('/games', 'pages.public.games')->name('games.index');
 
-    Route::view('/licenses', 'pages.superadmin.licenses.index');
+Route::view('/games/{slug}', 'pages.public.game-detail')->name('games.show');
 
-    Route::view('/themes', 'pages.superadmin.themes.index');
+Route::view('/games/mobile-legends', 'pages.public.game-detail')->name('games.detail');
 
-    Route::view('/monitoring', 'pages.superadmin.monitoring.index');
+Route::view('/promo', 'pages.public.promo')->name('promo.index');
 
-    Route::view('/logs', 'pages.superadmin.logs.index');
+Route::view('/news', 'pages.public.news')->name('news');
 
-    Route::view('/security', 'pages.superadmin.security.index');
+Route::view('/cek-transaksi', 'pages.public.transaction-check')->name('transaction.check');
 
-    Route::view('/backups', 'pages.superadmin.backups.index');
+Route::view('/checkout', 'pages.public.checkout')->name('checkout');
 
-    Route::view('/analytics', 'pages.superadmin.analytics.index');
+Route::view('/payment-status', 'pages.public.payment-status')->name('payment.status');
+
+Route::view('/maintenance-preview', 'pages.public.maintenance-preview')->name('maintenance.preview');
+
+Route::view('/ui-test/states', 'pages.public.ui-state-test')->name('ui.states.test');
+
+Route::view('/ui-test/components', 'pages.public.ui-component-test')->name('ui.components.test');
+
+
+/*
+|--------------------------------------------------------------------------
+| AUTH UI ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::view('/login', 'pages.auth.login')->name('login');
+
+Route::view('/register', 'pages.auth.register')->name('register');
+
+Route::view('/forgot-password', 'pages.auth.forgot-password')->name('forgot-password');
+
+Route::view('/otp', 'pages.auth.otp')->name('otp');
+
+Route::view('/verification', 'pages.auth.verification')->name('verification');
+
+
+/*
+|--------------------------------------------------------------------------
+| USER DASHBOARD UI ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('dashboard')->name('dashboard.')->group(function () {
+
+    Route::view('/', 'pages.dashboard.index')->name('index');
+
+    Route::view('/transactions', 'pages.dashboard.transactions')->name('transactions');
+
+    Route::view('/wallet', 'pages.dashboard.wallet')->name('wallet');
+
+    Route::view('/vouchers', 'pages.dashboard.vouchers')->name('vouchers');
+
+    Route::view('/membership', 'pages.dashboard.membership')->name('membership');
+
+    Route::view('/notifications', 'pages.dashboard.notifications')->name('notifications');
+
+    Route::view('/settings', 'pages.dashboard.settings')->name('settings');
+
+    Route::view('/profile', 'pages.dashboard.profile')->name('profile');
+
+});
+
+/*
+|--------------------------------------------------------------------------
+| TEMPORARY LOGOUT ROUTE — UI PREVIEW ONLY
+|--------------------------------------------------------------------------
+|
+| Route ini hanya digunakan selama tahap UI/UX.
+| Ganti dengan versi production ketika authentication backend dibuat.
+|
+*/
+
+Route::post('/logout', function () {
+
+    return redirect()
+        ->route('home');
+
+})->name('logout');
+
+
+/*
+|--------------------------------------------------------------------------
+| ADMIN PANEL UI ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('admin')->name('admin.')->group(function () {
+
+    Route::view('/dashboard', 'pages.admin.dashboard')->name('dashboard');
+
+    Route::view('/products', 'pages.admin.products.index')->name('products.index');
+
+    Route::view('/games', 'pages.admin.games.index')->name('games.index');
+
+    Route::view('/categories', 'pages.admin.categories.index')->name('categories.index');
+
+    Route::view('/transactions', 'pages.admin.transactions.index')->name('transactions.index');
+
+    Route::view('/payments', 'pages.admin.payments.index')->name('payments.index');
+
+    Route::view('/promos', 'pages.admin.promos.index')->name('promos.index');
+
+    Route::view('/cms', 'pages.admin.cms.index')->name('cms.index');
+
+    Route::view('/media', 'pages.admin.media.index')->name('media.index');
+
+    Route::view('/reports', 'pages.admin.reports.index')->name('reports.index');
+
+    Route::view('/customers', 'pages.admin.customers.index')->name('customers.index');
+
+    Route::view('/blogs', 'pages.admin.blogs.index')->name('blogs.index');
+
+});
+
+
+/*
+|--------------------------------------------------------------------------
+| SUPER ADMIN PANEL UI ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('superadmin')->name('superadmin.')->group(function () {
+
+    Route::view('/dashboard', 'pages.superadmin.dashboard')->name('dashboard');
+
+    Route::view('/transactions', 'pages.superadmin.transactions.index')->name('transactions.index');
+
+    Route::view('/customers', 'pages.superadmin.customers.index')->name('customers.index');
+
+    Route::view('/products', 'pages.superadmin.products.index')->name('products.index');
+
+    Route::view('/promotions', 'pages.superadmin.promos.index')->name('promos.index');
+
+    Route::view('/reports', 'pages.superadmin.reports.index')->name('reports.index');
+
+    Route::view('/games', 'pages.superadmin.games.index')->name('games.index');
+
+    Route::view('/admins', 'pages.superadmin.admins.index')->name('admins.index');
+
+    Route::view('/licenses', 'pages.superadmin.licenses.index')->name('licenses.index');
+
+    Route::view('/themes', 'pages.superadmin.themes.index')->name('themes.index');
+
+    Route::view('/monitoring', 'pages.superadmin.monitoring.index')->name('monitoring.index');
+
+    Route::view('/activity-logs', 'pages.superadmin.activity-logs.index')->name('activity-logs.index');
+
+    Route::view('/security-logs', 'pages.superadmin.security-logs.index')->name('security-logs.index');
+
+    Route::view('/roles', 'pages.superadmin.roles.index')->name('roles.index');
+
+    Route::view('/backups', 'pages.superadmin.backups.index')->name('backups.index');
+
+    Route::view('/seo-analytics', 'pages.superadmin.seo-analytics.index')->name('seo-analytics.index');
+
+    Route::view('/api-settings', 'pages.superadmin.api-settings.index')->name('api-settings.index');
+
+    Route::view('/system-settings', 'pages.superadmin.system-settings.index')->name('system-settings.index');
+
+    Route::view('/notification-settings', 'pages.superadmin.notification-settings.index')->name('notification-settings.index');
+
+    Route::view('/system-health', 'pages.superadmin.system-health.index')->name('system-health.index');
 
 });

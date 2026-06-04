@@ -1,16 +1,55 @@
-<div class="animate-pulse rounded-3xl border border-white/10 overflow-hidden">
+@props([
+    'rows' => 6,
+    'columns' => 5
+])
 
-    <div class="h-16 bg-slate-900 border-b border-white/10"></div>
+<div class="w-full max-w-full overflow-hidden">
 
-    <div class="space-y-4 p-6">
+    <div class="w-full overflow-x-auto rounded-[28px] border border-white/10 bg-slate-900">
 
-        <div class="h-12 bg-white/5 rounded-2xl"></div>
+        <table class="w-full min-w-[900px]">
 
-        <div class="h-12 bg-white/5 rounded-2xl"></div>
+            <thead class="bg-white/5">
 
-        <div class="h-12 bg-white/5 rounded-2xl"></div>
+                <tr>
 
-        <div class="h-12 bg-white/5 rounded-2xl"></div>
+                    @for($i = 0; $i < $columns; $i++)
+
+                        <th class="px-6 py-5">
+
+                            <div class="h-4 w-28 rounded-full bg-white/10 animate-pulse"></div>
+
+                        </th>
+
+                    @endfor
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @for($row = 0; $row < $rows; $row++)
+
+                    <tr class="border-t border-white/5">
+
+                        @for($col = 0; $col < $columns; $col++)
+
+                            <td class="px-6 py-5">
+
+                                <div class="h-5 w-full max-w-[180px] rounded-full bg-white/10 animate-pulse"></div>
+
+                            </td>
+
+                        @endfor
+
+                    </tr>
+
+                @endfor
+
+            </tbody>
+
+        </table>
 
     </div>
 

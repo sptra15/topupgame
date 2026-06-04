@@ -2,202 +2,121 @@
 
 @section('content')
 
-<section class="space-y-8">
+<section class="w-full max-w-full space-y-6 overflow-hidden lg:space-y-8">
 
-    {{-- Header --}}
-    <div>
+    <x-ui.page-header
+        title="Account Settings"
+        description="Atur preferensi notifikasi, keamanan, dan tampilan akun kamu."
+        icon="⚙️"/>
 
-        <h1 class="text-5xl font-black mb-4">
-            Settings
-        </h1>
+    <div class="grid grid-cols-1 gap-6 lg:gap-8 xl:grid-cols-3">
 
-        <p class="text-gray-400 text-lg">
-            Kelola pengaturan akun anda.
-        </p>
+        {{-- Left Menu --}}
+        <div>
+
+            <x-ui.card padding="p-4">
+
+                <div class="space-y-2">
+
+                    <button class="w-full rounded-2xl bg-violet-600 px-5 py-4 text-left">
+                        Account Preferences
+                    </button>
+
+                    <button class="w-full rounded-2xl px-5 py-4 text-left transition hover:bg-white/5">
+                        Notifications
+                    </button>
+
+                    <button class="w-full rounded-2xl px-5 py-4 text-left transition hover:bg-white/5">
+                        Security
+                    </button>
+
+                    <button class="w-full rounded-2xl px-5 py-4 text-left transition hover:bg-white/5">
+                        Privacy
+                    </button>
+
+                </div>
+
+            </x-ui.card>
+
+        </div>
+
+        {{-- Settings --}}
+        <div class="space-y-6 xl:col-span-2">
+
+            <x-ui.card>
+
+                <x-ui.section-header
+                    title="Notification Preferences"
+                    description="Pilih notifikasi yang ingin kamu terima."/>
+
+                <div class="space-y-4">
+
+                    @include('components.forms.checkbox',[
+                        'label' => 'Email Transaction Updates',
+                        'name' => 'email_transaction',
+                        'description' => 'Terima informasi perubahan status transaksi melalui email.',
+                        'checked' => true
+                    ])
+
+                    @include('components.forms.checkbox',[
+                        'label' => 'Promo & Voucher',
+                        'name' => 'promo_voucher',
+                        'description' => 'Terima informasi promo dan voucher member terbaru.',
+                        'checked' => true
+                    ])
+
+                    @include('components.forms.checkbox',[
+                        'label' => 'Membership Updates',
+                        'name' => 'membership_updates',
+                        'description' => 'Terima informasi perubahan level dan benefit membership.',
+                        'checked' => true
+                    ])
+
+                </div>
+
+            </x-ui.card>
+
+            <x-ui.card>
+
+                <x-ui.section-header
+                    title="Security Preferences"
+                    description="Atur perlindungan tambahan untuk akun kamu."/>
+
+                <div class="space-y-4">
+
+                    @include('components.forms.checkbox',[
+                        'label' => 'Login Notification',
+                        'name' => 'login_notification',
+                        'description' => 'Kirim email setiap kali akun login dari perangkat baru.',
+                        'checked' => true
+                    ])
+
+                    @include('components.forms.checkbox',[
+                        'label' => 'Email Verification for Wallet',
+                        'name' => 'wallet_verification',
+                        'description' => 'Gunakan konfirmasi email untuk transaksi wallet tertentu.',
+                        'checked' => false
+                    ])
+
+                </div>
+
+            </x-ui.card>
+
+            <div class="flex flex-col justify-end gap-3 sm:flex-row">
+
+                <x-ui.secondary-button>
+                    Reset
+                </x-ui.secondary-button>
+
+                <x-ui.primary-button onclick="showToast('success','Pengaturan akun berhasil disimpan.')">
+                    Save Settings
+                </x-ui.primary-button>
+
+            </div>
+
+        </div>
 
     </div>
-
-    {{-- Tabs --}}
-    <x-tabs.tabs>
-
-        {{-- Navigation --}}
-        <x-slot name="nav">
-
-            <x-tabs.tab-button
-                tab="profileTab"
-                :active="true">
-
-                Profile
-
-            </x-tabs.tab-button>
-
-            <x-tabs.tab-button
-                tab="securityTab">
-
-                Security
-
-            </x-tabs.tab-button>
-
-            <x-tabs.tab-button
-                tab="notificationsTab">
-
-                Notifications
-
-            </x-tabs.tab-button>
-
-            <x-tabs.tab-button
-                tab="appearanceTab">
-
-                Appearance
-
-            </x-tabs.tab-button>
-
-        </x-slot>
-
-        {{-- Profile Tab --}}
-        <x-tabs.tab-content
-            id="profileTab"
-            :active="true">
-
-            <div
-                class="bg-slate-900 border border-white/10 rounded-[40px] p-8">
-
-                <h2 class="text-3xl font-black mb-8">
-                    Profile Settings
-                </h2>
-
-                <div class="grid md:grid-cols-2 gap-6">
-
-                    @include('components.forms.input',[
-                        'label' => 'Full Name',
-                        'name' => 'name',
-                        'placeholder' => 'Masukkan nama'
-                    ])
-
-                    @include('components.forms.input',[
-                        'label' => 'Email',
-                        'name' => 'email',
-                        'placeholder' => 'Masukkan email'
-                    ])
-
-                </div>
-
-            </div>
-
-        </x-tabs.tab-content>
-
-        {{-- Security Tab --}}
-        <x-tabs.tab-content id="securityTab">
-
-            <div
-                class="bg-slate-900 border border-white/10 rounded-[40px] p-8">
-
-                <h2 class="text-3xl font-black mb-8">
-                    Security Settings
-                </h2>
-
-                <div class="space-y-6">
-
-                    @include('components.forms.input',[
-                        'label' => 'Password Lama',
-                        'name' => 'old_password',
-                        'placeholder' => 'Masukkan password lama'
-                    ])
-
-                    @include('components.forms.input',[
-                        'label' => 'Password Baru',
-                        'name' => 'new_password',
-                        'placeholder' => 'Masukkan password baru'
-                    ])
-
-                </div>
-
-            </div>
-
-        </x-tabs.tab-content>
-
-        {{-- Notifications Tab --}}
-        <x-tabs.tab-content id="notificationsTab">
-
-            <div
-                class="bg-slate-900 border border-white/10 rounded-[40px] p-8">
-
-                <h2 class="text-3xl font-black mb-8">
-                    Notification Settings
-                </h2>
-
-                <div class="space-y-5">
-
-                    <div
-                        class="flex items-center justify-between p-5 rounded-3xl bg-white/5">
-
-                        <div>
-
-                            <h3 class="font-bold mb-2">
-                                Email Notifications
-                            </h3>
-
-                            <p class="text-sm text-gray-400">
-                                Terima notifikasi melalui email.
-                            </p>
-
-                        </div>
-
-                        <input type="checkbox" class="w-6 h-6">
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </x-tabs.tab-content>
-
-        {{-- Appearance Tab --}}
-        <x-tabs.tab-content id="appearanceTab">
-
-            <div
-                class="bg-slate-900 border border-white/10 rounded-[40px] p-8">
-
-                <h2 class="text-3xl font-black mb-8">
-                    Appearance Settings
-                </h2>
-
-                <div class="grid md:grid-cols-3 gap-5">
-
-                    <div
-                        class="p-6 rounded-3xl bg-white/5 border border-violet-500">
-
-                        <div
-                            class="h-40 rounded-2xl bg-slate-950 mb-5">
-                        </div>
-
-                        <h3 class="font-bold">
-                            Dark Mode
-                        </h3>
-
-                    </div>
-
-                    <div
-                        class="p-6 rounded-3xl bg-white/5 border border-white/10">
-
-                        <div
-                            class="h-40 rounded-2xl bg-gray-100 mb-5">
-                        </div>
-
-                        <h3 class="font-bold text-black">
-                            Light Mode
-                        </h3>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </x-tabs.tab-content>
-
-    </x-tabs.tabs>
 
 </section>
 

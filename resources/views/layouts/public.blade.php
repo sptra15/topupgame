@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
 
     <title>{{ $title ?? 'TopUp Game' }}</title>
 
@@ -12,15 +15,33 @@
     ])
 </head>
 
-<body class="bg-slate-950 text-white">
+<body class="min-h-screen overflow-x-hidden bg-slate-950 text-white">
 
+    {{-- Toast Notification --}}
+    @include('components.toasts.toast-container')
+
+    {{-- Desktop Navbar --}}
     @include('components.navbar.public-navbar')
 
-    <main>
+    {{-- Mobile Slide Menu --}}
+    @include('components.navbar.public-mobile-menu')
+
+    {{-- Main Content --}}
+    <main class="min-h-screen w-full max-w-full overflow-x-hidden">
+
         @yield('content')
+
     </main>
 
-    @include('components.footers.public-footer')
+    {{-- Footer --}}
+    <div class="pb-20 lg:pb-0">
+
+        @include('components.footers.public-footer')
+
+    </div>
+
+    {{-- Mobile Bottom Navigation --}}
+    @include('components.navbar.public-bottom-navbar')
 
 </body>
 </html>

@@ -1,30 +1,30 @@
-<div class="bg-slate-900 border border-white/10 rounded-[40px] overflow-hidden">
+<div class="w-full max-w-full overflow-hidden">
 
-    <div class="overflow-x-auto">
+    <div class="w-full overflow-x-auto rounded-[28px] sm:rounded-[40px] border border-white/10 bg-slate-900">
 
-        <table class="w-full">
+        <table class="w-full min-w-[900px]">
 
             <thead class="bg-white/5">
 
                 <tr>
 
-                    <th class="px-6 py-5 text-left">
+                    <th class="px-4 sm:px-6 py-5 text-left text-sm sm:text-base font-semibold whitespace-nowrap">
                         Product
                     </th>
 
-                    <th class="px-6 py-5 text-left">
+                    <th class="px-4 sm:px-6 py-5 text-left text-sm sm:text-base font-semibold whitespace-nowrap">
                         Game
                     </th>
 
-                    <th class="px-6 py-5 text-left">
+                    <th class="px-4 sm:px-6 py-5 text-left text-sm sm:text-base font-semibold whitespace-nowrap">
                         Price
                     </th>
 
-                    <th class="px-6 py-5 text-left">
+                    <th class="px-4 sm:px-6 py-5 text-left text-sm sm:text-base font-semibold whitespace-nowrap">
                         Status
                     </th>
 
-                    <th class="px-6 py-5 text-right">
+                    <th class="px-4 sm:px-6 py-5 text-right text-sm sm:text-base font-semibold whitespace-nowrap">
                         Action
                     </th>
 
@@ -36,71 +36,80 @@
 
                 @for($i = 0; $i < 6; $i++)
 
-                <tr class="border-t border-white/5 hover:bg-white/5 transition">
+                    <tr class="border-t border-white/5 hover:bg-white/5 transition">
 
-                    <td class="px-6 py-5">
+                        {{-- Product --}}
+                        <td class="px-4 sm:px-6 py-5 whitespace-nowrap">
 
-                        <div class="flex items-center gap-4">
+                            <div class="flex items-center gap-3 sm:gap-4">
 
-                            <img
-                                src="https://images.unsplash.com/photo-1542751371-adc38448a05e"
-                                class="w-14 h-14 rounded-2xl object-cover">
+                                <img
+                                    src="https://images.unsplash.com/photo-1542751371-adc38448a05e"
+                                    class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover shrink-0">
 
-                            <div>
+                                <div>
 
-                                <h3 class="font-bold">
-                                    172 Diamond
-                                </h3>
+                                    <h3 class="font-bold text-sm sm:text-base">
+                                        172 Diamond
+                                    </h3>
 
-                                <p class="text-sm text-gray-400">
-                                    Product ID #P00{{ $i }}
-                                </p>
+                                    <p class="text-xs sm:text-sm text-gray-400">
+                                        Product ID #P00{{ $i }}
+                                    </p>
+
+                                </div>
 
                             </div>
 
-                        </div>
+                        </td>
 
-                    </td>
+                        {{-- Game --}}
+                        <td class="px-4 sm:px-6 py-5 whitespace-nowrap text-sm sm:text-base">
+                            Mobile Legends
+                        </td>
 
-                    <td class="px-6 py-5">
-                        Mobile Legends
-                    </td>
+                        {{-- Price --}}
+                        <td class="px-4 sm:px-6 py-5 whitespace-nowrap">
 
-                    <td class="px-6 py-5 font-semibold text-violet-400">
-                        Rp 50.000
-                    </td>
+                            <span class="font-semibold text-violet-400 text-sm sm:text-base">
+                                Rp 50.000
+                            </span>
 
-                    <td class="px-6 py-5">
+                        </td>
 
-                        @include('components.badges.status-badge',[
-                            'status' => 'active'
-                        ])
+                        {{-- Status --}}
+                        <td class="px-4 sm:px-6 py-5 whitespace-nowrap">
 
-                    </td>
+                            @include('components.badges.status-badge',[
+                                'status' => 'active'
+                            ])
 
-                    <td class="px-6 py-5">
+                        </td>
 
-                        <div class="flex items-center justify-end gap-3">
+                        {{-- Action --}}
+                        <td class="px-4 sm:px-6 py-5 whitespace-nowrap">
 
-                            <button
-                                class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-sm">
+                            <div class="flex items-center justify-end gap-2 sm:gap-3">
 
-                                Edit
+                                <button
+                                    class="px-3 sm:px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-xs sm:text-sm transition">
 
-                            </button>
+                                    Edit
 
-                            <button
-                                class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-sm">
+                                </button>
 
-                                Delete
+                                <button
+                                    class="px-3 sm:px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-xs sm:text-sm transition">
 
-                            </button>
+                                    Delete
 
-                        </div>
+                                </button>
 
-                    </td>
+                            </div>
 
-                </tr>
+                        </td>
+
+                    </tr>
 
                 @endfor
 

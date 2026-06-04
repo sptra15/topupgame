@@ -1,91 +1,323 @@
-<aside class="w-72 bg-slate-900 border-r border-white/10 hidden lg:flex flex-col">
+<aside class="hidden min-h-screen w-72 shrink-0 border-r border-white/10 bg-slate-950 lg:block">
 
-    <div class="h-20 flex items-center px-6 border-b border-white/10">
+    <div class="sticky top-0 flex h-screen flex-col overflow-y-auto p-5">
 
-        <h1 class="text-2xl font-black">
-            Admin Panel
-        </h1>
+        {{-- =====================================================
+            BRAND
+        ====================================================== --}}
+        <a
+            href="{{ route('admin.dashboard') }}"
+            class="flex items-center gap-3">
 
-    </div>
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-violet-600 to-cyan-500 text-sm font-black shadow-lg shadow-violet-500/20">
 
-    <div class="flex-1 p-4 space-y-2 overflow-y-auto">
+                TG
 
-        <a href="/admin/dashboard"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl bg-violet-600">
+            </div>
 
-            Dashboard
+            <div class="min-w-0">
 
-        </a>
+                <h1 class="truncate text-lg font-black">
 
-        <a href="/admin/products"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+                    TOPUP<span class="gradient-text">GAME</span>
 
-            Product Management
+                </h1>
 
-        </a>
+                <p class="text-xs text-gray-500">
 
-        <a href="/admin/games"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+                    Admin Panel
 
-            Game Management
+                </p>
 
-        </a>
-
-        <a href="/admin/categories"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
-
-            Category Management
+            </div>
 
         </a>
 
-        <a href="/admin/transactions"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+        {{-- =====================================================
+            DASHBOARD
+        ====================================================== --}}
+        <nav class="mt-8 space-y-2">
 
-            Transactions
+            <p class="mb-3 px-3 text-xs font-bold uppercase tracking-widest text-gray-500">
 
-        </a>
+                Overview
 
-        <a href="/admin/payments"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+            </p>
 
-            Payments
+            <a
+                href="{{ route('admin.dashboard') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.dashboard')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
-        </a>
+                <span class="text-xl">
+                    📊
+                </span>
 
-        <a href="/admin/promos"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+                Dashboard
 
-            Promo Management
+            </a>
 
-        </a>
+        </nav>
 
-        <a href="/admin/cms"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+        {{-- =====================================================
+            OPERATIONS
+        ====================================================== --}}
+        <nav class="mt-7 space-y-2">
 
-            CMS Builder
+            <p class="mb-3 px-3 text-xs font-bold uppercase tracking-widest text-gray-500">
 
-        </a>
+                Operations
 
-        <a href="/admin/media"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+            </p>
 
-            Media Manager
+            <a
+                href="{{ route('admin.transactions.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.transactions.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
-        </a>
+                <span class="text-xl">
+                    🧾
+                </span>
 
-        <a href="/admin/reports"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+                Transactions
 
-            Reports
+            </a>
 
-        </a>
+            <a
+                href="{{ route('admin.payments.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.payments.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
-        <a href="/admin/settings"
-            class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-white/5">
+                <span class="text-xl">
+                    💳
+                </span>
 
-            Settings
+                Payments
 
-        </a>
+            </a>
+
+            <a
+                href="{{ route('admin.customers.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.customers.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    👥
+                </span>
+
+                Customers
+
+            </a>
+
+        </nav>
+
+        {{-- =====================================================
+            CATALOG
+        ====================================================== --}}
+        <nav class="mt-7 space-y-2">
+
+            <p class="mb-3 px-3 text-xs font-bold uppercase tracking-widest text-gray-500">
+
+                Catalog
+
+            </p>
+
+            <a
+                href="{{ route('admin.games.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.games.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    🎮
+                </span>
+
+                Games
+
+            </a>
+
+            <a
+                href="{{ route('admin.categories.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.categories.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    🏷️
+                </span>
+
+                Categories
+
+            </a>
+
+            <a
+                href="{{ route('admin.products.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.products.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    📦
+                </span>
+
+                Products
+
+            </a>
+
+            <a
+                href="{{ route('admin.promos.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.promos.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    🎁
+                </span>
+
+                Promos
+
+            </a>
+
+        </nav>
+
+        {{-- =====================================================
+            CONTENT AND REPORTS
+        ====================================================== --}}
+        <nav class="mt-7 space-y-2">
+
+            <p class="mb-3 px-3 text-xs font-bold uppercase tracking-widest text-gray-500">
+
+                Content & Reports
+
+            </p>
+
+            <a
+                href="{{ route('admin.blogs.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.blogs.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    📰
+                </span>
+
+                Blog & News
+
+            </a>
+
+            <a
+                href="{{ route('admin.reports.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.reports.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    📈
+                </span>
+
+                Reports & Analytics
+
+            </a>
+
+            <a
+                href="{{ route('admin.cms.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.cms.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    📰
+                </span>
+
+                CMS Pages
+
+            </a>
+
+            <a
+                href="{{ route('admin.media.index') }}"
+                class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
+                    {{ request()->routeIs('admin.media.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span class="text-xl">
+                    🖼️
+                </span>
+
+                Media Library
+
+            </a>
+
+        </nav>
+
+        {{-- =====================================================
+            ADMIN ACCOUNT
+        ====================================================== --}}
+        <div class="mt-auto pt-7">
+
+            <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-4">
+
+                <div class="flex items-center gap-3">
+
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-600 text-sm font-black">
+
+                        A
+
+                    </div>
+
+                    <div class="min-w-0">
+
+                        <h2 class="truncate text-sm font-black">
+
+                            Admin Operator
+
+                        </h2>
+
+                        <p class="mt-1 truncate text-xs text-gray-400">
+
+                            admin@topupgame.com
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <form
+                    method="POST"
+                    action="{{ route('logout') }}"
+                    class="mt-4">
+
+                    @csrf
+
+                    <button
+                        type="submit"
+                        class="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-bold text-red-400 transition hover:bg-red-500/20">
+
+                        🚪 Logout
+
+                    </button>
+
+                </form>
+
+            </article>
+
+        </div>
 
     </div>
 
