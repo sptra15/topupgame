@@ -37,7 +37,13 @@ class GameRepository implements GameRepositoryInterface
         return $game->load([
             'category',
 
-            'products' => function (Builder $query): void {
+            /**
+             * Jangan menggunakan type hint Builder pada callback load().
+             *
+             * Laravel dapat memberikan object relasi HasMany.
+             * Object relasi tersebut tetap mendukung method query builder.
+             */
+            'products' => function ($query): void {
                 $query
                     ->active()
                     ->orderByDesc('is_featured')
@@ -45,7 +51,10 @@ class GameRepository implements GameRepositoryInterface
                     ->orderBy('name');
             },
 
-            'products.prices' => function (Builder $query): void {
+            /**
+             * Callback relasi bersarang juga tidak diberi type hint Builder.
+             */
+            'products.prices' => function ($query): void {
                 $query
                     ->available()
                     ->orderByRaw(
