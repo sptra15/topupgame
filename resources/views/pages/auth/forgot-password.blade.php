@@ -2,24 +2,7 @@
 
 @section('content')
 
-<div
-    x-data="{
-        email: '',
-
-        submitResetRequest() {
-            if (!this.email.includes('@')) {
-                showToast('warning', 'Masukkan email yang valid terlebih dahulu.');
-
-                return;
-            }
-
-            showToast(
-                'success',
-                'Preview reset password berhasil. Link reset akan dikirim melalui email setelah backend terhubung.'
-            );
-        }
-    }"
-    class="mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-center lg:gap-10">
+<div class="mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-center lg:gap-10">
 
     {{-- =========================================================
         LEFT INFORMATION
@@ -50,11 +33,11 @@
 
         <p class="mt-5 max-w-2xl text-sm leading-relaxed text-gray-300 sm:text-base lg:text-lg">
 
-            Masukkan email akunmu. Kami akan mengirimkan link untuk membuat password baru.
+            Masukkan email akun Anda. Sistem akan membuat link aman
+            untuk mengganti password lama dengan password baru.
 
         </p>
 
-        {{-- Steps --}}
         <div class="mt-7 space-y-3 sm:mt-8">
 
             @foreach([
@@ -65,8 +48,8 @@
                 ],
                 [
                     'step' => '02',
-                    'title' => 'Periksa Inbox',
-                    'description' => 'Buka link reset password yang dikirim melalui email.'
+                    'title' => 'Buka Link Reset',
+                    'description' => 'Periksa inbox email atau file log saat development lokal.'
                 ],
                 [
                     'step' => '03',
@@ -104,7 +87,7 @@
     </section>
 
     {{-- =========================================================
-        RESET FORM
+        RESET LINK REQUEST FORM
     ========================================================== --}}
     <section class="min-w-0">
 
@@ -123,7 +106,7 @@
                     </h2>
 
                     <p class="mt-3 text-sm leading-relaxed text-gray-400">
-                        Link reset password akan dikirim melalui email.
+                        Link reset password akan dibuat untuk email yang terdaftar.
                     </p>
 
                 </div>
@@ -134,9 +117,18 @@
 
             </div>
 
+            <div class="mt-6">
+
+                @include('components.auth.feedback')
+
+            </div>
+
             <form
-                class="mt-6 space-y-5"
-                @submit.prevent="submitResetRequest()">
+                action="{{ route('password.email') }}"
+                method="POST"
+                class="space-y-5">
+
+                @csrf
 
                 <div>
 
@@ -161,10 +153,12 @@
                         <input
                             id="forgot_email"
                             name="email"
-                            x-model="email"
                             type="email"
+                            value="{{ old('email') }}"
                             autocomplete="email"
                             placeholder="email@example.com"
+                            required
+                            autofocus
                             class="w-full rounded-2xl border border-white/10 bg-white/5 py-4 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20 sm:text-base">
 
                     </div>
@@ -200,7 +194,7 @@
                 </div>
 
                 <p class="text-xs leading-relaxed text-gray-300">
-                    Jangan membagikan link reset password kepada orang lain.
+                    Jangan membagikan link reset password kepada siapa pun.
                 </p>
 
             </div>

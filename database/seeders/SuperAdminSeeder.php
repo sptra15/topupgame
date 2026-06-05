@@ -31,6 +31,7 @@ class SuperAdminSeeder extends Seeder
                 'name' => $name,
                 'password' => $password,
                 'status' => 'active',
+                'email_verified_at' => now(),
             ]
         );
 

@@ -229,7 +229,7 @@
                         </label>
 
                         <a
-                            href="{{ route('forgot-password') }}"
+                            href="{{ route('password.request') }}"
                             class="text-xs font-bold text-violet-400 transition hover:text-violet-300 sm:text-sm">
 
                             Lupa Password?

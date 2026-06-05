@@ -1,7 +1,12 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DashboardRedirectController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,8 +15,8 @@ use Illuminate\Support\Facades\Route;
 | PUBLIC FRONTEND ROUTES
 |--------------------------------------------------------------------------
 |
-| Seluruh route berikut tetap dapat diakses guest tanpa login.
-| Guest tetap dapat melihat game, checkout, dan cek transaksi.
+| Guest tetap dapat membuka homepage, melihat game, checkout,
+| dan mengecek status transaksi tanpa membuat akun.
 |
 */
 
@@ -21,12 +26,6 @@ Route::view('/', 'pages.public.home')
 Route::view('/games', 'pages.public.games')
     ->name('games.index');
 
-/**
- * Route spesifik wajib ditempatkan sebelum route dinamis {slug}.
- *
- * Apabila route dinamis diletakkan lebih dahulu, slug mobile-legends
- * akan ditangkap oleh route {slug}.
- */
 Route::view('/games/mobile-legends', 'pages.public.game-detail')
     ->name('games.detail');
 
@@ -62,13 +61,14 @@ Route::view('/ui-test/components', 'pages.public.ui-component-test')
 |--------------------------------------------------------------------------
 | GUEST AUTHENTICATION ROUTES
 |--------------------------------------------------------------------------
-|
-| Route login dan register hanya boleh dibuka guest.
-| User yang sudah login diarahkan otomatis menuju /panel.
-|
 */
 
 Route::middleware('guest')->group(function (): void {
+    /*
+    |--------------------------------------------------------------------------
+    | Login
+    |--------------------------------------------------------------------------
+    */
     Route::get('/login', [
         AuthenticatedSessionController::class,
         'create',
@@ -79,6 +79,11 @@ Route::middleware('guest')->group(function (): void {
         'store',
     ])->name('login.store');
 
+    /*
+    |--------------------------------------------------------------------------
+    | Register
+    |--------------------------------------------------------------------------
+    */
     Route::get('/register', [
         RegisteredUserController::class,
         'create',
@@ -89,26 +94,57 @@ Route::middleware('guest')->group(function (): void {
         'store',
     ])->name('register.store');
 
-    /**
-     * Halaman berikut masih berupa preview UI.
-     * Backend email reset password dan OTP disambungkan
-     * pada STEP 2B.
-     */
-    Route::view('/forgot-password', 'pages.auth.forgot-password')
-        ->name('forgot-password');
+    /*
+    |--------------------------------------------------------------------------
+    | Forgot Password
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/forgot-password', [
+        PasswordResetLinkController::class,
+        'create',
+    ])->name('password.request');
 
+    Route::post('/forgot-password', [
+        PasswordResetLinkController::class,
+        'store',
+    ])->name('password.email');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Reset Password
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/reset-password/{token}', [
+        NewPasswordController::class,
+        'create',
+    ])->name('password.reset');
+
+    Route::post('/reset-password', [
+        NewPasswordController::class,
+        'store',
+    ])->name('password.update');
+
+    /*
+    |--------------------------------------------------------------------------
+    | OTP Preview
+    |--------------------------------------------------------------------------
+    |
+    | Backend OTP dibuat pada tahap keamanan lanjutan.
+    |
+    */
     Route::view('/otp', 'pages.auth.otp')
         ->name('otp');
-
-    Route::view('/verification', 'pages.auth.verification')
-        ->name('verification');
 });
 
 
 /*
 |--------------------------------------------------------------------------
-| AUTHENTICATED ROUTES
+| AUTHENTICATED ROUTES WITHOUT VERIFIED MIDDLEWARE
 |--------------------------------------------------------------------------
+|
+| Logout harus tetap dapat digunakan oleh user yang emailnya
+| belum diverifikasi.
+|
 */
 
 Route::middleware([
@@ -116,19 +152,66 @@ Route::middleware([
     'active.account',
     'auth.session',
 ])->group(function (): void {
-    /**
-     * Redirect menuju dashboard berdasarkan role.
-     */
-    Route::get('/panel', DashboardRedirectController::class)
-        ->name('panel');
-
-    /**
-     * Logout production.
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | Logout
+    |--------------------------------------------------------------------------
+    */
     Route::post('/logout', [
         AuthenticatedSessionController::class,
         'destroy',
     ])->name('logout');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification Notice
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/email/verify', EmailVerificationPromptController::class)
+        ->name('verification.notice');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification Handler
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/email/verify/{id}/{hash}', VerifyEmailController::class)
+        ->middleware([
+            'signed',
+            'throttle:6,1',
+        ])
+        ->name('verification.verify');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Resend Email Verification
+    |--------------------------------------------------------------------------
+    */
+    Route::post('/email/verification-notification', [
+        EmailVerificationNotificationController::class,
+        'store',
+    ])
+        ->middleware([
+            'throttle:6,1',
+        ])
+        ->name('verification.send');
+});
+
+
+/*
+|--------------------------------------------------------------------------
+| VERIFIED PANEL REDIRECT
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware([
+    'auth',
+    'active.account',
+    'auth.session',
+    'verified',
+])->group(function (): void {
+    Route::get('/panel', DashboardRedirectController::class)
+        ->name('panel');
 });
 
 
@@ -136,15 +219,13 @@ Route::middleware([
 |--------------------------------------------------------------------------
 | USER AND MEMBER DASHBOARD ROUTES
 |--------------------------------------------------------------------------
-|
-| Role user dan member dapat memakai dashboard customer.
-|
 */
 
 Route::middleware([
     'auth',
     'active.account',
     'auth.session',
+    'verified',
     'role:user|member',
 ])
     ->prefix('dashboard')
@@ -180,15 +261,13 @@ Route::middleware([
 |--------------------------------------------------------------------------
 | ADMIN PANEL ROUTES
 |--------------------------------------------------------------------------
-|
-| Super admin juga memperoleh akses operasional admin.
-|
 */
 
 Route::middleware([
     'auth',
     'active.account',
     'auth.session',
+    'verified',
     'role:admin|super_admin',
 ])
     ->prefix('admin')
@@ -229,6 +308,9 @@ Route::middleware([
 
         Route::view('/blogs', 'pages.admin.blogs.index')
             ->name('blogs.index');
+
+        Route::view('/settings', 'pages.admin.settings.index')
+            ->name('settings.index');
     });
 
 
@@ -236,15 +318,13 @@ Route::middleware([
 |--------------------------------------------------------------------------
 | SUPER ADMIN PANEL ROUTES
 |--------------------------------------------------------------------------
-|
-| Hanya role super_admin yang dapat mengakses route berikut.
-|
 */
 
 Route::middleware([
     'auth',
     'active.account',
     'auth.session',
+    'verified',
     'role:super_admin',
 ])
     ->prefix('superadmin')

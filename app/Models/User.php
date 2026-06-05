@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory;
@@ -16,15 +17,12 @@ class User extends Authenticatable
     use HasRoles;
 
     /**
-     * Guard yang digunakan untuk authentication website.
+     * Guard authentication website.
      */
     protected string $guard_name = 'web';
 
     /**
-     * Field yang boleh diisi melalui mass assignment.
-     *
-     * Role tidak disimpan langsung di tabel users.
-     * Role dikelola melalui tabel dari Spatie Permission.
+     * Field yang boleh diisi menggunakan mass assignment.
      *
      * @var array<int, string>
      */
@@ -40,7 +38,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Field yang tidak boleh tampil saat model diubah menjadi array atau JSON.
+     * Field yang disembunyikan ketika model diubah menjadi array atau JSON.
      *
      * @var array<int, string>
      */
@@ -50,7 +48,7 @@ class User extends Authenticatable
     ];
 
     /**
-     * Casting tipe data agar mudah digunakan pada controller dan view.
+     * Casting tipe data model.
      *
      * @return array<string, string>
      */
@@ -65,7 +63,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Memeriksa apakah akun masih aktif.
+     * Memeriksa apakah akun dapat digunakan.
      */
     public function isActive(): bool
     {

@@ -2,25 +2,30 @@
 
 @section('content')
 
-<div class="text-center">
+<div class="mx-auto w-full max-w-xl text-center">
 
-    {{-- Icon --}}
     <div class="mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-full bg-cyan-500/20 text-6xl">
         📩
     </div>
 
-    {{-- Header --}}
     <span class="mb-5 inline-flex rounded-full border border-cyan-500/20 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-400">
         Email Verification
     </span>
 
     <h1 class="text-3xl font-black sm:text-4xl">
-        Verifikasi Email Kamu
+        Verifikasi Email Anda
     </h1>
 
     <p class="mx-auto mt-4 max-w-md leading-relaxed text-gray-400">
-        Kami telah mengirimkan link verifikasi ke email kamu. Silakan buka email dan klik link tersebut untuk mengaktifkan akun.
+        Sistem telah membuat link verifikasi email. Buka email atau file log aplikasi,
+        lalu klik link tersebut untuk mengaktifkan akses dashboard.
     </p>
+
+    <div class="mt-6 text-left">
+
+        @include('components.auth.feedback')
+
+    </div>
 
     <div class="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5">
 
@@ -28,30 +33,45 @@
             Email tujuan
         </p>
 
-        <h3 class="mt-2 font-black text-violet-400 wrap-break-word">
-            user@email.com
-        </h3>
+        <h2 class="mt-2 wrap-break-word font-black text-violet-400">
+            {{ $user->email }}
+        </h2>
 
     </div>
 
     <div class="mt-8 space-y-4">
 
-        <button
-            type="button"
-            onclick="showToast('info','Email verifikasi berhasil dikirim ulang.')"
-            class="w-full rounded-2xl bg-violet-600 px-6 py-4 font-bold transition hover:bg-violet-700">
+        <form
+            action="{{ route('verification.send') }}"
+            method="POST">
 
-            Kirim Ulang Email Verifikasi
+            @csrf
 
-        </button>
+            <button
+                type="submit"
+                class="w-full rounded-2xl bg-violet-600 px-6 py-4 font-bold transition hover:bg-violet-700">
 
-        <a
-            href="/login"
-            class="block w-full rounded-2xl border border-white/10 px-6 py-4 text-center font-bold transition hover:bg-white/5">
+                Kirim Ulang Email Verifikasi
 
-            Kembali ke Login
+            </button>
 
-        </a>
+        </form>
+
+        <form
+            action="{{ route('logout') }}"
+            method="POST">
+
+            @csrf
+
+            <button
+                type="submit"
+                class="block w-full rounded-2xl border border-white/10 px-6 py-4 text-center font-bold transition hover:bg-white/5">
+
+                Logout dan Kembali ke Homepage
+
+            </button>
+
+        </form>
 
     </div>
 
@@ -66,11 +86,13 @@
             <div>
 
                 <h3 class="mb-1 font-bold text-yellow-400">
-                    Tidak menerima email?
+                    Tidak menemukan email?
                 </h3>
 
                 <p class="text-sm leading-relaxed text-gray-300">
-                    Periksa folder spam atau tunggu beberapa menit sebelum mengirim ulang email verifikasi.
+                    Saat development lokal, periksa file
+                    <strong>storage/logs/laravel.log</strong>.
+                    Ketika website sudah online, mail driver dapat diganti menjadi SMTP.
                 </p>
 
             </div>

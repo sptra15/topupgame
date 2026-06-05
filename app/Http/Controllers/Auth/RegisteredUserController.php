@@ -20,7 +20,7 @@ class RegisteredUserController extends Controller
     public function create(): View
     {
         return view('pages.auth.register', [
-            'title' => 'Register - TopUp Game',
+            'title' => 'Register - IBAYSTORE',
         ]);
     }
 
@@ -43,8 +43,8 @@ class RegisteredUserController extends Controller
             ]);
 
             /**
-             * Seluruh user yang mendaftar melalui frontend
-             * otomatis memperoleh role user.
+             * User yang mendaftar melalui frontend otomatis
+             * memperoleh role customer biasa.
              */
             $user->assignRole('user');
 
@@ -52,8 +52,8 @@ class RegisteredUserController extends Controller
         });
 
         /**
-         * Event ini disiapkan agar fitur email verification
-         * dapat diaktifkan pada tahap berikutnya.
+         * Event Registered memicu pengiriman notification
+         * verifikasi email karena model User menerapkan MustVerifyEmail.
          */
         event(
             new Registered($user)
@@ -66,10 +66,10 @@ class RegisteredUserController extends Controller
             ->regenerate();
 
         return redirect()
-            ->route('dashboard.index')
+            ->route('verification.notice')
             ->with(
                 'success',
-                'Akun berhasil dibuat. Selamat datang, '.$user->name.'.'
+                'Akun berhasil dibuat. Silakan verifikasi email Anda sebelum membuka dashboard.'
             );
     }
 }
