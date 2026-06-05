@@ -2,23 +2,55 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory;
+    use Notifiable;
+    use HasRoles;
 
     /**
-     * Get the attributes that should be cast.
+     * Guard yang digunakan untuk authentication website.
+     */
+    protected string $guard_name = 'web';
+
+    /**
+     * Field yang boleh diisi melalui mass assignment.
+     *
+     * Role tidak disimpan langsung di tabel users.
+     * Role dikelola melalui tabel dari Spatie Permission.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'avatar',
+        'status',
+        'wallet_balance',
+        'last_login_at',
+        'last_login_ip',
+    ];
+
+    /**
+     * Field yang tidak boleh tampil saat model diubah menjadi array atau JSON.
+     *
+     * @var array<int, string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * Casting tipe data agar mudah digunakan pada controller dan view.
      *
      * @return array<string, string>
      */
@@ -27,6 +59,16 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'wallet_balance' => 'decimal:2',
+            'last_login_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Memeriksa apakah akun masih aktif.
+     */
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
     }
 }
