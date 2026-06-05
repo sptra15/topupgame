@@ -2,145 +2,6 @@
 
 @section('content')
 
-@php
-    $games = [
-        [
-            'slug' => 'mobile-legends',
-            'name' => 'Mobile Legends',
-            'category' => 'MOBA',
-            'categoryKey' => 'moba',
-            'description' => 'Diamond, Weekly Diamond Pass, dan Twilight Pass.',
-            'icon' => '⚔️',
-            'gradient' => 'from-violet-600 to-indigo-950',
-            'badge' => 'Popular',
-            'badgeClass' => 'bg-violet-500/20 text-violet-200',
-        ],
-        [
-            'slug' => 'free-fire',
-            'name' => 'Free Fire',
-            'category' => 'Battle Royale',
-            'categoryKey' => 'battle-royale',
-            'description' => 'Diamond, Membership Mingguan, dan Membership Bulanan.',
-            'icon' => '🔥',
-            'gradient' => 'from-red-600 to-orange-950',
-            'badge' => 'Best Seller',
-            'badgeClass' => 'bg-red-500/20 text-red-200',
-        ],
-        [
-            'slug' => 'pubg-mobile',
-            'name' => 'PUBG Mobile',
-            'category' => 'Battle Royale',
-            'categoryKey' => 'battle-royale',
-            'description' => 'UC, Elite Pass, dan berbagai voucher PUBG Mobile.',
-            'icon' => '🎯',
-            'gradient' => 'from-yellow-600 to-amber-950',
-            'badge' => 'Trending',
-            'badgeClass' => 'bg-yellow-500/20 text-yellow-100',
-        ],
-        [
-            'slug' => 'valorant',
-            'name' => 'Valorant',
-            'category' => 'FPS',
-            'categoryKey' => 'fps',
-            'description' => 'Valorant Points untuk membeli skin dan bundle.',
-            'icon' => '⚡',
-            'gradient' => 'from-cyan-600 to-blue-950',
-            'badge' => 'Popular',
-            'badgeClass' => 'bg-cyan-500/20 text-cyan-100',
-        ],
-        [
-            'slug' => 'genshin-impact',
-            'name' => 'Genshin Impact',
-            'category' => 'RPG',
-            'categoryKey' => 'rpg',
-            'description' => 'Genesis Crystals dan Blessing of the Welkin Moon.',
-            'icon' => '✨',
-            'gradient' => 'from-blue-600 to-violet-950',
-            'badge' => 'RPG',
-            'badgeClass' => 'bg-blue-500/20 text-blue-100',
-        ],
-        [
-            'slug' => 'honkai-star-rail',
-            'name' => 'Honkai Star Rail',
-            'category' => 'RPG',
-            'categoryKey' => 'rpg',
-            'description' => 'Oneiric Shards dan Express Supply Pass.',
-            'icon' => '🌌',
-            'gradient' => 'from-fuchsia-600 to-violet-950',
-            'badge' => 'New',
-            'badgeClass' => 'bg-fuchsia-500/20 text-fuchsia-100',
-        ],
-        [
-            'slug' => 'call-of-duty-mobile',
-            'name' => 'Call of Duty Mobile',
-            'category' => 'FPS',
-            'categoryKey' => 'fps',
-            'description' => 'COD Points untuk Battle Pass dan item eksklusif.',
-            'icon' => '💥',
-            'gradient' => 'from-gray-600 to-slate-950',
-            'badge' => 'FPS',
-            'badgeClass' => 'bg-gray-500/20 text-gray-100',
-        ],
-        [
-            'slug' => 'arena-of-valor',
-            'name' => 'Arena of Valor',
-            'category' => 'MOBA',
-            'categoryKey' => 'moba',
-            'description' => 'Voucher Arena of Valor dengan pilihan nominal lengkap.',
-            'icon' => '🛡️',
-            'gradient' => 'from-emerald-600 to-teal-950',
-            'badge' => 'MOBA',
-            'badgeClass' => 'bg-emerald-500/20 text-emerald-100',
-        ],
-        [
-            'slug' => 'point-blank',
-            'name' => 'Point Blank',
-            'category' => 'FPS',
-            'categoryKey' => 'fps',
-            'description' => 'PB Cash untuk membeli item dan perlengkapan karakter.',
-            'icon' => '🔫',
-            'gradient' => 'from-orange-600 to-red-950',
-            'badge' => 'FPS',
-            'badgeClass' => 'bg-orange-500/20 text-orange-100',
-        ],
-        [
-            'slug' => 'honor-of-kings',
-            'name' => 'Honor of Kings',
-            'category' => 'MOBA',
-            'categoryKey' => 'moba',
-            'description' => 'Tokens Honor of Kings untuk berbagai item premium.',
-            'icon' => '👑',
-            'gradient' => 'from-amber-600 to-yellow-950',
-            'badge' => 'New',
-            'badgeClass' => 'bg-amber-500/20 text-amber-100',
-        ],
-        [
-            'slug' => 'steam-wallet',
-            'name' => 'Steam Wallet',
-            'category' => 'Voucher',
-            'categoryKey' => 'voucher',
-            'description' => 'Voucher Steam Wallet untuk membeli game favoritmu.',
-            'icon' => '🎫',
-            'gradient' => 'from-slate-600 to-blue-950',
-            'badge' => 'Voucher',
-            'badgeClass' => 'bg-slate-500/20 text-slate-100',
-        ],
-        [
-            'slug' => 'google-play',
-            'name' => 'Google Play',
-            'category' => 'Voucher',
-            'categoryKey' => 'voucher',
-            'description' => 'Voucher Google Play untuk aplikasi dan game Android.',
-            'icon' => '▶️',
-            'gradient' => 'from-green-600 to-emerald-950',
-            'badge' => 'Voucher',
-            'badgeClass' => 'bg-green-500/20 text-green-100',
-        ],
-    ];
-
-    $featuredGames = array_slice($games, 0, 4);
-@endphp
-
 <div
     x-data="{
         search: '',
@@ -506,15 +367,18 @@
             <div class="responsive-scroll -mx-4 mt-7 px-4 sm:mx-0 sm:mt-8 sm:px-0">
 
                 <div class="flex min-w-max items-center gap-2.5 pb-2 sm:gap-3">
-
-                    @foreach([
-                        ['key' => 'all', 'label' => 'Semua Game', 'icon' => '🎮'],
-                        ['key' => 'moba', 'label' => 'MOBA', 'icon' => '⚔️'],
-                        ['key' => 'battle-royale', 'label' => 'Battle Royale', 'icon' => '🔥'],
-                        ['key' => 'fps', 'label' => 'FPS', 'icon' => '🎯'],
-                        ['key' => 'rpg', 'label' => 'RPG', 'icon' => '✨'],
-                        ['key' => 'voucher', 'label' => 'Voucher', 'icon' => '🎫'],
-                    ] as $category)
+                    @foreach(
+                        array_merge(
+                            [
+                                [
+                                    'key' => 'all',
+                                    'label' => 'Semua Game',
+                                    'icon' => '🎮',
+                                ],
+                            ],
+                            $categories
+                        ) as $category
+                    )
 
                         <button
                             type="button"

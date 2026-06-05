@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DashboardRedirectController;
+use App\Http\Controllers\Public\GameCatalogController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,14 +24,15 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'pages.public.home')
     ->name('home');
 
-Route::view('/games', 'pages.public.games')
-    ->name('games.index');
+Route::get('/games', [
+    GameCatalogController::class,
+    'index',
+])->name('games.index');
 
-Route::view('/games/mobile-legends', 'pages.public.game-detail')
-    ->name('games.detail');
-
-Route::view('/games/{slug}', 'pages.public.game-detail')
-    ->name('games.show');
+Route::get('/games/{game:slug}', [
+    GameCatalogController::class,
+    'show',
+])->name('games.show');
 
 Route::view('/promo', 'pages.public.promo')
     ->name('promo.index');

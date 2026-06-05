@@ -7,13 +7,14 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Menjalankan seluruh seeder awal backend.
+     * Menjalankan seluruh seeder fondasi aplikasi.
      */
     public function run(): void
     {
         $this->call([
             RolePermissionSeeder::class,
             SuperAdminSeeder::class,
+            MasterDataSeeder::class,
         ]);
     }
 }
