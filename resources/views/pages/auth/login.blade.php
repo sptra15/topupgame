@@ -4,35 +4,7 @@
 
 <div
     x-data="{
-        email: '',
-        password: '',
-        remember: false,
-        passwordVisible: false,
-
-        submitLogin() {
-            if (this.email.trim() === '') {
-                showToast('warning', 'Masukkan email terlebih dahulu.');
-
-                return;
-            }
-
-            if (!this.email.includes('@')) {
-                showToast('warning', 'Format email belum valid.');
-
-                return;
-            }
-
-            if (this.password.length < 8) {
-                showToast('warning', 'Password minimal terdiri dari 8 karakter.');
-
-                return;
-            }
-
-            showToast(
-                'success',
-                'Preview login berhasil. Authentication database akan dihubungkan pada tahap backend.'
-            );
-        }
+        passwordVisible: false
     }"
     class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center lg:gap-10">
 
@@ -70,7 +42,6 @@
 
         </p>
 
-        {{-- Benefit --}}
         <div class="mt-7 grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 sm:mt-8">
 
             @foreach([
@@ -126,7 +97,6 @@
 
         </div>
 
-        {{-- Guest Reminder --}}
         <article class="mt-5 rounded-[22px] border border-cyan-500/20 bg-cyan-500/10 p-4 sm:mt-6 sm:rounded-3xl sm:p-5">
 
             <div class="flex items-start gap-3">
@@ -192,9 +162,18 @@
 
             </div>
 
+            <div class="mt-6">
+
+                @include('components.auth.feedback')
+
+            </div>
+
             <form
-                class="mt-6 space-y-5"
-                @submit.prevent="submitLogin()">
+                action="{{ route('login.store') }}"
+                method="POST"
+                class="space-y-5">
+
+                @csrf
 
                 {{-- Email --}}
                 <div>
@@ -220,10 +199,12 @@
                         <input
                             id="login_email"
                             name="email"
-                            x-model="email"
                             type="email"
+                            value="{{ old('email') }}"
                             autocomplete="email"
                             placeholder="email@example.com"
+                            required
+                            autofocus
                             class="w-full rounded-2xl border border-white/10 bg-white/5 py-4 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
 
                     </div>
@@ -266,10 +247,10 @@
                         <input
                             id="login_password"
                             name="password"
-                            x-model="password"
                             :type="passwordVisible ? 'text' : 'password'"
                             autocomplete="current-password"
                             placeholder="Masukkan password"
+                            required
                             class="w-full rounded-2xl border border-white/10 bg-white/5 py-4 pl-11 pr-14 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
 
                         <button
@@ -293,9 +274,9 @@
 
                     <input
                         name="remember"
-                        x-model="remember"
                         type="checkbox"
                         value="1"
+                        @checked(old('remember'))
                         class="mt-0.5 h-5 w-5 shrink-0 rounded border-white/20 bg-slate-950 text-violet-600 focus:ring-4 focus:ring-violet-500/20">
 
                     <span class="min-w-0">
@@ -312,7 +293,6 @@
 
                 </label>
 
-                {{-- Submit --}}
                 <button
                     type="submit"
                     class="w-full rounded-2xl bg-violet-600 px-5 py-4 text-sm font-bold transition hover:bg-violet-700 sm:text-base">
@@ -323,7 +303,6 @@
 
             </form>
 
-            {{-- Register --}}
             <div class="mt-6 border-t border-white/10 pt-5 text-center">
 
                 <p class="text-sm text-gray-400">
@@ -340,7 +319,6 @@
 
             </div>
 
-            {{-- Security --}}
             <div class="mt-5 flex items-start gap-3 rounded-2xl border border-green-500/20 bg-green-500/10 p-4">
 
                 <div class="shrink-0">

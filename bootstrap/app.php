@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -15,13 +17,26 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         /**
-         * Alias middleware role dan permission.
-         *
-         * Contoh pemakaian di route:
-         * ->middleware('role:admin')
-         * ->middleware('permission:products.create')
+         * Arahkan guest yang membuka dashboard menuju login.
+         */
+        $middleware->redirectGuestsTo(
+            fn (Request $request): string => route('login')
+        );
+
+        /**
+         * Arahkan user yang sudah login ketika membuka
+         * halaman login atau register menuju /panel.
+         */
+        $middleware->redirectUsersTo(
+            fn (Request $request): string => route('panel')
+        );
+
+        /**
+         * Daftarkan middleware alias proyek.
          */
         $middleware->alias([
+            'active.account' => EnsureAccountIsActive::class,
+
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,

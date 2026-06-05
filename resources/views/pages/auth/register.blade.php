@@ -4,51 +4,9 @@
 
 <div
     x-data="{
-        name: '',
-        email: '',
         password: '',
-        passwordConfirmation: '',
-        termsAccepted: false,
-
         passwordVisible: false,
         confirmationVisible: false,
-
-        submitRegister() {
-            if (this.name.trim().length < 3) {
-                showToast('warning', 'Nama minimal terdiri dari 3 karakter.');
-
-                return;
-            }
-
-            if (!this.email.includes('@')) {
-                showToast('warning', 'Masukkan email yang valid.');
-
-                return;
-            }
-
-            if (this.password.length < 8) {
-                showToast('warning', 'Password minimal terdiri dari 8 karakter.');
-
-                return;
-            }
-
-            if (this.password !== this.passwordConfirmation) {
-                showToast('warning', 'Konfirmasi password belum sesuai.');
-
-                return;
-            }
-
-            if (!this.termsAccepted) {
-                showToast('warning', 'Setujui syarat dan ketentuan terlebih dahulu.');
-
-                return;
-            }
-
-            showToast(
-                'success',
-                'Preview register berhasil. Penyimpanan akun akan dihubungkan pada tahap backend.'
-            );
-        },
 
         passwordStrength() {
             if (this.password.length === 0) {
@@ -69,11 +27,10 @@
                 };
             }
 
-            const hasNumber = /\d/.test(this.password);
-            const hasUppercase = /[A-Z]/.test(this.password);
-            const hasSymbol = /[^A-Za-z0-9]/.test(this.password);
-
-            if (hasNumber && hasUppercase && hasSymbol) {
+            if (
+                this.password.match(/[A-Z]/) &&
+                this.password.match(/[0-9]/)
+            ) {
                 return {
                     label: 'Kuat',
                     width: '100%',
@@ -83,14 +40,14 @@
             }
 
             return {
-                label: 'Sedang',
-                width: '65%',
+                label: 'Cukup',
+                width: '70%',
                 className: 'bg-yellow-500',
                 textClass: 'text-yellow-400'
             };
         }
     }"
-    class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_500px] lg:items-center lg:gap-10">
+    class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center lg:gap-10">
 
     {{-- =========================================================
         LEFT INFORMATION
@@ -100,21 +57,21 @@
         <span class="inline-flex max-w-full items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-300 sm:px-4 sm:text-sm">
 
             <span class="shrink-0">
-                ⭐
+                👤
             </span>
 
             <span class="truncate sm:whitespace-normal">
-                Join TopUp Game Membership
+                Create Customer Account
             </span>
 
         </span>
 
         <h1 class="mt-5 text-4xl font-black leading-[1.1] sm:text-5xl lg:text-6xl">
 
-            Buat Akun dan
+            Buat Akun
 
             <span class="gradient-text block">
-                Nikmati Keuntungannya
+                TopUp Game
             </span>
 
         </h1>
@@ -126,7 +83,6 @@
 
         </p>
 
-        {{-- Benefits --}}
         <div class="mt-7 space-y-3 sm:mt-8">
 
             @foreach([
@@ -211,9 +167,18 @@
 
             </div>
 
+            <div class="mt-6">
+
+                @include('components.auth.feedback')
+
+            </div>
+
             <form
-                class="mt-6 space-y-5"
-                @submit.prevent="submitRegister()">
+                action="{{ route('register.store') }}"
+                method="POST"
+                class="space-y-5">
+
+                @csrf
 
                 {{-- Name --}}
                 <div>
@@ -239,10 +204,12 @@
                         <input
                             id="register_name"
                             name="name"
-                            x-model="name"
                             type="text"
+                            value="{{ old('name') }}"
                             autocomplete="name"
                             placeholder="Masukkan nama lengkap"
+                            required
+                            autofocus
                             class="w-full rounded-2xl border border-white/10 bg-white/5 py-4 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
 
                     </div>
@@ -273,10 +240,11 @@
                         <input
                             id="register_email"
                             name="email"
-                            x-model="email"
                             type="email"
+                            value="{{ old('email') }}"
                             autocomplete="email"
                             placeholder="email@example.com"
+                            required
                             class="w-full rounded-2xl border border-white/10 bg-white/5 py-4 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
 
                     </div>
@@ -311,6 +279,7 @@
                             :type="passwordVisible ? 'text' : 'password'"
                             autocomplete="new-password"
                             placeholder="Minimal 8 karakter"
+                            required
                             class="w-full rounded-2xl border border-white/10 bg-white/5 py-4 pl-11 pr-14 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
 
                         <button
@@ -327,7 +296,6 @@
 
                     </div>
 
-                    {{-- Password Strength --}}
                     <div class="mt-3">
 
                         <div class="flex items-center justify-between gap-3 text-xs">
@@ -358,7 +326,7 @@
 
                 </div>
 
-                {{-- Confirmation --}}
+                {{-- Password Confirmation --}}
                 <div>
 
                     <label
@@ -382,10 +350,10 @@
                         <input
                             id="register_password_confirmation"
                             name="password_confirmation"
-                            x-model="passwordConfirmation"
                             :type="confirmationVisible ? 'text' : 'password'"
                             autocomplete="new-password"
                             placeholder="Ulangi password"
+                            required
                             class="w-full rounded-2xl border border-white/10 bg-white/5 py-4 pl-11 pr-14 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
 
                         <button
@@ -409,9 +377,9 @@
 
                     <input
                         name="terms"
-                        x-model="termsAccepted"
                         type="checkbox"
                         value="1"
+                        required
                         class="mt-0.5 h-5 w-5 shrink-0 rounded border-white/20 bg-slate-950 text-violet-600 focus:ring-4 focus:ring-violet-500/20">
 
                     <span class="min-w-0 text-sm leading-relaxed text-gray-400">
@@ -444,7 +412,6 @@
 
                 </label>
 
-                {{-- Submit --}}
                 <button
                     type="submit"
                     class="w-full rounded-2xl bg-violet-600 px-5 py-4 text-sm font-bold transition hover:bg-violet-700 sm:text-base">
@@ -455,7 +422,6 @@
 
             </form>
 
-            {{-- Login --}}
             <div class="mt-6 border-t border-white/10 pt-5 text-center">
 
                 <p class="text-sm text-gray-400">
