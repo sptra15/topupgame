@@ -9,6 +9,11 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Public\GameCatalogController;
+use App\Http\Controllers\Frontend\GuestCheckoutController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\GameController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\PaymentMethodController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,6 +50,15 @@ Route::view('/cek-transaksi', 'pages.public.transaction-check')
 
 Route::view('/checkout', 'pages.public.checkout')
     ->name('checkout');
+
+Route::post('/checkout/order', [
+    GuestCheckoutController::class,
+    'store',
+])
+    ->middleware([
+        'throttle:10,1',
+    ])
+    ->name('checkout.store');
 
 Route::view('/payment-status', 'pages.public.payment-status')
     ->name('payment.status');
@@ -278,20 +292,156 @@ Route::middleware([
         Route::view('/dashboard', 'pages.admin.dashboard')
             ->name('dashboard');
 
-        Route::view('/products', 'pages.admin.products.index')
-            ->name('products.index');
+        Route::middleware('permission:products.view')
+            ->group(function (): void {
+                Route::get('/products', [
+                    ProductController::class,
+                    'index',
+                ])->name('products.index');
+            });
 
-        Route::view('/games', 'pages.admin.games.index')
-            ->name('games.index');
+        Route::middleware('permission:products.create')
+            ->group(function (): void {
+                Route::post('/products', [
+                    ProductController::class,
+                    'store',
+                ])->name('products.store');
+            });
 
-        Route::view('/categories', 'pages.admin.categories.index')
-            ->name('categories.index');
+        Route::middleware('permission:products.update')
+            ->group(function (): void {
+                Route::put('/products/{product}', [
+                    ProductController::class,
+                    'update',
+                ])->name('products.update');
+
+                Route::patch('/products/{product}/toggle', [
+                    ProductController::class,
+                    'toggle',
+                ])->name('products.toggle');
+            });
+
+        Route::middleware('permission:products.delete')
+            ->group(function (): void {
+                Route::delete('/products/{product}', [
+                    ProductController::class,
+                    'destroy',
+                ])->name('products.destroy');
+            });
+
+        Route::middleware('permission:categories.view')
+            ->group(function (): void {
+                Route::get('/categories', [
+                    CategoryController::class,
+                    'index',
+                ])->name('categories.index');
+            });
+
+        Route::middleware('permission:categories.create')
+            ->group(function (): void {
+                Route::post('/categories', [
+                    CategoryController::class,
+                    'store',
+                ])->name('categories.store');
+            });
+
+        Route::middleware('permission:categories.update')
+            ->group(function (): void {
+                Route::put('/categories/{category}', [
+                    CategoryController::class,
+                    'update',
+                ])->name('categories.update');
+
+                Route::patch('/categories/{category}/toggle', [
+                    CategoryController::class,
+                    'toggle',
+                ])->name('categories.toggle');
+            });
+
+        Route::middleware('permission:categories.delete')
+            ->group(function (): void {
+                Route::delete('/categories/{category}', [
+                    CategoryController::class,
+                    'destroy',
+                ])->name('categories.destroy');
+            });
+
+        Route::middleware('permission:games.view')
+            ->group(function (): void {
+                Route::get('/games', [
+                    GameController::class,
+                    'index',
+                ])->name('games.index');
+            });
+
+        Route::middleware('permission:games.create')
+            ->group(function (): void {
+                Route::post('/games', [
+                    GameController::class,
+                    'store',
+                ])->name('games.store');
+            });
+
+        Route::middleware('permission:games.update')
+            ->group(function (): void {
+                Route::put('/games/{game}', [
+                    GameController::class,
+                    'update',
+                ])->name('games.update');
+
+                Route::patch('/games/{game}/toggle', [
+                    GameController::class,
+                    'toggle',
+                ])->name('games.toggle');
+            });
+
+        Route::middleware('permission:games.delete')
+            ->group(function (): void {
+                Route::delete('/games/{game}', [
+                    GameController::class,
+                    'destroy',
+                ])->name('games.destroy');
+            });
 
         Route::view('/transactions', 'pages.admin.transactions.index')
             ->name('transactions.index');
 
-        Route::view('/payments', 'pages.admin.payments.index')
-            ->name('payments.index');
+        Route::middleware('permission:payments.view')
+            ->group(function (): void {
+                Route::get('/payments', [
+                    PaymentMethodController::class,
+                    'index',
+                ])->name('payments.index');
+            });
+
+        Route::middleware('permission:payments.create')
+            ->group(function (): void {
+                Route::post('/payments', [
+                    PaymentMethodController::class,
+                    'store',
+                ])->name('payments.store');
+            });
+
+        Route::middleware('permission:payments.update')
+            ->group(function (): void {
+                Route::put('/payments/{paymentMethod}', [
+                    PaymentMethodController::class,
+                    'update',
+                ])->name('payments.update');
+
+                Route::patch('/payments/{paymentMethod}/toggle', [
+                    PaymentMethodController::class,
+                    'toggle',
+                ])->name('payments.toggle');
+            });
+
+        Route::middleware('permission:payments.delete')
+            ->group(function (): void {
+                Route::delete('/payments/{paymentMethod}', [
+                    PaymentMethodController::class,
+                    'destroy',
+                ])->name('payments.destroy');
+            });
 
         Route::view('/promos', 'pages.admin.promos.index')
             ->name('promos.index');

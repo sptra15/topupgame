@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
@@ -64,10 +65,31 @@ class Product extends Model
     }
 
     /**
+     * Mengambil harga regular terbaru.
+     *
+     * Relasi ini digunakan oleh halaman admin.
+     */
+    public function regularPrice(): HasOne
+    {
+        return $this
+            ->hasOne(ProductPrice::class)
+            ->where('price_type', 'regular')
+            ->latestOfMany();
+    }
+
+    /**
      * Filter hanya produk aktif.
      */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Transaksi yang membeli produk ini.
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
     }
 }

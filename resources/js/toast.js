@@ -3,125 +3,54 @@
 | GLOBAL TOAST NOTIFICATION
 |--------------------------------------------------------------------------
 |
-| Cara penggunaan:
-|
+| Contoh:
 | showToast('success', 'Data berhasil disimpan.');
-| showToast('error', 'Data gagal disimpan.');
-| showToast('warning', 'Periksa kembali data kamu.');
-| showToast('info', 'Pembayaran sedang diproses.');
+| showToast('error', 'Terjadi kesalahan.');
+| showToast('warning', 'Periksa kembali data Anda.');
+| showToast('info', 'Informasi tambahan.');
 |
 */
 
-const toastConfig = {
-    success: {
-        title: 'Berhasil',
-        icon: '✅',
-        wrapperClass: 'bg-green-500 text-white',
-        progressClass: 'bg-white/70',
-    },
+window.showToast = function (
+    type = 'info',
+    message = '',
+    duration = 3500
+) {
+    const toastContainer = getToastContainer();
 
-    error: {
-        title: 'Gagal',
-        icon: '❌',
-        wrapperClass: 'bg-red-500 text-white',
-        progressClass: 'bg-white/70',
-    },
-
-    warning: {
-        title: 'Peringatan',
-        icon: '⚠️',
-        wrapperClass: 'bg-yellow-500 text-black',
-        progressClass: 'bg-black/40',
-    },
-
-    info: {
-        title: 'Informasi',
-        icon: 'ℹ️',
-        wrapperClass: 'bg-cyan-500 text-white',
-        progressClass: 'bg-white/70',
-    },
-};
-
-/**
- * Escape text agar pesan yang ditampilkan aman.
- *
- * @param {string} value
- * @returns {string}
- */
-function escapeHtml(value) {
-    const element = document.createElement('div');
-
-    element.textContent = String(value);
-
-    return element.innerHTML;
-}
-
-/**
- * Menghapus toast dengan animasi.
- *
- * @param {HTMLElement} toast
- */
-function removeToast(toast) {
-    if (!toast || toast.dataset.removing === 'true') {
-        return;
-    }
-
-    toast.dataset.removing = 'true';
-
-    toast.classList.remove('toast-enter');
-    toast.classList.add('toast-exit');
-
-    setTimeout(() => {
-        toast.remove();
-    }, 250);
-}
-
-/**
- * Menampilkan toast notification.
- *
- * @param {'success'|'error'|'warning'|'info'} type
- * @param {string} message
- * @param {number} duration
- */
-function showToast(type = 'success', message = 'Aksi berhasil dijalankan.', duration = 4000) {
-    const container = document.getElementById('toastContainer');
-
-    if (!container) {
-        console.warn('Toast container tidak ditemukan.');
-
-        return;
-    }
-
-    const selectedConfig = toastConfig[type] ?? toastConfig.success;
+    const config = getToastConfig(type);
 
     const toast = document.createElement('div');
 
-    toast.className = `
-        toast-enter
-        pointer-events-auto
-        relative
-        overflow-hidden
-        rounded-3xl
-        border
-        border-white/10
-        ${selectedConfig.wrapperClass}
-        shadow-2xl
-    `;
+    toast.className = [
+        'toast-enter',
+        'pointer-events-auto',
+        'relative',
+        'w-full',
+        'overflow-hidden',
+        'rounded-2xl',
+        'border',
+        'bg-slate-900/95',
+        'p-4',
+        'shadow-2xl',
+        'backdrop-blur-xl',
+        config.borderClass,
+    ].join(' ');
 
     toast.innerHTML = `
-        <div class="flex items-start gap-4 p-4 sm:p-5">
+        <div class="flex items-start gap-3">
 
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-xl sm:h-12 sm:w-12 sm:text-2xl">
-                ${selectedConfig.icon}
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${config.iconBackgroundClass}">
+                ${config.icon}
             </div>
 
             <div class="min-w-0 flex-1">
 
-                <h3 class="mb-1 text-base font-black sm:text-lg">
-                    ${selectedConfig.title}
-                </h3>
+                <p class="text-sm font-black ${config.titleClass}">
+                    ${escapeHtml(config.title)}
+                </p>
 
-                <p class="wrap-break-word text-sm leading-relaxed opacity-90">
+                <p class="mt-1 text-xs leading-relaxed text-gray-300">
                     ${escapeHtml(message)}
                 </p>
 
@@ -130,7 +59,7 @@ function showToast(type = 'success', message = 'Aksi berhasil dijalankan.', dura
             <button
                 type="button"
                 aria-label="Tutup notifikasi"
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 transition hover:bg-white/20">
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm text-gray-500 transition hover:bg-white/10 hover:text-white">
 
                 ✕
 
@@ -138,10 +67,10 @@ function showToast(type = 'success', message = 'Aksi berhasil dijalankan.', dura
 
         </div>
 
-        <div class="h-1 w-full bg-black/10">
+        <div class="absolute inset-x-0 bottom-0 h-1 bg-white/5">
 
             <div
-                class="toast-progress h-full ${selectedConfig.progressClass}"
+                class="toast-progress h-full ${config.progressClass}"
                 style="animation-duration: ${duration}ms;">
             </div>
 
@@ -150,27 +79,111 @@ function showToast(type = 'success', message = 'Aksi berhasil dijalankan.', dura
 
     const closeButton = toast.querySelector('button');
 
-    closeButton.addEventListener('click', () => {
-        removeToast(toast);
-    });
+    const closeToast = function () {
+        if (!toast.isConnected) {
+            return;
+        }
 
-    container.appendChild(toast);
+        toast.classList.remove('toast-enter');
+        toast.classList.add('toast-exit');
 
-    setTimeout(() => {
-        removeToast(toast);
-    }, duration);
+        window.setTimeout(() => {
+            toast.remove();
+        }, 250);
+    };
+
+    closeButton.addEventListener(
+        'click',
+        closeToast
+    );
+
+    toastContainer.appendChild(toast);
+
+    window.setTimeout(
+        closeToast,
+        duration
+    );
+};
+
+function getToastContainer() {
+    let container = document.getElementById(
+        'globalToastContainer'
+    );
+
+    if (container) {
+        return container;
+    }
+
+    container = document.createElement('div');
+
+    container.id = 'globalToastContainer';
+
+    container.className = [
+        'pointer-events-none',
+        'fixed',
+        'right-4',
+        'top-4',
+        'z-[9999]',
+        'flex',
+        'w-[calc(100%-2rem)]',
+        'max-w-sm',
+        'flex-col',
+        'gap-3',
+        'sm:right-6',
+        'sm:top-6',
+    ].join(' ');
+
+    document.body.appendChild(container);
+
+    return container;
 }
 
-/*
-|--------------------------------------------------------------------------
-| GLOBAL ACCESS
-|--------------------------------------------------------------------------
-|
-| Agar function dapat dipanggil langsung dari onclick di file Blade:
-|
-| onclick="showToast('success', 'Data berhasil disimpan.')"
-|
-*/
+function getToastConfig(type) {
+    const configs = {
+        success: {
+            title: 'Berhasil',
+            icon: '✅',
+            borderClass: 'border-green-500/20',
+            iconBackgroundClass: 'bg-green-500/10',
+            titleClass: 'text-green-300',
+            progressClass: 'bg-green-500',
+        },
 
-window.showToast = showToast;
-window.removeToast = removeToast;
+        error: {
+            title: 'Terjadi Kesalahan',
+            icon: '⚠️',
+            borderClass: 'border-red-500/20',
+            iconBackgroundClass: 'bg-red-500/10',
+            titleClass: 'text-red-300',
+            progressClass: 'bg-red-500',
+        },
+
+        warning: {
+            title: 'Perhatian',
+            icon: '⚠️',
+            borderClass: 'border-yellow-500/20',
+            iconBackgroundClass: 'bg-yellow-500/10',
+            titleClass: 'text-yellow-300',
+            progressClass: 'bg-yellow-500',
+        },
+
+        info: {
+            title: 'Informasi',
+            icon: 'ℹ️',
+            borderClass: 'border-cyan-500/20',
+            iconBackgroundClass: 'bg-cyan-500/10',
+            titleClass: 'text-cyan-300',
+            progressClass: 'bg-cyan-500',
+        },
+    };
+
+    return configs[type] ?? configs.info;
+}
+
+function escapeHtml(value) {
+    const element = document.createElement('div');
+
+    element.textContent = String(value);
+
+    return element.innerHTML;
+}

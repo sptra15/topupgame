@@ -79,4 +79,12 @@ class Game extends Model
     {
         return $query->where('is_active', true);
     }
+
+    /**
+     * Transaksi untuk game ini.
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
 }

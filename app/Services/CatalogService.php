@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Category;
 use App\Models\Game;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
@@ -24,12 +25,7 @@ class CatalogService
     /**
      * Menyiapkan data halaman katalog game.
      *
-     * @return array{
-     *     title: string,
-     *     categories: array<int, array<string, mixed>>,
-     *     games: array<int, array<string, mixed>>,
-     *     featuredGames: array<int, array<string, mixed>>
-     * }
+     * @return array<string, mixed>
      */
     public function getCatalogPageData(): array
     {
@@ -63,9 +59,6 @@ class CatalogService
             ->values()
             ->all();
 
-        /**
-         * Fallback apabila belum terdapat empat game unggulan.
-         */
         if (count($featuredGames) < 4) {
             $featuredGames = collect($games)
                 ->take(4)
@@ -84,15 +77,11 @@ class CatalogService
     /**
      * Menyiapkan data halaman detail game.
      *
-     * @return array{
-     *     title: string,
-     *     game: array<string, mixed>,
-     *     products: array<int, array<string, mixed>>,
-     *     payments: array<int, array<string, mixed>>
-     * }
+     * @return array<string, mixed>
      */
-    public function getGameDetailPageData(Game $game): array
-    {
+    public function getGameDetailPageData(
+        Game $game
+    ): array {
         abort_unless(
             $game->is_active,
             404
@@ -110,7 +99,9 @@ class CatalogService
         $products = $game
             ->products
             ->map(function (Product $product): ?array {
-                $price = $this->resolveRegularPrice($product->prices);
+                $price = $this->resolveRegularPrice(
+                    $product->prices
+                );
 
                 if (! $price) {
                     return null;
@@ -155,23 +146,20 @@ class CatalogService
             'products' => $products,
 
             /**
-             * Metode pembayaran masih berupa preview.
-             *
-             * Pada STEP 4 data ini dipindahkan ke tabel
-             * payment_methods.
+             * Metode pembayaran berasal dari PostgreSQL.
              */
-            'payments' => $this->previewPayments(),
+            'payments' => $this->getActivePayments(),
         ];
     }
 
     /**
-     * Mengubah model Game menjadi array yang sudah kompatibel
-     * dengan tampilan katalog lama.
+     * Mengubah model Game menjadi array katalog.
      *
      * @return array<string, mixed>
      */
-    private function mapCatalogGame(Game $game): array
-    {
+    private function mapCatalogGame(
+        Game $game
+    ): array {
         return [
             'slug' => $game->slug,
             'name' => $game->name,
@@ -193,69 +181,42 @@ class CatalogService
      *
      * @param Collection<int, ProductPrice> $prices
      */
-    private function resolveRegularPrice(Collection $prices): ?ProductPrice
-    {
+    private function resolveRegularPrice(
+        Collection $prices
+    ): ?ProductPrice {
         return $prices
             ->firstWhere('price_type', 'regular')
             ?? $prices->first();
     }
 
     /**
-     * Data pembayaran sementara agar UI detail game tetap berfungsi.
+     * Mengambil metode pembayaran aktif dari database.
      *
      * @return array<int, array<string, mixed>>
      */
-    private function previewPayments(): array
+    private function getActivePayments(): array
     {
-        return [
-            [
-                'id' => 'qris',
-                'name' => 'QRIS',
-                'description' => 'Scan menggunakan aplikasi pembayaran favoritmu.',
-                'fee' => 0,
-                'icon' => '▦',
-                'badge' => 'Recommended',
-            ],
-            [
-                'id' => 'gopay',
-                'name' => 'GoPay',
-                'description' => 'Bayar langsung menggunakan saldo GoPay.',
-                'fee' => 1000,
-                'icon' => '📱',
-                'badge' => null,
-            ],
-            [
-                'id' => 'dana',
-                'name' => 'DANA',
-                'description' => 'Bayar menggunakan saldo DANA.',
-                'fee' => 1000,
-                'icon' => '💳',
-                'badge' => null,
-            ],
-            [
-                'id' => 'ovo',
-                'name' => 'OVO',
-                'description' => 'Bayar menggunakan saldo OVO.',
-                'fee' => 1000,
-                'icon' => '🟣',
-                'badge' => null,
-            ],
-            [
-                'id' => 'bca-va',
-                'name' => 'BCA Virtual Account',
-                'description' => 'Transfer melalui ATM atau mobile banking.',
-                'fee' => 4000,
-                'icon' => '🏦',
-                'badge' => null,
-            ],
-            [
-                'id' => 'bri-va',
-                'name' => 'BRI Virtual Account',
-                'description' => 'Transfer melalui ATM atau mobile banking.',
-                'fee' => 4000,
-                'icon' => '🏧',
-                'badge' => null,
-            ],
-        ];
+        return PaymentMethod::query()
+            ->active()
+            ->orderByDesc('is_recommended')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->map(
+                fn (PaymentMethod $paymentMethod): array => [
+                    'id' => $paymentMethod->code,
+                    'name' => $paymentMethod->name,
+                    'description' => $paymentMethod->description,
+                    'fee' => (float) $paymentMethod->fee_amount,
+                    'feeType' => $paymentMethod->fee_type,
+                    'feeAmount' => (float) $paymentMethod->fee_amount,
+                    'icon' => $paymentMethod->icon ?? '💳',
+                    'badge' => $paymentMethod->is_recommended
+                        ? 'Recommended'
+                        : null,
+                ]
+            )
+            ->values()
+            ->all();
     }
 }

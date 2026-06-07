@@ -2,95 +2,20 @@
 
 @section('content')
 
-@php
-    $categories = [
-        [
-            'id' => 1,
-            'name' => 'MOBA',
-            'slug' => 'moba',
-            'description' => 'Game multiplayer online battle arena.',
-            'icon' => '⚔️',
-            'status' => 'active',
-            'totalGames' => 18,
-            'updatedAt' => '28 Mei 2026, 15:20 WIB',
-        ],
-        [
-            'id' => 2,
-            'name' => 'Battle Royale',
-            'slug' => 'battle-royale',
-            'description' => 'Game survival dengan banyak pemain.',
-            'icon' => '🔥',
-            'status' => 'active',
-            'totalGames' => 12,
-            'updatedAt' => '28 Mei 2026, 15:18 WIB',
-        ],
-        [
-            'id' => 3,
-            'name' => 'FPS',
-            'slug' => 'fps',
-            'description' => 'First-person shooter dan tactical shooter.',
-            'icon' => '🎯',
-            'status' => 'active',
-            'totalGames' => 24,
-            'updatedAt' => '28 Mei 2026, 15:15 WIB',
-        ],
-        [
-            'id' => 4,
-            'name' => 'RPG',
-            'slug' => 'rpg',
-            'description' => 'Role-playing game dan action RPG.',
-            'icon' => '✨',
-            'status' => 'active',
-            'totalGames' => 32,
-            'updatedAt' => '28 Mei 2026, 15:12 WIB',
-        ],
-        [
-            'id' => 5,
-            'name' => 'Voucher',
-            'slug' => 'voucher',
-            'description' => 'Voucher game dan layanan digital.',
-            'icon' => '🎫',
-            'status' => 'active',
-            'totalGames' => 16,
-            'updatedAt' => '28 Mei 2026, 14:58 WIB',
-        ],
-        [
-            'id' => 6,
-            'name' => 'Sports',
-            'slug' => 'sports',
-            'description' => 'Game bertema olahraga.',
-            'icon' => '⚽',
-            'status' => 'inactive',
-            'totalGames' => 8,
-            'updatedAt' => '28 Mei 2026, 13:40 WIB',
-        ],
-    ];
-@endphp
-
 <section
     x-data="{
-        categories: @js($categories),
+        addOpen: false,
+        editOpen: false,
 
-        search: '',
-        status: 'all',
-
-        selectedCategory: null,
-
-        newCategory: {
-            name: '',
-            slug: '',
-            icon: '🎮',
-            description: '',
-            status: 'active'
-        },
+        editAction: '',
 
         editCategory: {
-            id: null,
             name: '',
             slug: '',
             icon: '',
             description: '',
-            status: 'active'
+            sort_order: 0,
+            is_active: '1'
         },
 
         slugify(value) {
@@ -101,202 +26,26 @@
                 .replace(/^-+|-+$/g, '');
         },
 
-        matches(category) {
-            const keyword = this.search.trim().toLowerCase();
-
-            const matchesSearch =
-                keyword === '' ||
-                category.name.toLowerCase().includes(keyword) ||
-                category.slug.toLowerCase().includes(keyword);
-
-            const matchesStatus =
-                this.status === 'all' ||
-                category.status === this.status;
-
-            return matchesSearch && matchesStatus;
-        },
-
-        visibleCount() {
-            return this.categories.filter((category) => {
-                return this.matches(category);
-            }).length;
-        },
-
-        resetFilter() {
-            this.search = '';
-            this.status = 'all';
-
-            showToast(
-                'info',
-                'Filter kategori berhasil direset.'
-            );
-        },
-
-        statusLabel(status) {
-            return status === 'active'
-                ? 'Active'
-                : 'Inactive';
-        },
-
-        statusClass(status) {
-            return status === 'active'
-                ? 'border-green-500/20 bg-green-500/10 text-green-400'
-                : 'border-gray-500/20 bg-gray-500/10 text-gray-400';
-        },
-
-        openAddModal() {
-            this.newCategory = {
-                name: '',
-                slug: '',
-                icon: '🎮',
-                description: '',
-                status: 'active'
-            };
-
-            openModal('addCategoryModal');
-        },
-
-        autoFillSlug() {
-            this.newCategory.slug =
-                this.slugify(this.newCategory.name);
-        },
-
-        createCategory() {
-            if (
-                this.newCategory.name.trim() === '' ||
-                this.newCategory.slug.trim() === ''
-            ) {
-                showToast(
-                    'warning',
-                    'Nama dan slug kategori wajib diisi.'
-                );
-
-                return;
-            }
-
-            const slugExists = this.categories.some((category) => {
-                return category.slug === this.newCategory.slug.trim();
-            });
-
-            if (slugExists) {
-                showToast(
-                    'warning',
-                    'Slug kategori sudah digunakan.'
-                );
-
-                return;
-            }
-
-            const createdCategory = {
-                id: Date.now(),
-                name: this.newCategory.name.trim(),
-                slug: this.slugify(this.newCategory.slug),
-                icon: this.newCategory.icon.trim() || '🎮',
-                description:
-                    this.newCategory.description.trim() ||
-                    'Kategori baru belum memiliki deskripsi.',
-                status: this.newCategory.status,
-                totalGames: 0,
-                updatedAt: 'Baru saja'
-            };
-
-            this.categories.unshift(createdCategory);
-
-            closeModal('addCategoryModal');
-
-            showToast(
-                'success',
-                `Kategori ${createdCategory.name} berhasil ditambahkan sebagai preview UI.`
-            );
-        },
-
-        openEdit(category) {
-            this.selectedCategory = category;
+        openEdit(category, action) {
+            this.editAction = action;
 
             this.editCategory = {
-                id: category.id,
                 name: category.name,
                 slug: category.slug,
-                icon: category.icon,
-                description: category.description,
-                status: category.status
+                icon: category.icon ?? '',
+                description: category.description ?? '',
+                sort_order: category.sort_order,
+                is_active: category.is_active ? '1' : '0'
             };
 
-            openModal('editCategoryModal');
-        },
-
-        saveEdit() {
-            const category = this.categories.find((item) => {
-                return item.id === this.editCategory.id;
-            });
-
-            if (!category) {
-                return;
-            }
-
-            if (
-                this.editCategory.name.trim() === '' ||
-                this.editCategory.slug.trim() === ''
-            ) {
-                showToast(
-                    'warning',
-                    'Nama dan slug kategori wajib diisi.'
-                );
-
-                return;
-            }
-
-            const normalizedSlug =
-                this.slugify(this.editCategory.slug);
-
-            const slugExists = this.categories.some((item) => {
-                return (
-                    item.slug === normalizedSlug &&
-                    item.id !== this.editCategory.id
-                );
-            });
-
-            if (slugExists) {
-                showToast(
-                    'warning',
-                    'Slug kategori sudah digunakan oleh kategori lain.'
-                );
-
-                return;
-            }
-
-            Object.assign(category, {
-                name: this.editCategory.name.trim(),
-                slug: normalizedSlug,
-                icon: this.editCategory.icon.trim() || '🎮',
-                description: this.editCategory.description.trim(),
-                status: this.editCategory.status,
-                updatedAt: 'Baru saja'
-            });
-
-            closeModal('editCategoryModal');
-
-            showToast(
-                'success',
-                `Kategori ${category.name} berhasil diperbarui sebagai preview UI.`
-            );
-        },
-
-        toggleStatus(category) {
-            category.status =
-                category.status === 'active'
-                    ? 'inactive'
-                    : 'active';
-
-            showToast(
-                'success',
-                `Status ${category.name} diubah menjadi ${this.statusLabel(category.status)}.`
-            );
+            this.editOpen = true;
         }
     }"
-    class="w-full max-w-full space-y-6 overflow-hidden">
+    class="space-y-6">
 
-    {{-- Header --}}
+    {{-- =========================================================
+        HEADER
+    ========================================================== --}}
     <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
 
         <div>
@@ -310,25 +59,25 @@
             </h1>
 
             <p class="mt-3 max-w-3xl text-sm leading-relaxed text-gray-400 sm:text-base">
-                Kelola kategori game agar katalog frontend lebih terstruktur.
+                Kelola kategori game yang digunakan pada katalog publik dan halaman admin.
             </p>
 
         </div>
 
-        <div class="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
+        <div class="flex flex-wrap gap-3">
 
             <a
                 href="{{ route('admin.games.index') }}"
                 class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">
 
-                🎮 Kembali ke Games
+                🎮 Manage Games
 
             </a>
 
             <button
                 type="button"
-                @click="openAddModal()"
-                class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
+                @click="addOpen = true"
+                class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
 
                 ＋ Tambah Category
 
@@ -338,53 +87,88 @@
 
     </div>
 
-    {{-- Statistics --}}
-    <div class="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 xl:grid-cols-4">
+    {{-- =========================================================
+        FEEDBACK
+    ========================================================== --}}
+    @if (session('success'))
+
+        <div class="rounded-2xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-200">
+            ✅ {{ session('success') }}
+        </div>
+
+    @endif
+
+    @if (session('error'))
+
+        <div class="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-200">
+            ⚠️ {{ session('error') }}
+        </div>
+
+    @endif
+
+    @if ($errors->any())
+
+        <div class="rounded-2xl border border-red-500/20 bg-red-500/10 p-4">
+
+            <p class="font-black text-red-200">
+                ⚠️ Periksa kembali form:
+            </p>
+
+            <ul class="mt-2 space-y-1 text-sm text-red-100">
+
+                @foreach ($errors->all() as $error)
+
+                    <li>
+                        • {{ $error }}
+                    </li>
+
+                @endforeach
+
+            </ul>
+
+        </div>
+
+    @endif
+
+    {{-- =========================================================
+        STATISTICS
+    ========================================================== --}}
+    <div class="grid grid-cols-1 gap-4 min-[420px]:grid-cols-3">
 
         @foreach([
             [
-                'title' => 'Total Categories',
-                'value' => '12',
+                'label' => 'Total Categories',
+                'value' => $stats['total'],
                 'icon' => '🏷️',
-                'class' => 'bg-violet-500/20',
-                'valueClass' => 'text-violet-400',
+                'class' => 'text-violet-400',
             ],
             [
-                'title' => 'Active Categories',
-                'value' => '10',
+                'label' => 'Active',
+                'value' => $stats['active'],
                 'icon' => '✅',
-                'class' => 'bg-green-500/20',
-                'valueClass' => 'text-green-400',
+                'class' => 'text-green-400',
             ],
             [
-                'title' => 'Inactive',
-                'value' => '2',
+                'label' => 'Inactive',
+                'value' => $stats['inactive'],
                 'icon' => '⏸️',
-                'class' => 'bg-gray-500/20',
-                'valueClass' => 'text-gray-400',
-            ],
-            [
-                'title' => 'Total Games',
-                'value' => '128',
-                'icon' => '🎮',
-                'class' => 'bg-cyan-500/20',
-                'valueClass' => 'text-cyan-400',
+                'class' => 'text-gray-400',
             ],
         ] as $stat)
 
-            <article class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-5">
+            <article class="rounded-3xl border border-white/10 bg-slate-900 p-5">
 
-                <div class="flex h-11 w-11 items-center justify-center rounded-2xl text-xl {{ $stat['class'] }}">
+                <div class="text-2xl">
                     {{ $stat['icon'] }}
                 </div>
 
-                <p class="mt-4 text-xs text-gray-400 sm:text-sm">
-                    {{ $stat['title'] }}
+                <p class="mt-4 text-sm text-gray-400">
+                    {{ $stat['label'] }}
                 </p>
 
-                <h2 class="mt-2 text-2xl font-black sm:text-3xl {{ $stat['valueClass'] }}">
-                    {{ $stat['value'] }}
-                </h2>
+                <p class="mt-2 text-3xl font-black {{ $stat['class'] }}">
+                    {{ number_format($stat['value']) }}
+                </p>
 
             </article>
 
@@ -392,113 +176,97 @@
 
     </div>
 
-    {{-- Filter --}}
-    <article class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
+    {{-- =========================================================
+        FILTER
+    ========================================================== --}}
+    <form
+        action="{{ route('admin.categories.index') }}"
+        method="GET"
+        class="grid grid-cols-1 gap-3 rounded-3xl border border-white/10 bg-slate-900 p-4 md:grid-cols-[minmax(0,1fr)_180px_auto_auto]">
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_190px_auto]">
+        <input
+            name="search"
+            type="search"
+            value="{{ request('search') }}"
+            placeholder="Cari nama atau slug kategori..."
+            class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-gray-500 focus:border-violet-500 focus:outline-none">
 
-            <div>
+        <select
+            name="status"
+            class="rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
 
-                <label class="block text-xs font-semibold text-gray-300 sm:text-sm">
-                    Cari Category
-                </label>
+            <option value="">
+                Semua Status
+            </option>
 
-                <div class="relative mt-2">
+            <option
+                value="active"
+                @selected(request('status') === 'active')>
 
-                    <div class="pointer-events-none absolute inset-y-0 left-4 flex items-center">
-                        🔍
-                    </div>
+                Active
 
-                    <input
-                        x-model="search"
-                        type="text"
-                        placeholder="Cari nama atau slug kategori..."
-                        class="w-full rounded-2xl border border-white/10 bg-white/5 py-3.5 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+            </option>
 
-                </div>
+            <option
+                value="inactive"
+                @selected(request('status') === 'inactive')>
 
-            </div>
+                Inactive
 
-            <div>
+            </option>
 
-                <label class="block text-xs font-semibold text-gray-300 sm:text-sm">
-                    Status
-                </label>
+        </select>
 
-                <div class="relative mt-2">
+        <button
+            type="submit"
+            class="rounded-2xl bg-violet-600 px-5 py-3 text-sm font-bold transition hover:bg-violet-700">
 
-                    <select
-                        x-model="status"
-                        class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-4 py-3.5 pr-11 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+            🔍 Filter
 
-                        <option value="all">Semua Status</option>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
+        </button>
 
-                    </select>
+        <a
+            href="{{ route('admin.categories.index') }}"
+            class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-center text-sm font-bold transition hover:bg-white/10">
 
-                    <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                        ▼
-                    </div>
+            Reset
 
-                </div>
+        </a>
 
-            </div>
+    </form>
 
-            <div class="flex items-end">
-
-                <button
-                    type="button"
-                    @click="resetFilter()"
-                    class="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10 md:w-auto">
-
-                    Reset
-
-                </button>
-
-            </div>
-
-        </div>
-
-    </article>
-
-    {{-- Category Cards --}}
+    {{-- =========================================================
+        CATEGORY GRID
+    ========================================================== --}}
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 
-        <template
-            x-for="category in categories"
-            :key="category.id">
+        @forelse ($categories as $category)
 
-            <article
-                x-show="matches(category)"
-                x-transition.opacity.duration.200ms
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 transition hover:border-violet-500/40 sm:p-5">
+            <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 transition hover:border-violet-500/40">
 
-                <div class="flex items-start justify-between gap-4">
+                <div class="flex items-start justify-between gap-3">
 
-                    <div
-                        class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-2xl">
-
-                        <span x-text="category.icon"></span>
-
+                    <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/20 text-2xl">
+                        {{ $category->icon ?: '🎮' }}
                     </div>
 
-                    <span
-                        x-text="statusLabel(category.status)"
-                        :class="statusClass(category.status)"
-                        class="rounded-full border px-3 py-1 text-[10px] font-bold">
+                    <span class="rounded-full border px-3 py-1 text-[11px] font-bold
+                        {{ $category->is_active
+                            ? 'border-green-500/20 bg-green-500/10 text-green-400'
+                            : 'border-gray-500/20 bg-gray-500/10 text-gray-400' }}">
+
+                        {{ $category->is_active ? 'Active' : 'Inactive' }}
+
                     </span>
 
                 </div>
 
-                <h2
-                    x-text="category.name"
-                    class="mt-5 text-lg font-black">
+                <h2 class="mt-5 text-lg font-black">
+                    {{ $category->name }}
                 </h2>
 
-                <p
-                    x-text="category.description"
-                    class="mt-2 text-sm leading-relaxed text-gray-400">
+                <p class="mt-2 min-h-12 text-sm leading-relaxed text-gray-400">
+                    {{ $category->description ?: 'Belum memiliki deskripsi.' }}
                 </p>
 
                 <div class="mt-5 grid grid-cols-2 gap-3">
@@ -509,9 +277,8 @@
                             Slug
                         </p>
 
-                        <p
-                            x-text="category.slug"
-                            class="mt-1 truncate text-xs font-black text-violet-400">
+                        <p class="mt-1 truncate text-xs font-black text-violet-400">
+                            {{ $category->slug }}
                         </p>
 
                     </article>
@@ -522,78 +289,116 @@
                             Total Games
                         </p>
 
-                        <p
-                            x-text="category.totalGames"
-                            class="mt-1 text-xs font-black text-cyan-400">
+                        <p class="mt-1 text-xs font-black text-cyan-400">
+                            {{ $category->games_count }}
                         </p>
 
                     </article>
 
                 </div>
 
-                <div class="mt-4 grid grid-cols-2 gap-2">
+                <div class="mt-5 grid grid-cols-2 gap-2">
 
                     <button
                         type="button"
-                        @click="openEdit(category)"
+                        @click="openEdit(
+                            {{ Illuminate\Support\Js::from([
+                                'name' => $category->name,
+                                'slug' => $category->slug,
+                                'icon' => $category->icon,
+                                'description' => $category->description,
+                                'sort_order' => $category->sort_order,
+                                'is_active' => $category->is_active,
+                            ]) }},
+                            {{ Illuminate\Support\Js::from(
+                                route('admin.categories.update', $category)
+                            ) }}
+                        )"
                         class="rounded-xl border border-violet-500/20 bg-violet-500/10 px-3 py-2.5 text-xs font-bold text-violet-300 transition hover:bg-violet-500/20">
 
                         Edit
 
                     </button>
 
-                    <button
-                        type="button"
-                        @click="toggleStatus(category)"
-                        class="rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-3 py-2.5 text-xs font-bold text-yellow-300 transition hover:bg-yellow-500/20">
+                    <form
+                        action="{{ route('admin.categories.toggle', $category) }}"
+                        method="POST">
 
-                        Toggle Status
+                        @csrf
+                        @method('PATCH')
 
-                    </button>
+                        <button
+                            type="submit"
+                            class="w-full rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-3 py-2.5 text-xs font-bold text-yellow-300 transition hover:bg-yellow-500/20">
+
+                            Toggle Status
+
+                        </button>
+
+                    </form>
 
                 </div>
 
+                <form
+                    action="{{ route('admin.categories.destroy', $category) }}"
+                    method="POST"
+                    class="mt-2"
+                    onsubmit="return confirm('Hapus kategori {{ $category->name }}?')">
+
+                    @csrf
+                    @method('DELETE')
+
+                    <button
+                        type="submit"
+                        class="w-full rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-xs font-bold text-red-300 transition hover:bg-red-500/20">
+
+                        Hapus Category
+
+                    </button>
+
+                </form>
+
             </article>
 
-        </template>
+        @empty
+
+            <article class="col-span-full rounded-3xl border border-white/10 bg-slate-900 p-10 text-center">
+
+                <div class="text-4xl">
+                    🔍
+                </div>
+
+                <h2 class="mt-4 text-xl font-black">
+                    Kategori Tidak Ditemukan
+                </h2>
+
+                <p class="mt-2 text-sm text-gray-400">
+                    Ubah pencarian atau tambahkan kategori baru.
+                </p>
+
+            </article>
+
+        @endforelse
 
     </div>
 
-    {{-- Empty --}}
+    <div>
+        {{ $categories->links() }}
+    </div>
+
+    {{-- =========================================================
+        ADD MODAL
+    ========================================================== --}}
     <div
-        x-show="visibleCount() === 0"
+        x-show="addOpen"
         x-cloak
-        class="rounded-4xl border border-white/10 bg-slate-900 p-6 text-center sm:p-10">
-
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/20 text-3xl">
-            🔍
-        </div>
-
-        <h2 class="mt-5 text-xl font-black sm:text-2xl">
-            Category Tidak Ditemukan
-        </h2>
-
-        <button
-            type="button"
-            @click="resetFilter()"
-            class="mt-6 rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-            Reset Filter
-
-        </button>
-
-    </div>
-
-    {{-- Add Modal --}}
-    <div
-        id="addCategoryModal"
-        class="fixed inset-0 z-100 hidden items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+        class="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
 
         <div
-            onclick="event.stopPropagation()"
-            class="animate-modal my-auto w-full max-w-xl overflow-hidden rounded-4xl border border-white/10 bg-slate-900 shadow-2xl">
+            @click.outside="addOpen = false"
+            class="my-auto w-full max-w-xl overflow-hidden rounded-4xl border border-white/10 bg-slate-900 shadow-2xl">
 
-            <div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7">
+            <div class="flex items-center justify-between border-b border-white/10 px-5 py-5 sm:px-7">
 
                 <h2 class="text-xl font-black sm:text-2xl">
                     Tambah Category
@@ -601,7 +406,7 @@
 
                 <button
                     type="button"
-                    onclick="closeModal('addCategoryModal')"
+                    @click="addOpen = false"
                     class="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/5">
 
                     ✕
@@ -610,100 +415,161 @@
 
             </div>
 
-            <div class="space-y-5 p-5 sm:p-7">
+            <form
+                action="{{ route('admin.categories.store') }}"
+                method="POST">
 
-                <div>
+                @csrf
 
-                    <label class="text-sm font-semibold text-gray-300">
-                        Nama Category *
-                    </label>
+                <div
+                    x-data="{
+                        name: '{{ old('name') }}',
+                        slug: '{{ old('slug') }}'
+                    }"
+                    class="space-y-5 p-5 sm:p-7">
 
-                    <input
-                        x-model="newCategory.name"
-                        @input="autoFillSlug()"
-                        type="text"
-                        class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+                    <div>
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Nama Category *
+                        </label>
+
+                        <input
+                            name="name"
+                            x-model="name"
+                            @input="slug = slugify(name)"
+                            type="text"
+                            required
+                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                    </div>
+
+                    <div>
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Slug *
+                        </label>
+
+                        <input
+                            name="slug"
+                            x-model="slug"
+                            type="text"
+                            required
+                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                    </div>
+
+                    <div>
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Icon Emoji
+                        </label>
+
+                        <input
+                            name="icon"
+                            type="text"
+                            value="{{ old('icon', '🎮') }}"
+                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                    </div>
+
+                    <div>
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Description
+                        </label>
+
+                        <textarea
+                            name="description"
+                            rows="4"
+                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">{{ old('description') }}</textarea>
+
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                        <div>
+
+                            <label class="text-sm font-semibold text-gray-300">
+                                Urutan Tampil
+                            </label>
+
+                            <input
+                                name="sort_order"
+                                type="number"
+                                min="0"
+                                value="{{ old('sort_order', 0) }}"
+                                required
+                                class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                        </div>
+
+                        <div>
+
+                            <label class="text-sm font-semibold text-gray-300">
+                                Status
+                            </label>
+
+                            <select
+                                name="is_active"
+                                class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                                <option value="1">
+                                    Active
+                                </option>
+
+                                <option value="0">
+                                    Inactive
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
 
                 </div>
 
-                <div>
+                <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
 
-                    <label class="text-sm font-semibold text-gray-300">
-                        Slug *
-                    </label>
+                    <button
+                        type="button"
+                        @click="addOpen = false"
+                        class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold">
 
-                    <input
-                        x-model="newCategory.slug"
-                        type="text"
-                        class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+                        Cancel
 
-                </div>
+                    </button>
 
-                <div>
+                    <button
+                        type="submit"
+                        class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold hover:bg-violet-700">
 
-                    <label class="text-sm font-semibold text-gray-300">
-                        Icon Emoji
-                    </label>
+                        Simpan Category
 
-                    <input
-                        x-model="newCategory.icon"
-                        type="text"
-                        class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+                    </button>
 
                 </div>
 
-                <div>
-
-                    <label class="text-sm font-semibold text-gray-300">
-                        Description
-                    </label>
-
-                    <textarea
-                        x-model="newCategory.description"
-                        rows="4"
-                        class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                    </textarea>
-
-                </div>
-
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
-
-                <button
-                    type="button"
-                    onclick="closeModal('addCategoryModal')"
-                    class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold">
-
-                    Cancel
-
-                </button>
-
-                <button
-                    type="button"
-                    @click="createCategory()"
-                    class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold hover:bg-violet-700">
-
-                    Simpan Category
-
-                </button>
-
-            </div>
+            </form>
 
         </div>
 
     </div>
 
-    {{-- Edit Modal --}}
+    {{-- =========================================================
+        EDIT MODAL
+    ========================================================== --}}
     <div
-        id="editCategoryModal"
-        class="fixed inset-0 z-100 hidden items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+        x-show="editOpen"
+        x-cloak
+        class="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
 
         <div
-            onclick="event.stopPropagation()"
-            class="animate-modal my-auto w-full max-w-xl overflow-hidden rounded-4xl border border-white/10 bg-slate-900 shadow-2xl">
+            @click.outside="editOpen = false"
+            class="my-auto w-full max-w-xl overflow-hidden rounded-4xl border border-white/10 bg-slate-900 shadow-2xl">
 
-            <div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7">
+            <div class="flex items-center justify-between border-b border-white/10 px-5 py-5 sm:px-7">
 
                 <h2 class="text-xl font-black sm:text-2xl">
                     Edit Category
@@ -711,7 +577,7 @@
 
                 <button
                     type="button"
-                    onclick="closeModal('editCategoryModal')"
+                    @click="editOpen = false"
                     class="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/5">
 
                     ✕
@@ -720,51 +586,142 @@
 
             </div>
 
-            <div class="space-y-5 p-5 sm:p-7">
+            <form
+                :action="editAction"
+                method="POST">
 
-                <div>
-                    <label class="text-sm font-semibold text-gray-300">Nama Category *</label>
-                    <input x-model="editCategory.name" type="text" class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+                @csrf
+                @method('PUT')
+
+                <div class="space-y-5 p-5 sm:p-7">
+
+                    <div>
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Nama Category *
+                        </label>
+
+                        <input
+                            name="name"
+                            x-model="editCategory.name"
+                            @input="editCategory.slug = slugify(editCategory.name)"
+                            type="text"
+                            required
+                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                    </div>
+
+                    <div>
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Slug *
+                        </label>
+
+                        <input
+                            name="slug"
+                            x-model="editCategory.slug"
+                            type="text"
+                            required
+                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                    </div>
+
+                    <div>
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Icon Emoji
+                        </label>
+
+                        <input
+                            name="icon"
+                            x-model="editCategory.icon"
+                            type="text"
+                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                    </div>
+
+                    <div>
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Description
+                        </label>
+
+                        <textarea
+                            name="description"
+                            x-model="editCategory.description"
+                            rows="4"
+                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+                        </textarea>
+
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                        <div>
+
+                            <label class="text-sm font-semibold text-gray-300">
+                                Urutan Tampil
+                            </label>
+
+                            <input
+                                name="sort_order"
+                                x-model="editCategory.sort_order"
+                                type="number"
+                                min="0"
+                                required
+                                class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                        </div>
+
+                        <div>
+
+                            <label class="text-sm font-semibold text-gray-300">
+                                Status
+                            </label>
+
+                            <select
+                                name="is_active"
+                                x-model="editCategory.is_active"
+                                class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                                <option value="1">
+                                    Active
+                                </option>
+
+                                <option value="0">
+                                    Inactive
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
                 </div>
 
-                <div>
-                    <label class="text-sm font-semibold text-gray-300">Slug *</label>
-                    <input x-model="editCategory.slug" type="text" class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+                <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
+
+                    <button
+                        type="button"
+                        @click="editOpen = false"
+                        class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold">
+
+                        Cancel
+
+                    </button>
+
+                    <button
+                        type="submit"
+                        class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold hover:bg-violet-700">
+
+                        Simpan Perubahan
+
+                    </button>
+
                 </div>
 
-                <div>
-                    <label class="text-sm font-semibold text-gray-300">Icon Emoji</label>
-                    <input x-model="editCategory.icon" type="text" class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                </div>
-
-                <div>
-                    <label class="text-sm font-semibold text-gray-300">Description</label>
-                    <textarea x-model="editCategory.description" rows="4" class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20"></textarea>
-                </div>
-
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
-
-                <button
-                    type="button"
-                    onclick="closeModal('editCategoryModal')"
-                    class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold">
-
-                    Cancel
-
-                </button>
-
-                <button
-                    type="button"
-                    @click="saveEdit()"
-                    class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold hover:bg-violet-700">
-
-                    Simpan Perubahan
-
-                </button>
-
-            </div>
+            </form>
 
         </div>
 

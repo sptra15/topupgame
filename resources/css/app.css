@@ -1,7 +1,12 @@
 @import "tailwindcss";
+
+@import "flowbite/src/themes/default";
+
 @plugin "flowbite/plugin";
 
 @source "../../node_modules/flowbite";
+@source "../views/**/*.blade.php";
+@source "../js/**/*.js";
 
 /* =====================================================
    ROOT THEME
@@ -9,7 +14,7 @@
 
 :root {
     --primary: #7c3aed;
-    --secondary: #06b6d4;
+    --secondary: #20393d;
     --dark: #0f172a;
     --card: #111827;
 }
