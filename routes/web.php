@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\GameController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PaymentMethodController;
+use App\Http\Controllers\Admin\TransactionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -420,8 +421,21 @@ Route::middleware([
                 ])->name('games.destroy');
             });
 
-        Route::view('/transactions', 'pages.admin.transactions.index')
-            ->name('transactions.index');
+        Route::middleware('permission:transactions.view')
+            ->group(function (): void {
+                Route::get('/transactions', [
+                    TransactionController::class,
+                    'index',
+                ])->name('transactions.index');
+            });
+
+        Route::middleware('permission:transactions.update')
+            ->group(function (): void {
+                Route::put('/transactions/{transaction}/status', [
+                    TransactionController::class,
+                    'updateStatus',
+                ])->name('transactions.update-status');
+            });
 
         Route::middleware('permission:payments.view')
             ->group(function (): void {

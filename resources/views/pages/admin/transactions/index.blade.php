@@ -2,347 +2,121 @@
 
 @section('content')
 
-@php
-    /*
-    |--------------------------------------------------------------------------
-    | SAMPLE TRANSACTIONS — UI PREVIEW ONLY
-    |--------------------------------------------------------------------------
-    |
-    | Data dummy sementara untuk menampilkan UI.
-    | Pada tahap backend, data akan berasal dari database melalui controller.
-    |
-    */
-
-    $transactions = [
-        [
-            'invoice' => 'INV-2026-1042',
-            'customer' => 'Rizky Pratama',
-            'email' => 'rizky@example.com',
-            'customerType' => 'user',
-            'customerTypeLabel' => 'Registered User',
-
-            'game' => 'Mobile Legends',
-            'gameIcon' => '⚔️',
-            'gameIconClass' => 'bg-violet-500/20',
-            'product' => '172 Diamond',
-            'accountId' => '123456789',
-            'serverId' => '1234',
-
-            'payment' => 'QRIS',
-            'paymentKey' => 'qris',
-            'paymentIcon' => '▦',
-            'paymentStatus' => 'Paid',
-
-            'status' => 'success',
-            'statusLabel' => 'Success',
-            'statusDescription' => 'Produk berhasil dikirim ke akun pelanggan.',
-
-            'subtotal' => 46500,
-            'paymentFee' => 0,
-            'discount' => 5000,
-            'total' => 41500,
-
-            'provider' => 'Digiflazz',
-            'providerReference' => 'DFZ-ML-20260528-1042',
-            'providerMessage' => 'Transaction successful',
-
-            'createdAt' => '28 Mei 2026, 14:32 WIB',
-            'updatedAt' => '28 Mei 2026, 14:35 WIB',
-        ],
-        [
-            'invoice' => 'INV-2026-1041',
-            'customer' => 'Guest Checkout',
-            'email' => 'guestff@example.com',
-            'customerType' => 'guest',
-            'customerTypeLabel' => 'Guest Checkout',
-
-            'game' => 'Free Fire',
-            'gameIcon' => '🔥',
-            'gameIconClass' => 'bg-red-500/20',
-            'product' => '355 Diamond',
-            'accountId' => '987654321',
-            'serverId' => '-',
-
-            'payment' => 'DANA',
-            'paymentKey' => 'dana',
-            'paymentIcon' => '💳',
-            'paymentStatus' => 'Paid',
-
-            'status' => 'processing',
-            'statusLabel' => 'Processing',
-            'statusDescription' => 'Transaksi sedang diteruskan ke provider.',
-
-            'subtotal' => 52000,
-            'paymentFee' => 1000,
-            'discount' => 0,
-            'total' => 53000,
-
-            'provider' => 'Digiflazz',
-            'providerReference' => 'DFZ-FF-20260528-1041',
-            'providerMessage' => 'Transaction pending',
-
-            'createdAt' => '28 Mei 2026, 15:04 WIB',
-            'updatedAt' => '28 Mei 2026, 15:06 WIB',
-        ],
-        [
-            'invoice' => 'INV-2026-1040',
-            'customer' => 'Dinda Maharani',
-            'email' => 'dinda@example.com',
-            'customerType' => 'member',
-            'customerTypeLabel' => 'Member',
-
-            'game' => 'PUBG Mobile',
-            'gameIcon' => '🎯',
-            'gameIconClass' => 'bg-yellow-500/20',
-            'product' => '325 UC',
-            'accountId' => '5123456789',
-            'serverId' => '-',
-
-            'payment' => 'BCA Virtual Account',
-            'paymentKey' => 'bca-va',
-            'paymentIcon' => '🏦',
-            'paymentStatus' => 'Unpaid',
-
-            'status' => 'pending',
-            'statusLabel' => 'Pending Payment',
-            'statusDescription' => 'Pelanggan belum menyelesaikan pembayaran.',
-
-            'subtotal' => 75000,
-            'paymentFee' => 4000,
-            'discount' => 0,
-            'total' => 79000,
-
-            'provider' => '-',
-            'providerReference' => '-',
-            'providerMessage' => 'Waiting for payment',
-
-            'createdAt' => '28 Mei 2026, 15:20 WIB',
-            'updatedAt' => '28 Mei 2026, 15:20 WIB',
-        ],
-        [
-            'invoice' => 'INV-2026-1039',
-            'customer' => 'Arya Saputra',
-            'email' => 'arya@example.com',
-            'customerType' => 'user',
-            'customerTypeLabel' => 'Registered User',
-
-            'game' => 'Valorant',
-            'gameIcon' => '⚡',
-            'gameIconClass' => 'bg-cyan-500/20',
-            'product' => '475 Valorant Points',
-            'accountId' => 'AryaPlayer',
-            'serverId' => '1234',
-
-            'payment' => 'GoPay',
-            'paymentKey' => 'gopay',
-            'paymentIcon' => '📱',
-            'paymentStatus' => 'Paid',
-
-            'status' => 'failed',
-            'statusLabel' => 'Failed',
-            'statusDescription' => 'Provider menolak transaksi. Periksa kembali data akun.',
-
-            'subtotal' => 56000,
-            'paymentFee' => 1000,
-            'discount' => 0,
-            'total' => 57000,
-
-            'provider' => 'Digiflazz',
-            'providerReference' => 'DFZ-VAL-20260528-1039',
-            'providerMessage' => 'Customer number invalid',
-
-            'createdAt' => '28 Mei 2026, 11:10 WIB',
-            'updatedAt' => '28 Mei 2026, 11:18 WIB',
-        ],
-        [
-            'invoice' => 'INV-2026-1038',
-            'customer' => 'Nabila Azzahra',
-            'email' => 'nabila@example.com',
-            'customerType' => 'member',
-            'customerTypeLabel' => 'Member',
-
-            'game' => 'Genshin Impact',
-            'gameIcon' => '✨',
-            'gameIconClass' => 'bg-blue-500/20',
-            'product' => 'Blessing of the Welkin Moon',
-            'accountId' => '811223344',
-            'serverId' => 'Asia',
-
-            'payment' => 'QRIS',
-            'paymentKey' => 'qris',
-            'paymentIcon' => '▦',
-            'paymentStatus' => 'Paid',
-
-            'status' => 'success',
-            'statusLabel' => 'Success',
-            'statusDescription' => 'Produk berhasil dikirim ke akun pelanggan.',
-
-            'subtotal' => 69000,
-            'paymentFee' => 0,
-            'discount' => 5000,
-            'total' => 64000,
-
-            'provider' => 'Digiflazz',
-            'providerReference' => 'DFZ-GI-20260527-1038',
-            'providerMessage' => 'Transaction successful',
-
-            'createdAt' => '27 Mei 2026, 18:42 WIB',
-            'updatedAt' => '27 Mei 2026, 18:46 WIB',
-        ],
-        [
-            'invoice' => 'INV-2026-1037',
-            'customer' => 'Guest Checkout',
-            'email' => 'guesthok@example.com',
-            'customerType' => 'guest',
-            'customerTypeLabel' => 'Guest Checkout',
-
-            'game' => 'Honor of Kings',
-            'gameIcon' => '👑',
-            'gameIconClass' => 'bg-amber-500/20',
-            'product' => '80 Tokens',
-            'accountId' => 'HOK-872341',
-            'serverId' => 'Global',
-
-            'payment' => 'OVO',
-            'paymentKey' => 'ovo',
-            'paymentIcon' => '🟣',
-            'paymentStatus' => 'Paid',
-
-            'status' => 'refunded',
-            'statusLabel' => 'Refunded',
-            'statusDescription' => 'Dana sudah dikembalikan kepada pelanggan.',
-
-            'subtotal' => 24500,
-            'paymentFee' => 1000,
-            'discount' => 0,
-            'total' => 25500,
-
-            'provider' => 'Digiflazz',
-            'providerReference' => 'DFZ-HOK-20260527-1037',
-            'providerMessage' => 'Refund completed',
-
-            'createdAt' => '27 Mei 2026, 16:12 WIB',
-            'updatedAt' => '27 Mei 2026, 16:45 WIB',
-        ],
-    ];
-@endphp
+<script
+    id="adminTransactionData"
+    type="application/json">
+    @json(
+        $transactionData,
+        JSON_HEX_TAG |
+        JSON_HEX_APOS |
+        JSON_HEX_AMP |
+        JSON_HEX_QUOT
+    )
+</script>
 
 <section
     x-data="{
-        transactions: @js($transactions),
+        detailOpen: false,
+        statusOpen: false,
 
-        search: '',
-        status: 'all',
-        payment: 'all',
-        customerType: 'all',
+        transactionItems: JSON.parse(
+            document
+                .getElementById('adminTransactionData')
+                .textContent
+        ),
 
         selectedTransaction: null,
-        selectedStatus: '',
-        updateNote: '',
 
-        formatRupiah(value) {
-            return new Intl.NumberFormat('id-ID', {
-                style: 'currency',
-                currency: 'IDR',
-                minimumFractionDigits: 0
-            }).format(value ?? 0);
+        statusAction: '',
+
+        statusForm: {
+            status: 'pending',
+            message: ''
         },
 
-        matches(transaction) {
-            const keyword = this.search.trim().toLowerCase();
+        openDetail(transactionId) {
+            const transaction =
+                this.transactionItems[transactionId];
 
-            const matchesSearch =
-                keyword === '' ||
-                transaction.invoice.toLowerCase().includes(keyword) ||
-                transaction.customer.toLowerCase().includes(keyword) ||
-                transaction.email.toLowerCase().includes(keyword) ||
-                transaction.game.toLowerCase().includes(keyword) ||
-                transaction.product.toLowerCase().includes(keyword);
-
-            const matchesStatus =
-                this.status === 'all' ||
-                transaction.status === this.status;
-
-            const matchesPayment =
-                this.payment === 'all' ||
-                transaction.paymentKey === this.payment;
-
-            const matchesCustomerType =
-                this.customerType === 'all' ||
-                transaction.customerType === this.customerType;
-
-            return (
-                matchesSearch &&
-                matchesStatus &&
-                matchesPayment &&
-                matchesCustomerType
-            );
-        },
-
-        visibleCount() {
-            return this.transactions.filter((transaction) => {
-                return this.matches(transaction);
-            }).length;
-        },
-
-        resetFilter() {
-            this.search = '';
-            this.status = 'all';
-            this.payment = 'all';
-            this.customerType = 'all';
-
-            showToast(
-                'info',
-                'Filter transaksi berhasil direset.'
-            );
-        },
-
-        openDetail(transaction) {
-            this.selectedTransaction = transaction;
-
-            openModal('transactionDetailModal');
-        },
-
-        openStatusUpdate(transaction) {
-            this.selectedTransaction = transaction;
-            this.selectedStatus = transaction.status;
-            this.updateNote = '';
-
-            openModal('transactionStatusModal');
-        },
-
-        saveStatusUpdate() {
-            if (!this.selectedTransaction) {
-                return;
-            }
-
-            if (this.selectedStatus === '') {
+            if (! transaction) {
                 showToast(
-                    'warning',
-                    'Pilih status transaksi terlebih dahulu.'
+                    'error',
+                    'Data transaksi tidak ditemukan.'
                 );
 
                 return;
             }
 
-            this.selectedTransaction.status = this.selectedStatus;
-            this.selectedTransaction.statusLabel =
-                this.statusLabel(this.selectedStatus);
+            this.selectedTransaction = transaction;
 
-            closeModal('transactionStatusModal');
+            this.detailOpen = true;
+        },
 
-            showToast(
-                'success',
-                `Status ${this.selectedTransaction.invoice} berhasil diperbarui sebagai preview UI.`
+        openStatusUpdate(transactionId) {
+            const transaction =
+                this.transactionItems[transactionId];
+
+            if (! transaction) {
+                showToast(
+                    'error',
+                    'Data transaksi tidak ditemukan.'
+                );
+
+                return;
+            }
+
+            this.selectedTransaction = transaction;
+
+            this.statusAction =
+                transaction.status_update_url;
+
+            this.statusForm = {
+                status: transaction.status,
+                message: ''
+            };
+
+            this.statusOpen = true;
+        },
+
+        closeDetail() {
+            this.detailOpen = false;
+
+            this.selectedTransaction = null;
+        },
+
+        closeStatusUpdate() {
+            this.statusOpen = false;
+
+            this.statusAction = '';
+
+            this.statusForm = {
+                status: 'pending',
+                message: ''
+            };
+        },
+
+        formatRupiah(value) {
+            return new Intl.NumberFormat(
+                'id-ID',
+                {
+                    style: 'currency',
+                    currency: 'IDR',
+                    minimumFractionDigits: 0
+                }
+            ).format(
+                Number(value ?? 0)
             );
         },
 
         statusLabel(status) {
             const labels = {
                 pending: 'Pending Payment',
+                paid: 'Payment Received',
                 processing: 'Processing',
                 success: 'Success',
                 failed: 'Failed',
+                expired: 'Expired',
+                cancelled: 'Cancelled',
                 refunded: 'Refunded'
             };
 
@@ -351,219 +125,161 @@
 
         statusClass(status) {
             const classes = {
-                pending: 'border-yellow-500/20 bg-yellow-500/10 text-yellow-400',
-                processing: 'border-blue-500/20 bg-blue-500/10 text-blue-400',
-                success: 'border-green-500/20 bg-green-500/10 text-green-400',
-                failed: 'border-red-500/20 bg-red-500/10 text-red-400',
-                refunded: 'border-fuchsia-500/20 bg-fuchsia-500/10 text-fuchsia-400'
+                pending: 'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+                paid: 'border-blue-500/20 bg-blue-500/10 text-blue-300',
+                processing: 'border-cyan-500/20 bg-cyan-500/10 text-cyan-300',
+                success: 'border-green-500/20 bg-green-500/10 text-green-300',
+                failed: 'border-red-500/20 bg-red-500/10 text-red-300',
+                expired: 'border-orange-500/20 bg-orange-500/10 text-orange-300',
+                cancelled: 'border-gray-500/20 bg-gray-500/10 text-gray-300',
+                refunded: 'border-violet-500/20 bg-violet-500/10 text-violet-300'
             };
 
-            return classes[status] ?? classes.pending;
-        },
-
-        customerTypeClass(type) {
-            const classes = {
-                guest: 'border-gray-500/20 bg-gray-500/10 text-gray-400',
-                user: 'border-cyan-500/20 bg-cyan-500/10 text-cyan-400',
-                member: 'border-yellow-500/20 bg-yellow-500/10 text-yellow-400'
-            };
-
-            return classes[type] ?? classes.guest;
-        },
-
-        copyInvoice(invoice) {
-            if (!navigator.clipboard) {
-                showToast(
-                    'warning',
-                    `Salin invoice secara manual: ${invoice}`
-                );
-
-                return;
-            }
-
-            navigator.clipboard
-                .writeText(invoice)
-                .then(() => {
-                    showToast(
-                        'success',
-                        `Invoice ${invoice} berhasil disalin.`
-                    );
-                })
-                .catch(() => {
-                    showToast(
-                        'warning',
-                        `Salin invoice secara manual: ${invoice}`
-                    );
-                });
-        },
-
-        retryProvider(transaction) {
-            if (transaction.status !== 'failed') {
-                showToast(
-                    'warning',
-                    'Retry provider hanya tersedia untuk transaksi gagal.'
-                );
-
-                return;
-            }
-
-            transaction.status = 'processing';
-            transaction.statusLabel = 'Processing';
-            transaction.statusDescription =
-                'Transaksi sedang dikirim ulang ke provider.';
-            transaction.providerMessage =
-                'Retry request queued';
-
-            showToast(
-                'success',
-                `Transaksi ${transaction.invoice} dimasukkan ke antrean retry provider.`
-            );
-        },
-
-        refundTransaction(transaction) {
-            if (
-                transaction.status !== 'failed' &&
-                transaction.status !== 'processing'
-            ) {
-                showToast(
-                    'warning',
-                    'Refund hanya tersedia untuk transaksi gagal atau masih diproses.'
-                );
-
-                return;
-            }
-
-            transaction.status = 'refunded';
-            transaction.statusLabel = 'Refunded';
-            transaction.statusDescription =
-                'Dana dikembalikan kepada pelanggan sebagai preview UI.';
-            transaction.providerMessage =
-                'Refund preview completed';
-
-            showToast(
-                'success',
-                `Refund ${transaction.invoice} berhasil diproses sebagai preview UI.`
-            );
-        },
-
-        exportTransactions() {
-            showToast(
-                'success',
-                'Export transaksi akan menghasilkan file setelah backend report terhubung.'
-            );
+            return classes[status]
+                ?? 'border-white/10 bg-white/5 text-gray-300';
         }
     }"
-    class="w-full max-w-full space-y-6 overflow-hidden">
+    class="space-y-6">
 
     {{-- =========================================================
-        PAGE HEADER
+        HEADER
     ========================================================== --}}
     <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
 
-        <div class="min-w-0">
+        <div>
 
             <p class="text-xs font-semibold uppercase tracking-widest text-violet-400 sm:text-sm">
-                Operational Management
+                Order Management
             </p>
 
-            <h1 class="mt-2 text-3xl font-black leading-tight sm:text-4xl">
+            <h1 class="mt-2 text-3xl font-black text-white sm:text-4xl">
                 Transactions
             </h1>
 
             <p class="mt-3 max-w-3xl text-sm leading-relaxed text-gray-400 sm:text-base">
-                Pantau pembayaran, status provider, akun tujuan, dan proses pesanan top up.
+                Pantau invoice, payment record, status top up, data customer, serta histori perubahan transaksi.
             </p>
 
         </div>
 
-        <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
+        <a
+            href="{{ route('transaction.check') }}"
+            target="_blank"
+            class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">
 
-            <button
-                type="button"
-                onclick="showToast('info', 'Sinkronisasi transaksi provider akan tersedia setelah backend terhubung.')"
-                class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">
+            🔍 Buka Cek Transaksi Publik
 
-                🔄 Sync Provider
-
-            </button>
-
-            <button
-                type="button"
-                @click="exportTransactions()"
-                class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-                📥 Export Transactions
-
-            </button>
-
-        </div>
+        </a>
 
     </div>
 
     {{-- =========================================================
+        FEEDBACK
+    ========================================================== --}}
+    @if (session('success'))
+
+        <div class="rounded-2xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-200">
+            ✅ {{ session('success') }}
+        </div>
+
+    @endif
+
+    @if (session('error'))
+
+        <div class="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-200">
+            ⚠️ {{ session('error') }}
+        </div>
+
+    @endif
+
+    @if ($errors->any())
+
+        <div class="rounded-2xl border border-red-500/20 bg-red-500/10 p-4">
+
+            <p class="font-black text-red-200">
+                ⚠️ Periksa kembali form:
+            </p>
+
+            <ul class="mt-2 space-y-1 text-sm text-red-100">
+
+                @foreach ($errors->all() as $error)
+
+                    <li>
+                        • {{ $error }}
+                    </li>
+
+                @endforeach
+
+            </ul>
+
+        </div>
+
+    @endif
+
+    {{-- =========================================================
         STATISTICS
     ========================================================== --}}
-    <div class="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 xl:grid-cols-5">
+    <div class="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 xl:grid-cols-6">
 
         @foreach([
             [
-                'title' => 'Total Orders',
-                'value' => '284',
+                'label' => 'Total',
+                'value' => $stats['total'],
                 'icon' => '🧾',
-                'iconClass' => 'bg-violet-500/20',
-                'valueClass' => 'text-violet-400',
+                'class' => 'text-violet-400',
+                'prefix' => '',
             ],
             [
-                'title' => 'Pending Payment',
-                'value' => '18',
+                'label' => 'Pending',
+                'value' => $stats['pending'],
                 'icon' => '⏳',
-                'iconClass' => 'bg-yellow-500/20',
-                'valueClass' => 'text-yellow-400',
+                'class' => 'text-yellow-400',
+                'prefix' => '',
             ],
             [
-                'title' => 'Processing',
-                'value' => '8',
+                'label' => 'Processing',
+                'value' => $stats['processing'],
                 'icon' => '⚙️',
-                'iconClass' => 'bg-blue-500/20',
-                'valueClass' => 'text-blue-400',
+                'class' => 'text-cyan-400',
+                'prefix' => '',
             ],
             [
-                'title' => 'Success',
-                'value' => '251',
+                'label' => 'Success',
+                'value' => $stats['success'],
                 'icon' => '✅',
-                'iconClass' => 'bg-green-500/20',
-                'valueClass' => 'text-green-400',
+                'class' => 'text-green-400',
+                'prefix' => '',
             ],
             [
-                'title' => 'Failed',
-                'value' => '7',
+                'label' => 'Failed',
+                'value' => $stats['failed'],
                 'icon' => '❌',
-                'iconClass' => 'bg-red-500/20',
-                'valueClass' => 'text-red-400',
+                'class' => 'text-red-400',
+                'prefix' => '',
+            ],
+            [
+                'label' => 'Revenue',
+                'value' => $stats['revenue'],
+                'icon' => '💰',
+                'class' => 'text-green-400',
+                'prefix' => 'Rp ',
             ],
         ] as $stat)
 
-            <article class="rounded-[22px] border border-white/10 bg-slate-900 p-4 transition hover:border-violet-500/40 sm:rounded-3xl sm:p-5">
+            <article class="rounded-3xl border border-white/10 bg-slate-900 p-5">
 
-                <div class="flex items-start justify-between gap-3">
-
-                    <div class="flex h-11 w-11 items-center justify-center rounded-2xl text-xl {{ $stat['iconClass'] }}">
-                        {{ $stat['icon'] }}
-                    </div>
-
-                    <span class="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-gray-400">
-                        Today
-                    </span>
-
+                <div class="text-2xl">
+                    {{ $stat['icon'] }}
                 </div>
 
-                <p class="mt-4 text-xs text-gray-400 sm:text-sm">
-                    {{ $stat['title'] }}
+                <p class="mt-4 text-sm text-gray-400">
+                    {{ $stat['label'] }}
                 </p>
 
-                <h2 class="mt-2 text-2xl font-black sm:text-3xl {{ $stat['valueClass'] }}">
-                    {{ $stat['value'] }}
-                </h2>
+                <p class="mt-2 text-2xl font-black {{ $stat['class'] }}">
+                    {{ $stat['prefix'] }}
+                    {{ number_format((float) $stat['value'], 0, ',', '.') }}
+                </p>
 
             </article>
 
@@ -572,559 +288,392 @@
     </div>
 
     {{-- =========================================================
-        FILTER PANEL
+        FILTER
     ========================================================== --}}
-    <article class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:rounded-4xl sm:p-6">
+    <form
+        action="{{ route('admin.transactions.index') }}"
+        method="GET"
+        class="rounded-3xl border border-white/10 bg-slate-900 p-4">
 
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_190px_210px_170px_170px]">
 
-            <div>
+            <input
+                name="search"
+                type="search"
+                value="{{ request('search') }}"
+                placeholder="Cari invoice, email, Player ID, atau Server ID..."
+                class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-gray-500 focus:border-violet-500 focus:outline-none">
 
-                <h2 class="text-lg font-black sm:text-xl">
-                    Filter Transactions
-                </h2>
+            <select
+                name="status"
+                class="rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
 
-                <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                    Cari dan filter transaksi berdasarkan kebutuhan operasional.
-                </p>
+                <option value="">
+                    Semua Status
+                </option>
 
-            </div>
+                <option value="pending" @selected(request('status') === 'pending')>
+                    Pending Payment
+                </option>
 
-            <p class="text-sm text-gray-400">
-                Menampilkan
-                <span
-                    x-text="visibleCount()"
-                    class="font-black text-violet-400">
-                </span>
-                transaksi preview
-            </p>
+                <option value="paid" @selected(request('status') === 'paid')>
+                    Payment Received
+                </option>
+
+                <option value="processing" @selected(request('status') === 'processing')>
+                    Processing
+                </option>
+
+                <option value="success" @selected(request('status') === 'success')>
+                    Success
+                </option>
+
+                <option value="failed" @selected(request('status') === 'failed')>
+                    Failed
+                </option>
+
+                <option value="expired" @selected(request('status') === 'expired')>
+                    Expired
+                </option>
+
+                <option value="cancelled" @selected(request('status') === 'cancelled')>
+                    Cancelled
+                </option>
+
+                <option value="refunded" @selected(request('status') === 'refunded')>
+                    Refunded
+                </option>
+
+            </select>
+
+            <select
+                name="game_id"
+                class="rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                <option value="">
+                    Semua Game
+                </option>
+
+                @foreach ($games as $game)
+
+                    <option
+                        value="{{ $game->id }}"
+                        @selected((string) request('game_id') === (string) $game->id)>
+
+                        {{ $game->name }}
+
+                    </option>
+
+                @endforeach
+
+            </select>
+
+            <input
+                name="date_from"
+                type="date"
+                value="{{ request('date_from') }}"
+                class="rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+            <input
+                name="date_to"
+                type="date"
+                value="{{ request('date_to') }}"
+                class="rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
 
         </div>
 
-        <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_190px_210px_190px_auto]">
+        <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:justify-end">
 
-            {{-- Search --}}
-            <div>
+            <a
+                href="{{ route('admin.transactions.index') }}"
+                class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10">
 
-                <label
-                    for="transaction_search"
-                    class="block text-xs font-semibold text-gray-300 sm:text-sm">
+                Reset
 
-                    Cari Transaksi
+            </a>
 
-                </label>
+            <button
+                type="submit"
+                class="rounded-2xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-700">
 
-                <div class="relative mt-2">
+                🔍 Terapkan Filter
 
-                    <div class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm">
-                        🔍
-                    </div>
-
-                    <input
-                        id="transaction_search"
-                        name="transaction_search"
-                        x-model="search"
-                        type="text"
-                        placeholder="Invoice, customer, email, atau game..."
-                        class="w-full rounded-2xl border border-white/10 bg-white/5 py-3.5 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                </div>
-
-            </div>
-
-            {{-- Status --}}
-            <div>
-
-                <label
-                    for="transaction_status"
-                    class="block text-xs font-semibold text-gray-300 sm:text-sm">
-
-                    Status
-
-                </label>
-
-                <div class="relative mt-2">
-
-                    <select
-                        id="transaction_status"
-                        name="transaction_status"
-                        x-model="status"
-                        class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-4 py-3.5 pr-11 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                        <option value="all" class="bg-slate-900 text-white">
-                            Semua Status
-                        </option>
-
-                        <option value="pending" class="bg-slate-900 text-white">
-                            Pending
-                        </option>
-
-                        <option value="processing" class="bg-slate-900 text-white">
-                            Processing
-                        </option>
-
-                        <option value="success" class="bg-slate-900 text-white">
-                            Success
-                        </option>
-
-                        <option value="failed" class="bg-slate-900 text-white">
-                            Failed
-                        </option>
-
-                        <option value="refunded" class="bg-slate-900 text-white">
-                            Refunded
-                        </option>
-
-                    </select>
-
-                    <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                        ▼
-                    </div>
-
-                </div>
-
-            </div>
-
-            {{-- Payment --}}
-            <div>
-
-                <label
-                    for="transaction_payment"
-                    class="block text-xs font-semibold text-gray-300 sm:text-sm">
-
-                    Payment Method
-
-                </label>
-
-                <div class="relative mt-2">
-
-                    <select
-                        id="transaction_payment"
-                        name="transaction_payment"
-                        x-model="payment"
-                        class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-4 py-3.5 pr-11 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                        <option value="all" class="bg-slate-900 text-white">
-                            Semua Payment
-                        </option>
-
-                        <option value="qris" class="bg-slate-900 text-white">
-                            QRIS
-                        </option>
-
-                        <option value="dana" class="bg-slate-900 text-white">
-                            DANA
-                        </option>
-
-                        <option value="gopay" class="bg-slate-900 text-white">
-                            GoPay
-                        </option>
-
-                        <option value="ovo" class="bg-slate-900 text-white">
-                            OVO
-                        </option>
-
-                        <option value="bca-va" class="bg-slate-900 text-white">
-                            BCA Virtual Account
-                        </option>
-
-                    </select>
-
-                    <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                        ▼
-                    </div>
-
-                </div>
-
-            </div>
-
-            {{-- Customer Type --}}
-            <div>
-
-                <label
-                    for="customer_type"
-                    class="block text-xs font-semibold text-gray-300 sm:text-sm">
-
-                    Customer Type
-
-                </label>
-
-                <div class="relative mt-2">
-
-                    <select
-                        id="customer_type"
-                        name="customer_type"
-                        x-model="customerType"
-                        class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-4 py-3.5 pr-11 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                        <option value="all" class="bg-slate-900 text-white">
-                            Semua Customer
-                        </option>
-
-                        <option value="guest" class="bg-slate-900 text-white">
-                            Guest
-                        </option>
-
-                        <option value="user" class="bg-slate-900 text-white">
-                            Registered User
-                        </option>
-
-                        <option value="member" class="bg-slate-900 text-white">
-                            Member
-                        </option>
-
-                    </select>
-
-                    <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                        ▼
-                    </div>
-
-                </div>
-
-            </div>
-
-            {{-- Reset --}}
-            <div class="flex items-end">
-
-                <button
-                    type="button"
-                    @click="resetFilter()"
-                    class="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10 xl:w-auto">
-
-                    Reset
-
-                </button>
-
-            </div>
+            </button>
 
         </div>
 
-    </article>
+    </form>
 
     {{-- =========================================================
-        TRANSACTION CARDS
+        TABLE
     ========================================================== --}}
-    <div class="space-y-4">
+    <div class="overflow-hidden rounded-3xl border border-white/10 bg-slate-900">
 
-        <template
-            x-for="transaction in transactions"
-            :key="transaction.invoice">
+        <div class="responsive-scroll">
 
-            <article
-                x-show="matches(transaction)"
-                x-transition.opacity.duration.200ms
-                    class="rounded-[22px] border border-white/10 bg-slate-900 p-4 transition hover:border-violet-500/40 sm:rounded-4xl sm:p-5">
-                    {{-- Top --}}
-                    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <table class="w-full min-w-312.5 text-left">
 
-                        {{-- Identity --}}
-                        <div class="flex min-w-0 items-start gap-4">
+                <thead class="border-b border-white/10 bg-white/5">
 
-                            <div
-                                :class="transaction.gameIconClass"
-                                class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl">
+                    <tr class="text-xs uppercase tracking-wider text-gray-500">
 
-                                <span x-text="transaction.gameIcon"></span>
+                        <th class="px-5 py-4">
+                            Invoice
+                        </th>
 
-                            </div>
+                        <th class="px-5 py-4">
+                            Customer
+                        </th>
 
-                            <div class="min-w-0">
+                        <th class="px-5 py-4">
+                            Game dan Produk
+                        </th>
 
-                                <div class="flex flex-wrap items-center gap-2">
+                        <th class="px-5 py-4">
+                            Payment
+                        </th>
 
-                                    <h2
-                                        x-text="transaction.game"
-                                        class="wrap-break-word text-lg font-black">
-                                    </h2>
+                        <th class="px-5 py-4 text-right">
+                            Total
+                        </th>
 
-                                    <span
-                                        x-text="statusLabel(transaction.status)"
-                                        :class="statusClass(transaction.status)"
-                                        class="inline-flex rounded-full border px-3 py-1 text-[10px] font-bold sm:text-xs">
-                                    </span>
+                        <th class="px-5 py-4">
+                            Status
+                        </th>
 
-                                    <span
-                                        x-text="transaction.customerTypeLabel"
-                                        :class="customerTypeClass(transaction.customerType)"
-                                        class="inline-flex rounded-full border px-3 py-1 text-[10px] font-bold sm:text-xs">
-                                    </span>
+                        <th class="px-5 py-4">
+                            Created At
+                        </th>
+
+                        <th class="px-5 py-4 text-right">
+                            Action
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody class="divide-y divide-white/10">
+
+                    @forelse ($transactions as $transaction)
+
+                        @php
+                            $statusClasses = match ($transaction->status) {
+                                'paid' => 'border-blue-500/20 bg-blue-500/10 text-blue-300',
+
+                                'processing' => 'border-cyan-500/20 bg-cyan-500/10 text-cyan-300',
+
+                                'success' => 'border-green-500/20 bg-green-500/10 text-green-300',
+
+                                'failed' => 'border-red-500/20 bg-red-500/10 text-red-300',
+
+                                'expired' => 'border-orange-500/20 bg-orange-500/10 text-orange-300',
+
+                                'cancelled' => 'border-gray-500/20 bg-gray-500/10 text-gray-300',
+
+                                'refunded' => 'border-violet-500/20 bg-violet-500/10 text-violet-300',
+
+                                default => 'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+                            };
+
+                            $statusLabel = match ($transaction->status) {
+                                'paid' => 'Payment Received',
+                                'processing' => 'Processing',
+                                'success' => 'Success',
+                                'failed' => 'Failed',
+                                'expired' => 'Expired',
+                                'cancelled' => 'Cancelled',
+                                'refunded' => 'Refunded',
+                                default => 'Pending Payment',
+                            };
+                        @endphp
+
+                        <tr class="transition hover:bg-white/5">
+
+                            <td class="px-5 py-4">
+
+                                <p class="text-sm font-black text-violet-300">
+                                    {{ $transaction->invoice_code }}
+                                </p>
+
+                                <p class="mt-1 text-xs text-gray-500">
+                                    #{{ $transaction->id }}
+                                </p>
+
+                            </td>
+
+                            <td class="px-5 py-4">
+
+                                <p class="max-w-55 truncate text-sm font-semibold text-gray-200">
+                                    {{ $transaction->customer_email }}
+                                </p>
+
+                                <p class="mt-1 max-w-55 truncate text-xs text-gray-500">
+                                    ID:
+                                    {{ $transaction->player_id }}
+
+                                    @if ($transaction->server_id)
+
+                                        ·
+                                        Server:
+                                        {{ $transaction->server_id }}
+
+                                    @endif
+
+                                </p>
+
+                            </td>
+
+                            <td class="px-5 py-4">
+
+                                <p class="max-w-55 truncate text-sm font-semibold text-gray-200">
+                                    {{ $transaction->game?->icon }}
+                                    {{ $transaction->game?->name }}
+                                </p>
+
+                                <p class="mt-1 max-w-55 truncate text-xs text-gray-500">
+                                    {{ $transaction->product?->name }}
+                                </p>
+
+                            </td>
+
+                            <td class="px-5 py-4">
+
+                                <p class="max-w-45 truncate text-sm font-semibold text-gray-200">
+                                    {{ $transaction->paymentMethod?->name }}
+                                </p>
+
+                                <p class="mt-1 text-xs text-gray-500">
+                                    {{ strtoupper($transaction->payment?->status ?? '-') }}
+                                </p>
+
+                            </td>
+
+                            <td class="px-5 py-4 text-right">
+
+                                <p class="text-sm font-black text-green-400">
+                                    Rp {{ number_format((float) $transaction->total_price, 0, ',', '.') }}
+                                </p>
+
+                            </td>
+
+                            <td class="px-5 py-4">
+
+                                <span class="rounded-full border px-3 py-1 text-[11px] font-bold {{ $statusClasses }}">
+                                    {{ $statusLabel }}
+                                </span>
+
+                            </td>
+
+                            <td class="px-5 py-4">
+
+                                <p class="text-sm text-gray-300">
+                                    {{ $transaction->created_at->format('d M Y') }}
+                                </p>
+
+                                <p class="mt-1 text-xs text-gray-500">
+                                    {{ $transaction->created_at->format('H:i') }}
+                                </p>
+
+                            </td>
+
+                            <td class="px-5 py-4">
+
+                                <div class="flex justify-end gap-2">
+
+                                    <button
+                                        type="button"
+                                        @click="openDetail({{ $transaction->id }})"
+                                        class="rounded-xl border border-violet-500/20 bg-violet-500/10 px-3 py-2 text-xs font-bold text-violet-300 transition hover:bg-violet-500/20">
+
+                                        Detail
+
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        @click="openStatusUpdate({{ $transaction->id }})"
+                                        class="rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-3 py-2 text-xs font-bold text-yellow-300 transition hover:bg-yellow-500/20">
+
+                                        Update Status
+
+                                    </button>
 
                                 </div>
 
-                                <p
-                                    x-text="transaction.product"
-                                    class="mt-2 wrap-break-word text-sm text-gray-400">
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr>
+
+                            <td
+                                colspan="8"
+                                class="px-5 py-14 text-center">
+
+                                <div class="text-4xl">
+                                    🔍
+                                </div>
+
+                                <h2 class="mt-4 text-xl font-black text-white">
+                                    Transaksi Tidak Ditemukan
+                                </h2>
+
+                                <p class="mt-2 text-sm text-gray-400">
+                                    Ubah filter atau buat transaksi guest dari halaman game.
                                 </p>
 
-                                <button
-                                    type="button"
-                                    @click="copyInvoice(transaction.invoice)"
-                                    class="mt-2 wrap-break-word text-left text-xs font-bold text-violet-400 transition hover:text-violet-300">
+                            </td>
 
-                                    <span x-text="transaction.invoice"></span>
+                        </tr>
 
-                                    <span class="ml-1">
-                                        📋
-                                    </span>
+                    @endforelse
 
-                                </button>
+                </tbody>
 
-                            </div>
+            </table>
 
-                        </div>
-
-                        {{-- Actions --}}
-                        <div class="grid grid-cols-2 gap-2 min-[460px]:grid-cols-4 lg:flex lg:flex-wrap lg:justify-end">
-
-                            <button
-                                type="button"
-                                @click="openDetail(transaction)"
-                                class="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-bold transition hover:bg-white/10">
-
-                                Detail
-
-                            </button>
-
-                            <button
-                                type="button"
-                                @click="openStatusUpdate(transaction)"
-                                class="rounded-xl border border-violet-500/20 bg-violet-500/10 px-3 py-2.5 text-xs font-bold text-violet-300 transition hover:bg-violet-500/20">
-
-                                Update
-
-                            </button>
-
-                            <button
-                                type="button"
-                                @click="retryProvider(transaction)"
-                                class="rounded-xl border border-blue-500/20 bg-blue-500/10 px-3 py-2.5 text-xs font-bold text-blue-300 transition hover:bg-blue-500/20">
-
-                                Retry
-
-                            </button>
-
-                            <button
-                                type="button"
-                                @click="refundTransaction(transaction)"
-                                class="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-xs font-bold text-red-300 transition hover:bg-red-500/20">
-
-                                Refund
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
-                    {{-- Metadata --}}
-                    <div class="grid grid-cols-2 gap-3 border-t border-white/10 pt-4 sm:grid-cols-3 xl:grid-cols-6">
-
-                        <div class="min-w-0 rounded-2xl bg-white/5 p-3">
-
-                            <p class="text-[11px] text-gray-500">
-                                Customer
-                            </p>
-
-                            <p
-                                x-text="transaction.customer"
-                                class="mt-1 truncate text-xs font-black sm:text-sm">
-                            </p>
-
-                        </div>
-
-                        <div class="min-w-0 rounded-2xl bg-white/5 p-3">
-
-                            <p class="text-[11px] text-gray-500">
-                                Payment
-                            </p>
-
-                            <p
-                                x-text="transaction.payment"
-                                class="mt-1 truncate text-xs font-black sm:text-sm">
-                            </p>
-
-                        </div>
-
-                        <div class="min-w-0 rounded-2xl bg-white/5 p-3">
-
-                            <p class="text-[11px] text-gray-500">
-                                Payment Status
-                            </p>
-
-                            <p
-                                x-text="transaction.paymentStatus"
-                                class="mt-1 truncate text-xs font-black sm:text-sm">
-                            </p>
-
-                        </div>
-
-                        <div class="min-w-0 rounded-2xl bg-white/5 p-3">
-
-                            <p class="text-[11px] text-gray-500">
-                                Total
-                            </p>
-
-                            <p
-                                x-text="formatRupiah(transaction.total)"
-                                class="mt-1 truncate text-xs font-black text-violet-400 sm:text-sm">
-                            </p>
-
-                        </div>
-
-                        <div class="min-w-0 rounded-2xl bg-white/5 p-3">
-
-                            <p class="text-[11px] text-gray-500">
-                                Provider
-                            </p>
-
-                            <p
-                                x-text="transaction.provider"
-                                class="mt-1 truncate text-xs font-black sm:text-sm">
-                            </p>
-
-                        </div>
-
-                        <div class="col-span-2 min-w-0 rounded-2xl bg-white/5 p-3 sm:col-span-1">
-
-                            <p class="text-[11px] text-gray-500">
-                                Created At
-                            </p>
-
-                            <p
-                                x-text="transaction.createdAt"
-                                class="mt-1 wrap-break-word text-xs font-black leading-relaxed">
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-        </template>
+        </div>
 
     </div>
 
+    <div>
+        {{ $transactions->links() }}
+    </div>
+
     {{-- =========================================================
-        EMPTY STATE
+        DETAIL MODAL
     ========================================================== --}}
     <div
-        x-show="visibleCount() === 0"
+        x-show="detailOpen"
         x-cloak
-        class="rounded-[26px] border border-white/10 bg-slate-900 p-6 text-center sm:rounded-[36px] sm:p-10">
-
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/20 text-3xl">
-            🔍
-        </div>
-
-        <h2 class="mt-5 text-xl font-black sm:text-2xl">
-            Transaksi Tidak Ditemukan
-        </h2>
-
-        <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-gray-400 sm:text-base">
-            Gunakan kata kunci lain atau reset filter untuk menampilkan seluruh transaksi.
-        </p>
-
-        <button
-            type="button"
-            @click="resetFilter()"
-            class="mt-6 w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700 sm:w-auto">
-
-            Reset Filter
-
-        </button>
-
-    </div>
-
-    {{-- =========================================================
-        PAGINATION PREVIEW
-    ========================================================== --}}
-    <div
-        x-show="visibleCount() > 0"
-        class="flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-
-        <p class="text-sm text-gray-400">
-            Menampilkan
-            <span
-                x-text="visibleCount()"
-                class="font-black text-white">
-            </span>
-            transaksi preview.
-        </p>
-
-        <div class="flex flex-wrap items-center gap-2">
-
-            <button
-                type="button"
-                onclick="showToast('info', 'Pagination akan dihubungkan setelah database aktif.')"
-                class="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-gray-400 transition hover:bg-white/10 sm:px-4 sm:py-3 sm:text-sm">
-
-                ← Previous
-
-            </button>
-
-            <button
-                type="button"
-                class="rounded-xl bg-violet-600 px-3 py-2.5 text-xs font-bold sm:px-4 sm:py-3 sm:text-sm">
-
-                1
-
-            </button>
-
-            <button
-                type="button"
-                onclick="showToast('info', 'Pagination akan dihubungkan setelah database aktif.')"
-                class="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs transition hover:bg-white/10 sm:px-4 sm:py-3 sm:text-sm">
-
-                2
-
-            </button>
-
-            <button
-                type="button"
-                onclick="showToast('info', 'Pagination akan dihubungkan setelah database aktif.')"
-                class="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs transition hover:bg-white/10 sm:px-4 sm:py-3 sm:text-sm">
-
-                Next →
-
-            </button>
-
-        </div>
-
-    </div>
-
-    {{-- =========================================================
-        TRANSACTION DETAIL MODAL
-    ========================================================== --}}
-    <div
-        id="transactionDetailModal"
-        class="fixed inset-0 z-100 hidden items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+        class="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
 
         <div
-            onclick="event.stopPropagation()"
-            class="animate-modal my-auto w-full max-w-3xl overflow-hidden rounded-[26px] border border-white/10 bg-slate-900 shadow-2xl sm:rounded-[36px]">
+            @click.outside="closeDetail()"
+            class="my-auto w-full max-w-5xl overflow-hidden rounded-4xl border border-white/10 bg-slate-900 shadow-2xl">
 
-            {{-- Modal Header --}}
-            <div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7 sm:py-6">
+            <div class="flex items-center justify-between border-b border-white/10 px-5 py-5 sm:px-7">
 
-                <div class="min-w-0">
+                <div>
 
-                    <p class="text-xs font-semibold text-violet-400 sm:text-sm">
-                        Transaction Details
+                    <p class="text-xs font-semibold uppercase tracking-widest text-violet-300">
+                        Transaction Detail
                     </p>
 
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                        Detail Transaksi
+                    <h2
+                        class="mt-2 wrap-break-word text-xl font-black text-white sm:text-2xl"
+                        x-text="selectedTransaction ? selectedTransaction.invoice_code : '-'">
                     </h2>
 
                 </div>
 
                 <button
                     type="button"
-                    onclick="closeModal('transactionDetailModal')"
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/5 transition hover:bg-white/10">
+                    @click="closeDetail()"
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/5 text-white transition hover:bg-white/10">
 
                     ✕
 
@@ -1132,270 +681,372 @@
 
             </div>
 
-            {{-- Modal Body --}}
             <template x-if="selectedTransaction">
 
-                <div class="max-h-[72vh] space-y-5 overflow-y-auto p-5 sm:p-7">
+                <div class="max-h-[75vh] space-y-6 overflow-y-auto p-5 sm:p-7">
 
-                    {{-- Status --}}
-                    <article
-                        :class="statusClass(selectedTransaction.status)"
-                        class="rounded-3xl border p-5">
+                    {{-- STATUS --}}
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-                        <div class="flex items-start justify-between gap-4">
+                        <div>
 
-                            <div>
+                            <p class="text-sm text-gray-500">
+                                Status Transaksi
+                            </p>
 
-                                <p class="text-xs font-semibold opacity-80">
-                                    Current Status
-                                </p>
-
-                                <h3
-                                    x-text="statusLabel(selectedTransaction.status)"
-                                    class="mt-2 text-xl font-black">
-                                </h3>
-
-                                <p
-                                    x-text="selectedTransaction.statusDescription"
-                                    class="mt-2 text-sm leading-relaxed text-gray-300">
-                                </p>
-
-                            </div>
-
-                            <span class="text-2xl">
-                                ⚙️
-                            </span>
+                            <p
+                                class="mt-2 text-lg font-black text-white"
+                                x-text="statusLabel(selectedTransaction.status)">
+                            </p>
 
                         </div>
 
-                    </article>
+                        <span
+                            class="w-fit rounded-full border px-4 py-2 text-xs font-black"
+                            :class="statusClass(selectedTransaction.status)"
+                            x-text="String(selectedTransaction.status).toUpperCase()">
+                        </span>
 
-                    {{-- Invoice --}}
-                    <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
+                    </div>
 
-                        <div class="flex flex-col gap-4 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between">
+                    {{-- GRID DETAIL --}}
+                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
 
-                            <div class="min-w-0">
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5 lg:col-span-2">
 
-                                <p class="text-xs text-gray-500">
-                                    Invoice ID
-                                </p>
+                            <h3 class="font-black text-white">
+                                Detail Pesanan
+                            </h3>
 
-                                <h3
-                                    x-text="selectedTransaction.invoice"
-                                    class="mt-2 wrap-break-word font-black text-violet-400">
-                                </h3>
+                            <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Game
+                                    </p>
+
+                                    <p class="mt-1 font-semibold text-gray-200">
+                                        <span x-text="selectedTransaction.game_icon"></span>
+                                        <span x-text="selectedTransaction.game_name"></span>
+                                    </p>
+
+                                </div>
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Category
+                                    </p>
+
+                                    <p
+                                        class="mt-1 font-semibold text-gray-200"
+                                        x-text="selectedTransaction.category_name">
+                                    </p>
+
+                                </div>
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Product
+                                    </p>
+
+                                    <p
+                                        class="mt-1 font-semibold text-gray-200"
+                                        x-text="selectedTransaction.product_name">
+                                    </p>
+
+                                </div>
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Product SKU
+                                    </p>
+
+                                    <p
+                                        class="mt-1 font-semibold text-violet-300"
+                                        x-text="selectedTransaction.product_sku">
+                                    </p>
+
+                                </div>
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Player ID
+                                    </p>
+
+                                    <p
+                                        class="mt-1 wrap-break-word font-semibold text-gray-200"
+                                        x-text="selectedTransaction.player_id">
+                                    </p>
+
+                                </div>
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Server ID
+                                    </p>
+
+                                    <p
+                                        class="mt-1 wrap-break-word font-semibold text-gray-200"
+                                        x-text="selectedTransaction.server_id">
+                                    </p>
+
+                                </div>
+
+                                <div class="sm:col-span-2">
+
+                                    <p class="text-xs text-gray-500">
+                                        Customer Email
+                                    </p>
+
+                                    <p
+                                        class="mt-1 wrap-break-word font-semibold text-gray-200"
+                                        x-text="selectedTransaction.customer_email">
+                                    </p>
+
+                                </div>
 
                             </div>
 
-                            <button
-                                type="button"
-                                @click="copyInvoice(selectedTransaction.invoice)"
-                                class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold transition hover:bg-white/10">
-
-                                📋 Copy Invoice
-
-                            </button>
-
-                        </div>
-
-                    </article>
-
-                    {{-- Detail Grid --}}
-                    <div class="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2">
-
-                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-                                Customer
-                            </p>
-
-                            <h3
-                                x-text="selectedTransaction.customer"
-                                class="mt-2 wrap-break-word font-black">
-                            </h3>
-
-                            <p
-                                x-text="selectedTransaction.email"
-                                class="mt-2 wrap-break-word text-sm text-gray-400">
-                            </p>
-
                         </article>
 
                         <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
 
-                            <p class="text-xs text-gray-500">
-                                Game & Product
-                            </p>
-
-                            <h3
-                                x-text="selectedTransaction.game"
-                                class="mt-2 wrap-break-word font-black">
-                            </h3>
-
-                            <p
-                                x-text="selectedTransaction.product"
-                                class="mt-2 wrap-break-word text-sm text-gray-400">
-                            </p>
-
-                        </article>
-
-                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-                                Account ID
-                            </p>
-
-                            <h3
-                                x-text="selectedTransaction.accountId"
-                                class="mt-2 wrap-break-word font-black">
-                            </h3>
-
-                            <p
-                                class="mt-2 text-sm text-gray-400">
-
-                                Server:
-                                <span x-text="selectedTransaction.serverId"></span>
-
-                            </p>
-
-                        </article>
-
-                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
+                            <h3 class="font-black text-white">
                                 Payment
-                            </p>
-
-                            <h3
-                                x-text="selectedTransaction.payment"
-                                class="mt-2 wrap-break-word font-black">
                             </h3>
 
-                            <p
-                                x-text="selectedTransaction.paymentStatus"
-                                class="mt-2 text-sm text-gray-400">
-                            </p>
+                            <div class="mt-5 space-y-4">
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Method
+                                    </p>
+
+                                    <p
+                                        class="mt-1 font-semibold text-gray-200"
+                                        x-text="selectedTransaction.payment_method_name">
+                                    </p>
+
+                                </div>
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Provider
+                                    </p>
+
+                                    <p
+                                        class="mt-1 font-semibold text-gray-200"
+                                        x-text="String(selectedTransaction.payment_provider).toUpperCase()">
+                                    </p>
+
+                                </div>
+
+                                <div>
+
+                                    <p class="text-xs text-gray-500">
+                                        Payment Status
+                                    </p>
+
+                                    <p
+                                        class="mt-1 font-semibold text-cyan-300"
+                                        x-text="String(selectedTransaction.payment_status).toUpperCase()">
+                                    </p>
+
+                                </div>
+
+                            </div>
 
                         </article>
 
                     </div>
 
-                    {{-- Price --}}
+                    {{-- PRICE --}}
                     <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
 
-                        <h3 class="font-black">
-                            Payment Summary
+                        <h3 class="font-black text-white">
+                            Ringkasan Pembayaran
                         </h3>
 
-                        <div class="mt-4 space-y-3 text-sm">
+                        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
-                            <div class="flex items-center justify-between gap-4">
+                            <div>
 
-                                <span class="text-gray-400">
+                                <p class="text-xs text-gray-500">
                                     Subtotal
-                                </span>
+                                </p>
 
-                                <span
-                                    x-text="formatRupiah(selectedTransaction.subtotal)"
-                                    class="font-bold">
-                                </span>
-
-                            </div>
-
-                            <div class="flex items-center justify-between gap-4">
-
-                                <span class="text-gray-400">
-                                    Payment Fee
-                                </span>
-
-                                <span
-                                    x-text="formatRupiah(selectedTransaction.paymentFee)"
-                                    class="font-bold">
-                                </span>
+                                <p
+                                    class="mt-1 font-black text-gray-200"
+                                    x-text="formatRupiah(selectedTransaction.subtotal)">
+                                </p>
 
                             </div>
 
-                            <div class="flex items-center justify-between gap-4 text-green-400">
+                            <div>
 
-                                <span>
+                                <p class="text-xs text-gray-500">
+                                    Biaya Admin
+                                </p>
+
+                                <p
+                                    class="mt-1 font-black text-gray-200"
+                                    x-text="formatRupiah(selectedTransaction.admin_fee)">
+                                </p>
+
+                            </div>
+
+                            <div>
+
+                                <p class="text-xs text-gray-500">
                                     Discount
-                                </span>
+                                </p>
 
-                                <span
-                                    x-text="'- ' + formatRupiah(selectedTransaction.discount)"
-                                    class="font-bold">
-                                </span>
+                                <p
+                                    class="mt-1 font-black text-gray-200"
+                                    x-text="formatRupiah(selectedTransaction.discount_amount)">
+                                </p>
 
                             </div>
 
-                        </div>
+                            <div>
 
-                        <div class="my-4 border-t border-white/10">
-                        </div>
+                                <p class="text-xs text-gray-500">
+                                    Total
+                                </p>
 
-                        <div class="flex items-center justify-between gap-4">
+                                <p
+                                    class="mt-1 text-lg font-black text-green-400"
+                                    x-text="formatRupiah(selectedTransaction.total_price)">
+                                </p>
 
-                            <span class="font-black">
-                                Total
-                            </span>
-
-                            <span
-                                x-text="formatRupiah(selectedTransaction.total)"
-                                class="text-xl font-black text-violet-400">
-                            </span>
+                            </div>
 
                         </div>
 
                     </article>
 
-                    {{-- Provider --}}
-                    <article class="rounded-3xl border border-cyan-500/20 bg-cyan-500/10 p-5">
+                    {{-- TIMESTAMP --}}
+                    <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
 
-                        <h3 class="font-black text-cyan-300">
-                            Provider Information
+                        <h3 class="font-black text-white">
+                            Informasi Waktu
                         </h3>
 
-                        <div class="mt-4 space-y-3 text-sm">
+                        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
-                            <div class="flex flex-col gap-1 min-[440px]:flex-row min-[440px]:justify-between">
+                            <div>
 
-                                <span class="text-gray-400">
-                                    Provider
-                                </span>
+                                <p class="text-xs text-gray-500">
+                                    Created At
+                                </p>
 
-                                <span
-                                    x-text="selectedTransaction.provider"
-                                    class="wrap-break-word font-bold">
-                                </span>
-
-                            </div>
-
-                            <div class="flex flex-col gap-1 min-[440px]:flex-row min-[440px]:justify-between">
-
-                                <span class="text-gray-400">
-                                    Reference
-                                </span>
-
-                                <span
-                                    x-text="selectedTransaction.providerReference"
-                                    class="wrap-break-word font-bold">
-                                </span>
+                                <p
+                                    class="mt-1 font-semibold text-gray-200"
+                                    x-text="selectedTransaction.created_at">
+                                </p>
 
                             </div>
 
-                            <div class="flex flex-col gap-1 min-[440px]:flex-row min-[440px]:justify-between">
+                            <div>
 
-                                <span class="text-gray-400">
-                                    Message
-                                </span>
+                                <p class="text-xs text-gray-500">
+                                    Expires At
+                                </p>
 
-                                <span
-                                    x-text="selectedTransaction.providerMessage"
-                                    class="wrap-break-word font-bold">
-                                </span>
+                                <p
+                                    class="mt-1 font-semibold text-gray-200"
+                                    x-text="selectedTransaction.expires_at">
+                                </p>
 
                             </div>
+
+                            <div>
+
+                                <p class="text-xs text-gray-500">
+                                    Paid At
+                                </p>
+
+                                <p
+                                    class="mt-1 font-semibold text-gray-200"
+                                    x-text="selectedTransaction.paid_at">
+                                </p>
+
+                            </div>
+
+                            <div>
+
+                                <p class="text-xs text-gray-500">
+                                    Completed At
+                                </p>
+
+                                <p
+                                    class="mt-1 font-semibold text-gray-200"
+                                    x-text="selectedTransaction.completed_at">
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                    {{-- TIMELINE --}}
+                    <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
+
+                        <h3 class="font-black text-white">
+                            Transaction Logs
+                        </h3>
+
+                        <div class="mt-5 space-y-4">
+
+                            <template
+                                x-for="log in selectedTransaction.logs"
+                                :key="log.id">
+
+                                <div class="flex items-start gap-3">
+
+                                    <div class="mt-1 h-3 w-3 shrink-0 rounded-full bg-violet-500">
+                                    </div>
+
+                                    <div>
+
+                                        <p
+                                            class="text-sm font-black text-white"
+                                            x-text="log.event">
+                                        </p>
+
+                                        <p
+                                            class="mt-1 text-sm leading-relaxed text-gray-500"
+                                            x-text="log.message">
+                                        </p>
+
+                                        <p class="mt-2 text-xs font-semibold text-violet-300">
+
+                                            <span x-text="log.created_at"></span>
+
+                                            ·
+
+                                            <span x-text="log.from_status"></span>
+
+                                            →
+
+                                            <span x-text="log.to_status"></span>
+
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </template>
 
                         </div>
 
@@ -1405,27 +1056,14 @@
 
             </template>
 
-            {{-- Modal Footer --}}
-            <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
+            <div class="border-t border-white/10 px-5 py-5 sm:px-7">
 
                 <button
                     type="button"
-                    onclick="closeModal('transactionDetailModal')"
-                    class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">
+                    @click="closeDetail()"
+                    class="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">
 
-                    Close
-
-                </button>
-
-                <button
-                    type="button"
-                    @click="
-                        closeModal('transactionDetailModal');
-                        openStatusUpdate(selectedTransaction);
-                    "
-                    class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-                    Update Status
+                    Tutup Detail
 
                 </button>
 
@@ -1439,32 +1077,37 @@
         UPDATE STATUS MODAL
     ========================================================== --}}
     <div
-        id="transactionStatusModal"
-        class="fixed inset-0 z-100 hidden items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+        x-show="statusOpen"
+        x-cloak
+        class="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
 
         <div
-            onclick="event.stopPropagation()"
-            class="animate-modal my-auto w-full max-w-xl overflow-hidden rounded-[26px] border border-white/10 bg-slate-900 shadow-2xl sm:rounded-[36px]">
+            @click.outside="closeStatusUpdate()"
+            class="my-auto w-full max-w-xl overflow-hidden rounded-4xl border border-white/10 bg-slate-900 shadow-2xl">
 
-            {{-- Modal Header --}}
-            <div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7 sm:py-6">
+            <div class="flex items-center justify-between border-b border-white/10 px-5 py-5 sm:px-7">
 
                 <div>
 
-                    <p class="text-xs font-semibold text-violet-400 sm:text-sm">
-                        Transaction Status
+                    <p class="text-xs font-semibold uppercase tracking-widest text-yellow-300">
+                        Manual Testing
                     </p>
 
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
+                    <h2 class="mt-2 text-xl font-black text-white sm:text-2xl">
                         Update Status
                     </h2>
+
+                    <p
+                        class="mt-1 wrap-break-word text-xs text-gray-500"
+                        x-text="selectedTransaction ? selectedTransaction.invoice_code : '-'">
+                    </p>
 
                 </div>
 
                 <button
                     type="button"
-                    onclick="closeModal('transactionStatusModal')"
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/5 transition hover:bg-white/10">
+                    @click="closeStatusUpdate()"
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/5 text-white transition hover:bg-white/10">
 
                     ✕
 
@@ -1472,139 +1115,113 @@
 
             </div>
 
-            {{-- Modal Body --}}
-            <div class="space-y-5 p-5 sm:p-7">
+            <form
+                :action="statusAction"
+                method="POST">
 
-                <template x-if="selectedTransaction">
+                @csrf
+                @method('PUT')
 
-                    <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-5">
+                <div class="space-y-5 p-5 sm:p-7">
 
-                        <p class="text-xs text-violet-300">
-                            Invoice ID
-                        </p>
+                    <div>
 
-                        <h3
-                            x-text="selectedTransaction.invoice"
-                            class="mt-2 wrap-break-word font-black">
-                        </h3>
-
-                    </article>
-
-                </template>
-
-                <div>
-
-                    <label
-                        for="update_transaction_status"
-                        class="block text-sm font-semibold text-gray-300">
-
-                        Status Baru
-
-                    </label>
-
-                    <div class="relative mt-3">
+                        <label class="text-sm font-semibold text-gray-300">
+                            Status Transaksi
+                            *
+                        </label>
 
                         <select
-                            id="update_transaction_status"
-                            name="update_transaction_status"
-                            x-model="selectedStatus"
-                            class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-12 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+                            name="status"
+                            x-model="statusForm.status"
+                            required
+                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white focus:border-violet-500 focus:outline-none">
 
-                            <option value="pending" class="bg-slate-900 text-white">
+                            <option value="pending">
                                 Pending Payment
                             </option>
 
-                            <option value="processing" class="bg-slate-900 text-white">
+                            <option value="paid">
+                                Payment Received
+                            </option>
+
+                            <option value="processing">
                                 Processing
                             </option>
 
-                            <option value="success" class="bg-slate-900 text-white">
+                            <option value="success">
                                 Success
                             </option>
 
-                            <option value="failed" class="bg-slate-900 text-white">
+                            <option value="failed">
                                 Failed
                             </option>
 
-                            <option value="refunded" class="bg-slate-900 text-white">
+                            <option value="expired">
+                                Expired
+                            </option>
+
+                            <option value="cancelled">
+                                Cancelled
+                            </option>
+
+                            <option value="refunded">
                                 Refunded
                             </option>
 
                         </select>
 
-                        <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                            ▼
-                        </div>
-
                     </div>
 
-                </div>
+                    <div>
 
-                <div>
+                        <label class="text-sm font-semibold text-gray-300">
+                            Catatan Perubahan
+                            *
+                        </label>
 
-                    <label
-                        for="update_note"
-                        class="block text-sm font-semibold text-gray-300">
+                        <textarea
+                            name="message"
+                            x-model="statusForm.message"
+                            rows="4"
+                            required
+                            placeholder="Contoh: Pembayaran berhasil diverifikasi secara manual oleh admin."
+                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white placeholder:text-gray-500 focus:border-violet-500 focus:outline-none"></textarea>
 
-                        Catatan Admin
-
-                        <span class="text-xs font-normal text-gray-500">
-                            — opsional
-                        </span>
-
-                    </label>
-
-                    <textarea
-                        id="update_note"
-                        name="update_note"
-                        x-model="updateNote"
-                        rows="4"
-                        placeholder="Tambahkan catatan perubahan status..."
-                        class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                    </textarea>
-
-                </div>
-
-                <div class="rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-4">
-
-                    <div class="flex items-start gap-3">
-
-                        <div class="shrink-0">
-                            ⚠️
-                        </div>
-
-                        <p class="text-sm leading-relaxed text-gray-300">
-                            Perubahan status transaksi akan disimpan ke database dan dicatat ke log aktivitas setelah backend terhubung.
+                        <p class="mt-2 text-xs leading-relaxed text-gray-500">
+                            Catatan akan tampil pada timeline transaksi customer.
                         </p>
 
                     </div>
 
+                    <div class="rounded-2xl border border-yellow-500/20 bg-yellow-500/10 p-4 text-xs leading-relaxed text-yellow-200">
+                        Gunakan perubahan manual untuk testing. Setelah integrasi Midtrans dan Digiflazz selesai, status akan diperbarui otomatis oleh sistem.
+                    </div>
+
                 </div>
 
-            </div>
+                <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
 
-            {{-- Modal Footer --}}
-            <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
+                    <button
+                        type="button"
+                        @click="closeStatusUpdate()"
+                        class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">
 
-                <button
-                    type="button"
-                    onclick="closeModal('transactionStatusModal')"
-                    class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">
+                        Cancel
 
-                    Cancel
+                    </button>
 
-                </button>
+                    <button
+                        type="submit"
+                        class="rounded-2xl bg-yellow-500 px-5 py-3.5 text-sm font-black text-slate-950 transition hover:bg-yellow-400">
 
-                <button
-                    type="button"
-                    @click="saveStatusUpdate()"
-                    class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
+                        Simpan Status
 
-                    Save Status
+                    </button>
 
-                </button>
+                </div>
 
-            </div>
+            </form>
 
         </div>
 
