@@ -8,8 +8,10 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DashboardRedirectController;
-use App\Http\Controllers\Public\GameCatalogController;
 use App\Http\Controllers\Frontend\GuestCheckoutController;
+use App\Http\Controllers\Frontend\PaymentStatusController;
+use App\Http\Controllers\Frontend\TransactionCheckController;
+use App\Http\Controllers\Public\GameCatalogController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\GameController;
 use App\Http\Controllers\Admin\ProductController;
@@ -45,9 +47,6 @@ Route::view('/promo', 'pages.public.promo')
 Route::view('/news', 'pages.public.news')
     ->name('news');
 
-Route::view('/cek-transaksi', 'pages.public.transaction-check')
-    ->name('transaction.check');
-
 Route::view('/checkout', 'pages.public.checkout')
     ->name('checkout');
 
@@ -60,8 +59,26 @@ Route::post('/checkout/order', [
     ])
     ->name('checkout.store');
 
-Route::view('/payment-status', 'pages.public.payment-status')
+Route::get('/payment-status/{invoice}', [
+    PaymentStatusController::class,
+    'show',
+])
     ->name('payment.status');
+
+Route::get('/cek-transaksi', [
+    TransactionCheckController::class,
+    'index',
+])
+    ->name('transaction.check');
+
+Route::post('/cek-transaksi', [
+    TransactionCheckController::class,
+    'search',
+])
+    ->middleware([
+        'throttle:20,1',
+    ])
+    ->name('transaction.search');
 
 Route::view('/maintenance-preview', 'pages.public.maintenance-preview')
     ->name('maintenance.preview');

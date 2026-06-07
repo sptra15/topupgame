@@ -23,7 +23,7 @@ class CatalogService
     }
 
     /**
-     * Menyiapkan data halaman katalog game.
+     * Menyiapkan halaman katalog game.
      *
      * @return array<string, mixed>
      */
@@ -46,7 +46,9 @@ class CatalogService
             ->gameRepository
             ->getActiveForCatalog()
             ->map(
-                fn (Game $game): array => $this->mapCatalogGame($game)
+                fn (Game $game): array => $this->mapCatalogGame(
+                    $game
+                )
             )
             ->values()
             ->all();
@@ -75,7 +77,7 @@ class CatalogService
     }
 
     /**
-     * Menyiapkan data halaman detail game.
+     * Menyiapkan halaman detail game.
      *
      * @return array<string, mixed>
      */
@@ -108,13 +110,24 @@ class CatalogService
                 }
 
                 return [
-                    'id' => $product->sku,
+                    /**
+                     * Primary key database untuk checkout.
+                     */
+                    'id' => $product->id,
+
+                    /**
+                     * SKU tetap disediakan untuk tampilan.
+                     */
+                    'sku' => $product->sku,
+
                     'name' => $product->name,
                     'description' => $product->description,
                     'price' => (float) $price->selling_price,
+
                     'originalPrice' => $price->original_price
                         ? (float) $price->original_price
                         : null,
+
                     'badge' => $product->badge,
                     'icon' => $product->icon ?? '💎',
                 ];
@@ -127,14 +140,18 @@ class CatalogService
             'title' => 'Top Up '.$game->name.' - IBAYSTORE',
 
             'game' => [
+                'id' => $game->id,
+                'slug' => $game->slug,
                 'name' => $game->name,
                 'shortName' => $game->short_name,
                 'category' => $game->category->name,
                 'publisher' => $game->publisher,
                 'description' => $game->description,
                 'icon' => $game->icon ?? '🎮',
+
                 'gradient' => $game->gradient
                     ?? 'from-violet-600 via-indigo-800 to-slate-950',
+
                 'accent' => $game->accent ?? 'violet',
                 'requiresServer' => $game->requires_server,
                 'idLabel' => $game->id_label,
@@ -146,14 +163,14 @@ class CatalogService
             'products' => $products,
 
             /**
-             * Metode pembayaran berasal dari PostgreSQL.
+             * Payment method berasal dari PostgreSQL.
              */
             'payments' => $this->getActivePayments(),
         ];
     }
 
     /**
-     * Mengubah model Game menjadi array katalog.
+     * Mengubah model game menjadi array katalog.
      *
      * @return array<string, mixed>
      */
@@ -167,17 +184,21 @@ class CatalogService
             'categoryKey' => $game->category->slug,
             'description' => $game->description,
             'icon' => $game->icon ?? '🎮',
+
             'gradient' => $game->gradient
                 ?? 'from-violet-600 to-indigo-950',
+
             'badge' => $game->badge,
+
             'badgeClass' => $game->badge_class
                 ?? 'bg-violet-500/20 text-violet-200',
+
             'isFeatured' => $game->is_featured,
         ];
     }
 
     /**
-     * Memilih harga regular yang sedang berlaku.
+     * Memilih harga regular aktif.
      *
      * @param Collection<int, ProductPrice> $prices
      */
@@ -190,7 +211,7 @@ class CatalogService
     }
 
     /**
-     * Mengambil metode pembayaran aktif dari database.
+     * Mengambil payment method aktif.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -204,13 +225,20 @@ class CatalogService
             ->get()
             ->map(
                 fn (PaymentMethod $paymentMethod): array => [
-                    'id' => $paymentMethod->code,
+                    /**
+                     * Primary key database untuk checkout.
+                     */
+                    'id' => $paymentMethod->id,
+
+                    'code' => $paymentMethod->code,
                     'name' => $paymentMethod->name,
                     'description' => $paymentMethod->description,
-                    'fee' => (float) $paymentMethod->fee_amount,
-                    'feeType' => $paymentMethod->fee_type,
-                    'feeAmount' => (float) $paymentMethod->fee_amount,
                     'icon' => $paymentMethod->icon ?? '💳',
+
+                    'feeType' => $paymentMethod->fee_type,
+
+                    'feeAmount' => (float) $paymentMethod->fee_amount,
+
                     'badge' => $paymentMethod->is_recommended
                         ? 'Recommended'
                         : null,

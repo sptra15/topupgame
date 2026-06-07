@@ -12,7 +12,8 @@ class TransactionRepository implements TransactionRepositoryInterface
     /**
      * Membuat transaksi lengkap secara atomik.
      *
-     * Jika salah satu proses gagal, seluruh penyimpanan dibatalkan.
+     * Jika salah satu proses gagal, seluruh proses penyimpanan
+     * dibatalkan oleh database transaction.
      *
      * @param array<string, mixed> $transactionData
      * @param array<string, mixed> $paymentData
@@ -47,40 +48,77 @@ class TransactionRepository implements TransactionRepositoryInterface
                         $logData
                     );
 
-                return $transaction->load([
-                    'game.category',
-                    'product',
-                    'paymentMethod',
-                    'payment',
-                    'logs',
-                ]);
+                return $this->loadDetail(
+                    $transaction
+                );
             }
         );
     }
 
     /**
-     * Mengambil transaksi guest secara aman.
+     * Mengambil transaksi guest menggunakan invoice dan token.
      */
     public function findByInvoiceAndGuestToken(
         string $invoiceCode,
         string $guestToken
     ): ?Transaction {
-        return Transaction::query()
-            ->with([
-                'game.category',
-                'product',
-                'paymentMethod',
-                'payment',
-                'logs',
-            ])
+        $transaction = Transaction::query()
             ->where(
                 'invoice_code',
-                $invoiceCode
+                strtoupper(
+                    trim($invoiceCode)
+                )
             )
             ->where(
                 'guest_token',
                 $guestToken
             )
             ->first();
+
+        return $transaction
+            ? $this->loadDetail($transaction)
+            : null;
+    }
+
+    /**
+     * Mengambil transaksi menggunakan invoice dan email.
+     */
+    public function findByInvoiceAndEmail(
+        string $invoiceCode,
+        string $customerEmail
+    ): ?Transaction {
+        $transaction = Transaction::query()
+            ->where(
+                'invoice_code',
+                strtoupper(
+                    trim($invoiceCode)
+                )
+            )
+            ->where(
+                'customer_email',
+                strtolower(
+                    trim($customerEmail)
+                )
+            )
+            ->first();
+
+        return $transaction
+            ? $this->loadDetail($transaction)
+            : null;
+    }
+
+    /**
+     * Memuat seluruh relasi yang dibutuhkan halaman frontend.
+     */
+    private function loadDetail(
+        Transaction $transaction
+    ): Transaction {
+        return $transaction->load([
+            'game.category',
+            'product',
+            'paymentMethod',
+            'payment',
+            'logs',
+        ]);
     }
 }

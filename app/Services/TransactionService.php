@@ -237,6 +237,23 @@ class TransactionService
     }
 
     /**
+     * Mengambil transaksi berdasarkan invoice dan email.
+     *
+     * Digunakan pada halaman cek transaksi publik.
+     */
+    public function findPublicTransaction(
+        string $invoiceCode,
+        string $customerEmail
+    ): ?Transaction {
+        return $this
+            ->transactionRepository
+            ->findByInvoiceAndEmail(
+                invoiceCode: $invoiceCode,
+                customerEmail: $customerEmail,
+            );
+    }
+
+    /**
      * Validasi server ID berdasarkan konfigurasi game.
      *
      * @param array<string, mixed> $payload

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\StoreGuestCheckoutRequest;
-use App\Models\Transaction;
 use App\Services\TransactionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -46,11 +45,6 @@ class GuestCheckoutController extends Controller
             ], 201);
         }
 
-        /**
-         * Payment status masih menggunakan halaman preview lama.
-         *
-         * Pada STEP 5B halaman tersebut diubah menjadi dinamis.
-         */
         return redirect()
             ->route('payment.status', [
                 'invoice' => $transaction->invoice_code,

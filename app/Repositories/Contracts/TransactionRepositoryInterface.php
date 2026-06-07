@@ -20,10 +20,20 @@ interface TransactionRepositoryInterface
     ): Transaction;
 
     /**
-     * Mengambil transaksi menggunakan invoice dan token guest.
+     * Mengambil transaksi guest menggunakan invoice dan token rahasia.
      */
     public function findByInvoiceAndGuestToken(
         string $invoiceCode,
         string $guestToken
+    ): ?Transaction;
+
+    /**
+     * Mengambil transaksi publik menggunakan invoice dan email.
+     *
+     * Digunakan oleh halaman cek transaksi.
+     */
+    public function findByInvoiceAndEmail(
+        string $invoiceCode,
+        string $customerEmail
     ): ?Transaction;
 }
