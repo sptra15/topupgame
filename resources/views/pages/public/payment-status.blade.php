@@ -406,6 +406,22 @@
 
                     </div>
 
+                    @if ($transaction->voucher_code)
+
+                        <div class="flex items-center justify-between gap-4 text-sm">
+
+                            <span class="text-gray-500">
+                                Voucher
+                            </span>
+
+                            <span class="font-black text-violet-300">
+                                {{ $transaction->voucher_code }}
+                            </span>
+
+                        </div>
+
+                    @endif
+
                     <div class="border-t border-white/10 pt-4">
 
                         <div class="flex items-center justify-between gap-4">

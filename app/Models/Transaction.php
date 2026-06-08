@@ -43,6 +43,8 @@ class Transaction extends Model
         'game_id',
         'product_id',
         'payment_method_id',
+        'voucher_id',
+        'voucher_code',
         'player_id',
         'server_id',
         'customer_email',
@@ -144,5 +146,27 @@ class Transaction extends Model
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
+    }
+
+    /**
+     * Voucher yang digunakan pada transaksi.
+     */
+    public function voucher(): BelongsTo
+    {
+        return $this
+            ->belongsTo(
+                Voucher::class
+            )
+            ->withTrashed();
+    }
+
+    /**
+     * Catatan penggunaan voucher.
+     */
+    public function voucherRedemption(): HasOne
+    {
+        return $this->hasOne(
+            VoucherRedemption::class
+        );
     }
 }

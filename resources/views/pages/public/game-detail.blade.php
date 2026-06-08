@@ -14,6 +14,7 @@
         playerId: '',
         serverId: '',
         customerEmail: '',
+        voucherCode: '',
 
         summaryOpen: false,
 
@@ -208,6 +209,11 @@
             type="hidden"
             :value="customerEmail">
 
+        <input
+            name="voucher_code"
+            type="hidden"
+            :value="voucherCode">
+
         <section class="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-8">
 
             <div class="min-w-0 space-y-6">
@@ -288,6 +294,27 @@
 
                         <p class="mt-2 text-xs leading-relaxed text-gray-500">
                             Email digunakan untuk mengecek transaksi tanpa perlu membuat akun.
+                        </p>
+
+                    </div>
+
+                    <div class="mt-4">
+
+                        <label class="text-sm font-semibold text-gray-300">
+                            Kode Voucher
+                            <span class="font-normal text-gray-500">
+                                — Opsional
+                            </span>
+                        </label>
+
+                        <input
+                            x-model="voucherCode"
+                            type="text"
+                            placeholder="Contoh: GUEST10"
+                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm uppercase text-white placeholder:text-gray-500 focus:border-violet-500 focus:outline-none">
+
+                        <p class="mt-2 text-xs leading-relaxed text-gray-500">
+                            Voucher akan diverifikasi ketika invoice dibuat. Guest dan user login dapat memiliki voucher yang berbeda.
                         </p>
 
                     </div>
@@ -671,6 +698,25 @@
                         <p
                             class="mt-1 font-black text-white"
                             x-text="selectedProduct()?.name ?? '-'">
+                        </p>
+
+                    </div>
+
+                    <div
+                        x-show="voucherCode.trim() !== ''"
+                        class="rounded-2xl border border-violet-500/20 bg-violet-500/10 p-4">
+
+                        <p class="text-xs text-violet-200/70">
+                            Voucher Opsional
+                        </p>
+
+                        <p
+                            class="mt-1 font-black uppercase text-violet-200"
+                            x-text="voucherCode">
+                        </p>
+
+                        <p class="mt-2 text-xs leading-relaxed text-violet-100/70">
+                            Nilai diskon final diverifikasi oleh backend setelah invoice dibuat.
                         </p>
 
                     </div>

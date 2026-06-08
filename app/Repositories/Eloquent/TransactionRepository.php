@@ -118,6 +118,8 @@ class TransactionRepository implements TransactionRepositoryInterface
             'product',
             'paymentMethod',
             'payment',
+            'voucher',
+            'voucherRedemption',
             'logs',
         ]);
     }
