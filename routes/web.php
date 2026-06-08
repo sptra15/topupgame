@@ -1,5 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\GameController;
+use App\Http\Controllers\Admin\PaymentMethodController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\PromoController as AdminPromoController;
+use App\Http\Controllers\Admin\SupplierProductController;
+use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -10,17 +18,12 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Frontend\GuestCheckoutController;
 use App\Http\Controllers\Frontend\PaymentStatusController;
+use App\Http\Controllers\Frontend\PromoController as FrontendPromoController;
 use App\Http\Controllers\Frontend\TransactionCheckController;
 use App\Http\Controllers\Frontend\VoucherPreviewController;
 use App\Http\Controllers\Public\GameCatalogController;
-use App\Http\Controllers\Admin\CategoryController;
-use App\Http\Controllers\Admin\GameController;
-use App\Http\Controllers\Admin\ProductController;
-use App\Http\Controllers\Admin\PaymentMethodController;
-use App\Http\Controllers\Admin\TransactionController;
-use App\Http\Controllers\Admin\SupplierProductController;
-use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\SuperAdmin\ApiIntegrationController;
+use App\Http\Controllers\SuperAdmin\PromoMonitoringController;
 use App\Http\Controllers\Webhook\MidtransNotificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +31,10 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | PUBLIC WEBHOOK ROUTES
 |--------------------------------------------------------------------------
+|
+| Endpoint ini dipanggil langsung oleh server payment gateway.
+| Route tidak boleh dimasukkan ke group auth.
+|
 */
 
 Route::post('/payments/midtrans/notification', [
@@ -42,7 +49,7 @@ Route::post('/payments/midtrans/notification', [
 |--------------------------------------------------------------------------
 |
 | Guest tetap dapat membuka homepage, melihat game, checkout,
-| dan mengecek status transaksi tanpa membuat akun.
+| melihat promo, dan mengecek status transaksi tanpa membuat akun.
 |
 */
 
@@ -52,14 +59,19 @@ Route::view('/', 'pages.public.home')
 Route::get('/games', [
     GameCatalogController::class,
     'index',
-])->name('games.index');
+])
+    ->name('games.index');
 
 Route::get('/games/{game:slug}', [
     GameCatalogController::class,
     'show',
-])->name('games.show');
+])
+    ->name('games.show');
 
-Route::view('/promo', 'pages.public.promo')
+Route::get('/promo', [
+    FrontendPromoController::class,
+    'index',
+])
     ->name('promo.index');
 
 Route::view('/news', 'pages.public.news')
@@ -107,94 +119,128 @@ Route::view('/ui-test/states', 'pages.public.ui-state-test')
 Route::view('/ui-test/components', 'pages.public.ui-component-test')
     ->name('ui.components.test');
 
+/*
+|--------------------------------------------------------------------------
+| PUBLIC VOUCHER PREVIEW ROUTE
+|--------------------------------------------------------------------------
+|
+| Digunakan oleh halaman detail game untuk memeriksa voucher secara live.
+| Route tetap publik agar dapat digunakan oleh guest maupun user login.
+|
+*/
+
+Route::post('/voucher/preview', [
+    VoucherPreviewController::class,
+    '__invoke',
+])
+    ->middleware([
+        'throttle:20,1',
+    ])
+    ->name('voucher.preview');
 
 /*
 |--------------------------------------------------------------------------
 | GUEST AUTHENTICATION ROUTES
 |--------------------------------------------------------------------------
+|
+| Route berikut hanya dapat dibuka oleh customer yang belum login.
+|
 */
 
-Route::middleware('guest')->group(function (): void {
-    /*
-    |--------------------------------------------------------------------------
-    | Login
-    |--------------------------------------------------------------------------
-    */
-    Route::get('/login', [
-        AuthenticatedSessionController::class,
-        'create',
-    ])->name('login');
+Route::middleware('guest')
+    ->group(function (): void {
+        /*
+        |--------------------------------------------------------------------------
+        | Login
+        |--------------------------------------------------------------------------
+        */
 
-    Route::post('/login', [
-        AuthenticatedSessionController::class,
-        'store',
-    ])->name('login.store');
+        Route::get('/login', [
+            AuthenticatedSessionController::class,
+            'create',
+        ])
+            ->name('login');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Register
-    |--------------------------------------------------------------------------
-    */
-    Route::get('/register', [
-        RegisteredUserController::class,
-        'create',
-    ])->name('register');
+        Route::post('/login', [
+            AuthenticatedSessionController::class,
+            'store',
+        ])
+            ->name('login.store');
 
-    Route::post('/register', [
-        RegisteredUserController::class,
-        'store',
-    ])->name('register.store');
+        /*
+        |--------------------------------------------------------------------------
+        | Register
+        |--------------------------------------------------------------------------
+        */
 
-    /*
-    |--------------------------------------------------------------------------
-    | Forgot Password
-    |--------------------------------------------------------------------------
-    */
-    Route::get('/forgot-password', [
-        PasswordResetLinkController::class,
-        'create',
-    ])->name('password.request');
+        Route::get('/register', [
+            RegisteredUserController::class,
+            'create',
+        ])
+            ->name('register');
 
-    Route::post('/forgot-password', [
-        PasswordResetLinkController::class,
-        'store',
-    ])->name('password.email');
+        Route::post('/register', [
+            RegisteredUserController::class,
+            'store',
+        ])
+            ->name('register.store');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Reset Password
-    |--------------------------------------------------------------------------
-    */
-    Route::get('/reset-password/{token}', [
-        NewPasswordController::class,
-        'create',
-    ])->name('password.reset');
+        /*
+        |--------------------------------------------------------------------------
+        | Forgot Password
+        |--------------------------------------------------------------------------
+        */
 
-    Route::post('/reset-password', [
-        NewPasswordController::class,
-        'store',
-    ])->name('password.update');
+        Route::get('/forgot-password', [
+            PasswordResetLinkController::class,
+            'create',
+        ])
+            ->name('password.request');
 
-    /*
-    |--------------------------------------------------------------------------
-    | OTP Preview
-    |--------------------------------------------------------------------------
-    |
-    | Backend OTP dibuat pada tahap keamanan lanjutan.
-    |
-    */
-    Route::view('/otp', 'pages.auth.otp')
-        ->name('otp');
-});
+        Route::post('/forgot-password', [
+            PasswordResetLinkController::class,
+            'store',
+        ])
+            ->name('password.email');
 
+        /*
+        |--------------------------------------------------------------------------
+        | Reset Password
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get('/reset-password/{token}', [
+            NewPasswordController::class,
+            'create',
+        ])
+            ->name('password.reset');
+
+        Route::post('/reset-password', [
+            NewPasswordController::class,
+            'store',
+        ])
+            ->name('password.update');
+
+        /*
+        |--------------------------------------------------------------------------
+        | OTP Preview
+        |--------------------------------------------------------------------------
+        |
+        | Backend OTP dibuat pada tahap keamanan lanjutan.
+        |
+        */
+
+        Route::view('/otp', 'pages.auth.otp')
+            ->name('otp');
+    });
 
 /*
 |--------------------------------------------------------------------------
 | AUTHENTICATED ROUTES WITHOUT VERIFIED MIDDLEWARE
 |--------------------------------------------------------------------------
 |
-| Logout harus tetap dapat digunakan oleh user yang emailnya
-| belum diverifikasi.
+| Logout dan verifikasi email tetap dapat digunakan oleh user yang
+| emailnya belum diverifikasi.
 |
 */
 
@@ -202,57 +248,71 @@ Route::middleware([
     'auth',
     'active.account',
     'auth.session',
-])->group(function (): void {
-    /*
-    |--------------------------------------------------------------------------
-    | Logout
-    |--------------------------------------------------------------------------
-    */
-    Route::post('/logout', [
-        AuthenticatedSessionController::class,
-        'destroy',
-    ])->name('logout');
+])
+    ->group(function (): void {
+        /*
+        |--------------------------------------------------------------------------
+        | Logout
+        |--------------------------------------------------------------------------
+        */
 
-    /*
-    |--------------------------------------------------------------------------
-    | Email Verification Notice
-    |--------------------------------------------------------------------------
-    */
-    Route::get('/email/verify', EmailVerificationPromptController::class)
-        ->name('verification.notice');
-
-    /*
-    |--------------------------------------------------------------------------
-    | Email Verification Handler
-    |--------------------------------------------------------------------------
-    */
-    Route::get('/email/verify/{id}/{hash}', VerifyEmailController::class)
-        ->middleware([
-            'signed',
-            'throttle:6,1',
+        Route::post('/logout', [
+            AuthenticatedSessionController::class,
+            'destroy',
         ])
-        ->name('verification.verify');
+            ->name('logout');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Resend Email Verification
-    |--------------------------------------------------------------------------
-    */
-    Route::post('/email/verification-notification', [
-        EmailVerificationNotificationController::class,
-        'store',
-    ])
-        ->middleware([
-            'throttle:6,1',
+        /*
+        |--------------------------------------------------------------------------
+        | Email Verification Notice
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get(
+            '/email/verify',
+            EmailVerificationPromptController::class
+        )
+            ->name('verification.notice');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Email Verification Handler
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get(
+            '/email/verify/{id}/{hash}',
+            VerifyEmailController::class
+        )
+            ->middleware([
+                'signed',
+                'throttle:6,1',
+            ])
+            ->name('verification.verify');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Resend Email Verification
+        |--------------------------------------------------------------------------
+        */
+
+        Route::post('/email/verification-notification', [
+            EmailVerificationNotificationController::class,
+            'store',
         ])
-        ->name('verification.send');
-});
-
+            ->middleware([
+                'throttle:6,1',
+            ])
+            ->name('verification.send');
+    });
 
 /*
 |--------------------------------------------------------------------------
 | VERIFIED PANEL REDIRECT
 |--------------------------------------------------------------------------
+|
+| Setelah login, user diarahkan menuju panel yang sesuai dengan role.
+|
 */
 
 Route::middleware([
@@ -260,16 +320,19 @@ Route::middleware([
     'active.account',
     'auth.session',
     'verified',
-])->group(function (): void {
-    Route::get('/panel', DashboardRedirectController::class)
-        ->name('panel');
-});
-
+])
+    ->group(function (): void {
+        Route::get('/panel', DashboardRedirectController::class)
+            ->name('panel');
+    });
 
 /*
 |--------------------------------------------------------------------------
 | USER AND MEMBER DASHBOARD ROUTES
 |--------------------------------------------------------------------------
+|
+| Digunakan oleh role user dan member.
+|
 */
 
 Route::middleware([
@@ -307,11 +370,14 @@ Route::middleware([
             ->name('profile');
     });
 
-
 /*
 |--------------------------------------------------------------------------
 | ADMIN PANEL ROUTES
 |--------------------------------------------------------------------------
+|
+| Super admin juga dapat membuka route admin karena memiliki akses
+| operasional yang sama dengan admin.
+|
 */
 
 Route::middleware([
@@ -324,15 +390,28 @@ Route::middleware([
     ->prefix('admin')
     ->name('admin.')
     ->group(function (): void {
+        /*
+        |--------------------------------------------------------------------------
+        | Dashboard
+        |--------------------------------------------------------------------------
+        */
+
         Route::view('/dashboard', 'pages.admin.dashboard')
             ->name('dashboard');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Supplier Products
+        |--------------------------------------------------------------------------
+        */
 
         Route::middleware('permission:supplier-products.view')
             ->group(function (): void {
                 Route::get('/supplier-products', [
                     SupplierProductController::class,
                     'index',
-                ])->name('supplier-products.index');
+                ])
+                    ->name('supplier-products.index');
             });
 
         Route::middleware('permission:supplier-products.create')
@@ -340,7 +419,8 @@ Route::middleware([
                 Route::post('/supplier-products', [
                     SupplierProductController::class,
                     'store',
-                ])->name('supplier-products.store');
+                ])
+                    ->name('supplier-products.store');
             });
 
         Route::middleware('permission:supplier-products.update')
@@ -348,7 +428,8 @@ Route::middleware([
                 Route::put('/supplier-products/{supplierProduct}', [
                     SupplierProductController::class,
                     'update',
-                ])->name('supplier-products.update');
+                ])
+                    ->name('supplier-products.update');
             });
 
         Route::middleware('permission:supplier-products.delete')
@@ -356,7 +437,8 @@ Route::middleware([
                 Route::delete('/supplier-products/{supplierProduct}', [
                     SupplierProductController::class,
                     'destroy',
-                ])->name('supplier-products.destroy');
+                ])
+                    ->name('supplier-products.destroy');
             });
 
         Route::middleware('permission:supplier-products.map')
@@ -364,20 +446,29 @@ Route::middleware([
                 Route::put('/supplier-products/{supplierProduct}/mapping', [
                     SupplierProductController::class,
                     'saveMapping',
-                ])->name('supplier-products.mapping.store');
+                ])
+                    ->name('supplier-products.mapping.store');
 
                 Route::delete('/supplier-products/{supplierProduct}/mapping', [
                     SupplierProductController::class,
                     'destroyMapping',
-                ])->name('supplier-products.mapping.destroy');
+                ])
+                    ->name('supplier-products.mapping.destroy');
             });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Products
+        |--------------------------------------------------------------------------
+        */
 
         Route::middleware('permission:products.view')
             ->group(function (): void {
                 Route::get('/products', [
                     ProductController::class,
                     'index',
-                ])->name('products.index');
+                ])
+                    ->name('products.index');
             });
 
         Route::middleware('permission:products.create')
@@ -385,7 +476,8 @@ Route::middleware([
                 Route::post('/products', [
                     ProductController::class,
                     'store',
-                ])->name('products.store');
+                ])
+                    ->name('products.store');
             });
 
         Route::middleware('permission:products.update')
@@ -393,12 +485,14 @@ Route::middleware([
                 Route::put('/products/{product}', [
                     ProductController::class,
                     'update',
-                ])->name('products.update');
+                ])
+                    ->name('products.update');
 
                 Route::patch('/products/{product}/toggle', [
                     ProductController::class,
                     'toggle',
-                ])->name('products.toggle');
+                ])
+                    ->name('products.toggle');
             });
 
         Route::middleware('permission:products.delete')
@@ -406,15 +500,23 @@ Route::middleware([
                 Route::delete('/products/{product}', [
                     ProductController::class,
                     'destroy',
-                ])->name('products.destroy');
+                ])
+                    ->name('products.destroy');
             });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Categories
+        |--------------------------------------------------------------------------
+        */
 
         Route::middleware('permission:categories.view')
             ->group(function (): void {
                 Route::get('/categories', [
                     CategoryController::class,
                     'index',
-                ])->name('categories.index');
+                ])
+                    ->name('categories.index');
             });
 
         Route::middleware('permission:categories.create')
@@ -422,7 +524,8 @@ Route::middleware([
                 Route::post('/categories', [
                     CategoryController::class,
                     'store',
-                ])->name('categories.store');
+                ])
+                    ->name('categories.store');
             });
 
         Route::middleware('permission:categories.update')
@@ -430,12 +533,14 @@ Route::middleware([
                 Route::put('/categories/{category}', [
                     CategoryController::class,
                     'update',
-                ])->name('categories.update');
+                ])
+                    ->name('categories.update');
 
                 Route::patch('/categories/{category}/toggle', [
                     CategoryController::class,
                     'toggle',
-                ])->name('categories.toggle');
+                ])
+                    ->name('categories.toggle');
             });
 
         Route::middleware('permission:categories.delete')
@@ -443,15 +548,23 @@ Route::middleware([
                 Route::delete('/categories/{category}', [
                     CategoryController::class,
                     'destroy',
-                ])->name('categories.destroy');
+                ])
+                    ->name('categories.destroy');
             });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Games
+        |--------------------------------------------------------------------------
+        */
 
         Route::middleware('permission:games.view')
             ->group(function (): void {
                 Route::get('/games', [
                     GameController::class,
                     'index',
-                ])->name('games.index');
+                ])
+                    ->name('games.index');
             });
 
         Route::middleware('permission:games.create')
@@ -459,7 +572,8 @@ Route::middleware([
                 Route::post('/games', [
                     GameController::class,
                     'store',
-                ])->name('games.store');
+                ])
+                    ->name('games.store');
             });
 
         Route::middleware('permission:games.update')
@@ -467,12 +581,14 @@ Route::middleware([
                 Route::put('/games/{game}', [
                     GameController::class,
                     'update',
-                ])->name('games.update');
+                ])
+                    ->name('games.update');
 
                 Route::patch('/games/{game}/toggle', [
                     GameController::class,
                     'toggle',
-                ])->name('games.toggle');
+                ])
+                    ->name('games.toggle');
             });
 
         Route::middleware('permission:games.delete')
@@ -480,15 +596,23 @@ Route::middleware([
                 Route::delete('/games/{game}', [
                     GameController::class,
                     'destroy',
-                ])->name('games.destroy');
+                ])
+                    ->name('games.destroy');
             });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Transactions
+        |--------------------------------------------------------------------------
+        */
 
         Route::middleware('permission:transactions.view')
             ->group(function (): void {
                 Route::get('/transactions', [
                     TransactionController::class,
                     'index',
-                ])->name('transactions.index');
+                ])
+                    ->name('transactions.index');
             });
 
         Route::middleware('permission:transactions.update')
@@ -496,7 +620,8 @@ Route::middleware([
                 Route::put('/transactions/{transaction}/status', [
                     TransactionController::class,
                     'updateStatus',
-                ])->name('transactions.update-status');
+                ])
+                    ->name('transactions.update-status');
             });
 
         Route::middleware('permission:transactions.sync-midtrans')
@@ -504,15 +629,23 @@ Route::middleware([
                 Route::post('/transactions/{transaction}/sync-midtrans', [
                     TransactionController::class,
                     'syncMidtrans',
-                ])->name('transactions.sync-midtrans');
+                ])
+                    ->name('transactions.sync-midtrans');
             });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Payment Methods
+        |--------------------------------------------------------------------------
+        */
 
         Route::middleware('permission:payments.view')
             ->group(function (): void {
                 Route::get('/payments', [
                     PaymentMethodController::class,
                     'index',
-                ])->name('payments.index');
+                ])
+                    ->name('payments.index');
             });
 
         Route::middleware('permission:payments.create')
@@ -520,7 +653,8 @@ Route::middleware([
                 Route::post('/payments', [
                     PaymentMethodController::class,
                     'store',
-                ])->name('payments.store');
+                ])
+                    ->name('payments.store');
             });
 
         Route::middleware('permission:payments.update')
@@ -528,12 +662,14 @@ Route::middleware([
                 Route::put('/payments/{paymentMethod}', [
                     PaymentMethodController::class,
                     'update',
-                ])->name('payments.update');
+                ])
+                    ->name('payments.update');
 
                 Route::patch('/payments/{paymentMethod}/toggle', [
                     PaymentMethodController::class,
                     'toggle',
-                ])->name('payments.toggle');
+                ])
+                    ->name('payments.toggle');
             });
 
         Route::middleware('permission:payments.delete')
@@ -541,15 +677,23 @@ Route::middleware([
                 Route::delete('/payments/{paymentMethod}', [
                     PaymentMethodController::class,
                     'destroy',
-                ])->name('payments.destroy');
+                ])
+                    ->name('payments.destroy');
             });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Vouchers
+        |--------------------------------------------------------------------------
+        */
 
         Route::middleware('permission:vouchers.view')
             ->group(function (): void {
                 Route::get('/vouchers', [
                     VoucherController::class,
                     'index',
-                ])->name('vouchers.index');
+                ])
+                    ->name('vouchers.index');
             });
 
         Route::middleware('permission:vouchers.create')
@@ -557,7 +701,8 @@ Route::middleware([
                 Route::post('/vouchers', [
                     VoucherController::class,
                     'store',
-                ])->name('vouchers.store');
+                ])
+                    ->name('vouchers.store');
             });
 
         Route::middleware('permission:vouchers.update')
@@ -565,7 +710,8 @@ Route::middleware([
                 Route::put('/vouchers/{voucher}', [
                     VoucherController::class,
                     'update',
-                ])->name('vouchers.update');
+                ])
+                    ->name('vouchers.update');
             });
 
         Route::middleware('permission:vouchers.toggle')
@@ -573,7 +719,8 @@ Route::middleware([
                 Route::patch('/vouchers/{voucher}/toggle', [
                     VoucherController::class,
                     'toggle',
-                ])->name('vouchers.toggle');
+                ])
+                    ->name('vouchers.toggle');
             });
 
         Route::middleware('permission:vouchers.delete')
@@ -581,11 +728,70 @@ Route::middleware([
                 Route::delete('/vouchers/{voucher}', [
                     VoucherController::class,
                     'destroy',
-                ])->name('vouchers.destroy');
+                ])
+                    ->name('vouchers.destroy');
             });
 
-        Route::view('/promos', 'pages.admin.promos.index')
-            ->name('promos.index');
+        /*
+        |--------------------------------------------------------------------------
+        | Promo Campaigns
+        |--------------------------------------------------------------------------
+        */
+
+        Route::middleware('permission:promos.view')
+            ->group(function (): void {
+                Route::get('/promos', [
+                    AdminPromoController::class,
+                    'index',
+                ])
+                    ->name('promos.index');
+            });
+
+        Route::middleware('permission:promos.create')
+            ->group(function (): void {
+                Route::post('/promos', [
+                    AdminPromoController::class,
+                    'store',
+                ])
+                    ->name('promos.store');
+            });
+
+        Route::middleware('permission:promos.update')
+            ->group(function (): void {
+                Route::put('/promos/{promo}', [
+                    AdminPromoController::class,
+                    'update',
+                ])
+                    ->name('promos.update');
+            });
+
+        Route::middleware('permission:promos.toggle')
+            ->group(function (): void {
+                Route::patch('/promos/{promo}/toggle', [
+                    AdminPromoController::class,
+                    'toggle',
+                ])
+                    ->name('promos.toggle');
+            });
+
+        Route::middleware('permission:promos.delete')
+            ->group(function (): void {
+                Route::delete('/promos/{promo}', [
+                    AdminPromoController::class,
+                    'destroy',
+                ])
+                    ->name('promos.destroy');
+            });
+
+        /*
+        |--------------------------------------------------------------------------
+        | UI Preview Routes
+        |--------------------------------------------------------------------------
+        |
+        | Route berikut masih menggunakan view statis.
+        | Backend-nya dapat dikembangkan bertahap.
+        |
+        */
 
         Route::view('/cms', 'pages.admin.cms.index')
             ->name('cms.index');
@@ -606,11 +812,13 @@ Route::middleware([
             ->name('settings.index');
     });
 
-
 /*
 |--------------------------------------------------------------------------
 | SUPER ADMIN PANEL ROUTES
 |--------------------------------------------------------------------------
+|
+| Route berikut hanya dapat dibuka oleh super admin.
+|
 */
 
 Route::middleware([
@@ -623,8 +831,24 @@ Route::middleware([
     ->prefix('superadmin')
     ->name('superadmin.')
     ->group(function (): void {
+        /*
+        |--------------------------------------------------------------------------
+        | Dashboard
+        |--------------------------------------------------------------------------
+        */
+
         Route::view('/dashboard', 'pages.superadmin.dashboard')
             ->name('dashboard');
+
+        /*
+        |--------------------------------------------------------------------------
+        | UI Preview Routes
+        |--------------------------------------------------------------------------
+        |
+        | Sebagian halaman berikut masih menggunakan view statis.
+        | Backend dapat dikembangkan bertahap.
+        |
+        */
 
         Route::view('/transactions', 'pages.superadmin.transactions.index')
             ->name('transactions.index');
@@ -635,8 +859,26 @@ Route::middleware([
         Route::view('/products', 'pages.superadmin.products.index')
             ->name('products.index');
 
-        Route::view('/promotions', 'pages.superadmin.promos.index')
-            ->name('promos.index');
+        /*
+        |--------------------------------------------------------------------------
+        | Promo Monitoring
+        |--------------------------------------------------------------------------
+        */
+
+        Route::middleware('permission:promos.monitor')
+            ->group(function (): void {
+                Route::get('/promotions', [
+                    PromoMonitoringController::class,
+                    'index',
+                ])
+                    ->name('promos.index');
+            });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Additional UI Preview Routes
+        |--------------------------------------------------------------------------
+        */
 
         Route::view('/reports', 'pages.superadmin.reports.index')
             ->name('reports.index');
@@ -683,12 +925,19 @@ Route::middleware([
         Route::view('/system-health', 'pages.superadmin.system-health.index')
             ->name('system-health.index');
 
+        /*
+        |--------------------------------------------------------------------------
+        | API Integrations
+        |--------------------------------------------------------------------------
+        */
+
         Route::middleware('permission:integrations.view')
             ->group(function (): void {
                 Route::get('/integrations', [
                     ApiIntegrationController::class,
                     'index',
-                ])->name('integrations.index');
+                ])
+                    ->name('integrations.index');
             });
 
         Route::middleware('permission:integrations.update')
@@ -696,12 +945,14 @@ Route::middleware([
                 Route::put('/integrations/{integration}', [
                     ApiIntegrationController::class,
                     'update',
-                ])->name('integrations.update');
+                ])
+                    ->name('integrations.update');
 
                 Route::post('/integrations/{integration}/regenerate-webhook-secret', [
                     ApiIntegrationController::class,
                     'regenerateWebhookSecret',
-                ])->name('integrations.regenerate-webhook-secret');
+                ])
+                    ->name('integrations.regenerate-webhook-secret');
             });
 
         Route::middleware('permission:integrations.test')
@@ -709,6 +960,7 @@ Route::middleware([
                 Route::post('/integrations/{integration}/test', [
                     ApiIntegrationController::class,
                     'test',
-                ])->name('integrations.test');
+                ])
+                    ->name('integrations.test');
             });
     });

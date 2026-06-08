@@ -507,7 +507,7 @@
                             {{ $game['icon'] }}
                         </span>
 
-                        <span class="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-[10px] font-bold backdrop-blur-md sm:text-xs">
+                        <span class="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-2xs font-bold backdrop-blur-md sm:text-xs">
 
                             {{ $game['tag'] }}
 

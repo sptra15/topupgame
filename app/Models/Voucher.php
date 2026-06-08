@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Voucher extends Model
 {
@@ -35,6 +36,7 @@ class Voucher extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'promo_id',
         'code',
         'name',
         'description',
@@ -217,6 +219,18 @@ class Voucher extends Model
             0,
             ',',
             '.'
+        );
+    }
+
+    /**
+     * Campaign promo yang terhubung dengan voucher.
+     *
+     * Voucher tetap boleh berdiri sendiri tanpa promo.
+     */
+    public function promo(): BelongsTo
+    {
+        return $this->belongsTo(
+            Promo::class
         );
     }
 }

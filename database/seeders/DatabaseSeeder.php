@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             ApiIntegrationPermissionSeeder::class,
             SupplierProductPermissionSeeder::class,
             VoucherPermissionSeeder::class,
+            PromoPermissionSeeder::class,
         ]);
     }
 }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Game extends Model
 {
@@ -86,5 +87,18 @@ class Game extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    /**
+     * Campaign promo yang berlaku untuk game ini.
+     */
+    public function promos(): BelongsToMany
+    {
+        return $this
+            ->belongsToMany(
+                Promo::class,
+                'game_promo'
+            )
+            ->withTimestamps();
     }
 }
