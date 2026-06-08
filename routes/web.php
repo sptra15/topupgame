@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Frontend\GuestCheckoutController;
 use App\Http\Controllers\Frontend\PaymentStatusController;
 use App\Http\Controllers\Frontend\TransactionCheckController;
+use App\Http\Controllers\Frontend\VoucherPreviewController;
 use App\Http\Controllers\Public\GameCatalogController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\GameController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\SupplierProductController;
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\SuperAdmin\ApiIntegrationController;
 use App\Http\Controllers\Webhook\MidtransNotificationController;
 use Illuminate\Support\Facades\Route;
@@ -540,6 +542,46 @@ Route::middleware([
                     PaymentMethodController::class,
                     'destroy',
                 ])->name('payments.destroy');
+            });
+
+        Route::middleware('permission:vouchers.view')
+            ->group(function (): void {
+                Route::get('/vouchers', [
+                    VoucherController::class,
+                    'index',
+                ])->name('vouchers.index');
+            });
+
+        Route::middleware('permission:vouchers.create')
+            ->group(function (): void {
+                Route::post('/vouchers', [
+                    VoucherController::class,
+                    'store',
+                ])->name('vouchers.store');
+            });
+
+        Route::middleware('permission:vouchers.update')
+            ->group(function (): void {
+                Route::put('/vouchers/{voucher}', [
+                    VoucherController::class,
+                    'update',
+                ])->name('vouchers.update');
+            });
+
+        Route::middleware('permission:vouchers.toggle')
+            ->group(function (): void {
+                Route::patch('/vouchers/{voucher}/toggle', [
+                    VoucherController::class,
+                    'toggle',
+                ])->name('vouchers.toggle');
+            });
+
+        Route::middleware('permission:vouchers.delete')
+            ->group(function (): void {
+                Route::delete('/vouchers/{voucher}', [
+                    VoucherController::class,
+                    'destroy',
+                ])->name('vouchers.destroy');
             });
 
         Route::view('/promos', 'pages.admin.promos.index')

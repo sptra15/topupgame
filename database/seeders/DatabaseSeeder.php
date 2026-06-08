@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             ApiIntegrationSeeder::class,
             ApiIntegrationPermissionSeeder::class,
             SupplierProductPermissionSeeder::class,
+            VoucherPermissionSeeder::class,
         ]);
     }
 }

@@ -193,6 +193,23 @@
             </a>
 
             <a
+                href="{{ route('admin.vouchers.index') }}"
+                class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
+                    {{ request()->routeIs('admin.vouchers.*')
+                        ? 'bg-violet-600 text-white'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                <span>
+                    🎟️
+                </span>
+
+                <span>
+                    Vouchers
+                </span>
+
+            </a>
+
+            <a
                 href="{{ route('admin.promos.index') }}"
                 class="flex items-center gap-4 rounded-2xl px-4 py-3.5 font-semibold transition
                     {{ request()->routeIs('admin.promos.*')
