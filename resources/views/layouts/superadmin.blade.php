@@ -171,6 +171,8 @@
         }
     </script>
 
+    <x-ui.sweetalert-session />
+
 </body>
 
 </html>

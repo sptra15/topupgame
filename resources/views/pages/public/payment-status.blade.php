@@ -1,11 +1,109 @@
 @extends('layouts.public')
+@if (
+    filled($midtransClientKey) &&
+    filled($transaction->payment?->provider_reference)
+)
 
+    <script
+        type="text/javascript"
+        src="{{ $midtransSnapScriptUrl }}"
+        data-client-key="{{ $midtransClientKey }}">
+    </script>
+
+@endif
 @section('content')
 
 <section
     x-data="{
+        snapToken: @js(
+            $transaction->payment?->provider_reference
+        ),
+
+        paymentStatusUrl: @js(
+            route(
+                'payment.status',
+                [
+                    'invoice' => $transaction->invoice_code,
+                    'token' => $transaction->guest_token,
+                ]
+            )
+        ),
+
+        openMidtransPopup() {
+            if (!this.snapToken) {
+                showToast(
+                    'warning',
+                    'Snap Token belum tersedia. Silakan hubungi admin.'
+                );
+
+                return;
+            }
+
+            if (
+                typeof window.snap === 'undefined' ||
+                typeof window.snap.pay !== 'function'
+            ) {
+                showToast(
+                    'error',
+                    'Popup pembayaran belum siap. Silakan refresh halaman.'
+                );
+
+                return;
+            }
+
+            window.snap.pay(
+                this.snapToken,
+                {
+                    onSuccess: () => {
+                        showToast(
+                            'success',
+                            'Pembayaran berhasil. Status transaksi sedang diperbarui.'
+                        );
+
+                        window.setTimeout(() => {
+                            window.location.href =
+                                this.paymentStatusUrl;
+                        }, 1200);
+                    },
+
+                    onPending: () => {
+                        showToast(
+                            'info',
+                            'Pembayaran masih menunggu penyelesaian.'
+                        );
+
+                        window.setTimeout(() => {
+                            window.location.href =
+                                this.paymentStatusUrl;
+                        }, 1200);
+                    },
+
+                    onError: () => {
+                        showToast(
+                            'error',
+                            'Pembayaran gagal diproses.'
+                        );
+
+                        window.setTimeout(() => {
+                            window.location.href =
+                                this.paymentStatusUrl;
+                        }, 1200);
+                    },
+
+                    onClose: () => {
+                        showToast(
+                            'info',
+                            'Popup pembayaran ditutup. Invoice masih dapat dibayar selama belum kedaluwarsa.'
+                        );
+                    }
+                }
+            );
+        },
+
         copyInvoice() {
-            const invoice = @js($transaction->invoice_code);
+            const invoice = @js(
+                $transaction->invoice_code
+            );
 
             if (!navigator.clipboard) {
                 showToast(
@@ -38,6 +136,14 @@
 
         <div class="mb-6 rounded-2xl border border-green-500/20 bg-green-500/10 p-4 text-sm text-green-200">
             ✅ {{ session('success') }}
+        </div>
+
+    @endif
+
+    @if (session('error'))
+
+        <div class="mb-6 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-200">
+            ⚠️ {{ session('error') }}
         </div>
 
     @endif
@@ -318,13 +424,27 @@
 
                 </div>
 
-                @if ($transaction->payment_url)
+                @if (
+                    filled($midtransClientKey) &&
+                    filled($transaction->payment?->provider_reference)
+                )
+
+                    <button
+                        type="button"
+                        @click="openMidtransPopup()"
+                        class="mt-6 w-full rounded-2xl bg-violet-600 px-5 py-4 text-center text-sm font-black text-white transition hover:bg-violet-700">
+
+                        Bayar Sekarang
+
+                    </button>
+
+                @elseif ($transaction->payment_url)
 
                     <a
                         href="{{ $transaction->payment_url }}"
                         class="mt-6 block rounded-2xl bg-violet-600 px-5 py-4 text-center text-sm font-black text-white transition hover:bg-violet-700">
 
-                        Bayar Sekarang
+                        Bayar melalui Midtrans
 
                     </a>
 

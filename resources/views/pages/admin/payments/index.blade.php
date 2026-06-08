@@ -429,7 +429,13 @@
 
                     <form
                         action="{{ route('admin.payments.toggle', $paymentMethod) }}"
-                        method="POST">
+                        method="POST"
+                        class="js-confirm-form"
+                        data-confirm-title="Ubah Status Payment Method?"
+                        data-confirm-text="Status {{ $paymentMethod->name }} akan diperbarui."
+                        data-confirm-button="Ya, Ubah Status"
+                        data-cancel-button="Batal"
+                        data-confirm-icon="question">
 
                         @csrf
                         @method('PATCH')
@@ -449,8 +455,12 @@
                 <form
                     action="{{ route('admin.payments.destroy', $paymentMethod) }}"
                     method="POST"
-                    class="mt-2"
-                    onsubmit="return confirm('Hapus metode pembayaran {{ $paymentMethod->name }}?')">
+                    class="js-confirm-form mt-2"
+                    data-confirm-title="Hapus Payment Method?"
+                    data-confirm-text="Metode pembayaran {{ $paymentMethod->name }} akan dihapus dari sistem."
+                    data-confirm-button="Ya, Hapus"
+                    data-cancel-button="Batal"
+                    data-confirm-icon="warning">
 
                     @csrf
                     @method('DELETE')

@@ -16,6 +16,10 @@ class DatabaseSeeder extends Seeder
             SuperAdminSeeder::class,
             MasterDataSeeder::class,
             PaymentMethodSeeder::class,
+            TransactionPermissionSeeder::class,
+            ApiIntegrationSeeder::class,
+            ApiIntegrationPermissionSeeder::class,
+            SupplierProductPermissionSeeder::class,
         ]);
     }
 }

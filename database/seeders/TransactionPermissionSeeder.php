@@ -16,10 +16,11 @@ class TransactionPermissionSeeder extends Seeder
         $permissions = [
             'transactions.view',
             'transactions.update',
+            'transactions.sync-midtrans',
         ];
 
         foreach ($permissions as $permissionName) {
-            Permission::firstOrCreate([
+            Permission::query()->firstOrCreate([
                 'name' => $permissionName,
                 'guard_name' => 'web',
             ]);

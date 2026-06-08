@@ -116,9 +116,9 @@
             'items' => [
                 [
                     'label' => 'API Integrations',
-                    'icon' => '🔗',
-                    'route' => 'superadmin.api-settings.index',
-                    'active' => 'superadmin.api-settings.*',
+                    'icon' => '🔌',
+                    'route' => 'superadmin.integrations.index',
+                    'active' => 'superadmin.integrations.*',
                 ],
                 [
                     'label' => 'System Settings',
@@ -170,8 +170,8 @@
 
 <aside
     :class="desktopSidebarCollapsed
-        ? 'w-[92px]'
-        : 'w-[296px]'"
+        ? 'w-23'
+        : 'w-74'"
     class="fixed inset-y-0 left-0 z-40 hidden border-r border-white/10 bg-slate-950/95 backdrop-blur-xl transition-[width] duration-300 lg:flex lg:flex-col">
 
     {{-- =========================================================
@@ -198,7 +198,7 @@
                     TOPUPGAME
                 </h1>
 
-                <p class="mt-1 truncate text-[10px] font-bold uppercase tracking-widest text-violet-400">
+                <p class="mt-1 truncate text-2xs font-bold uppercase tracking-widest text-violet-400">
                     Super Admin
                 </p>
 
@@ -259,7 +259,7 @@
 
             <span
                 x-show="desktopSidebarCollapsed"
-                class="pointer-events-none absolute left-[76px] z-50 hidden whitespace-nowrap rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs font-bold text-white shadow-2xl group-hover:block">
+                class="pointer-events-none absolute left-19 z-50 hidden whitespace-nowrap rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs font-bold text-white shadow-2xl group-hover:block">
 
                 Dashboard
 
@@ -311,7 +311,7 @@
                         :class="openGroups['{{ $group['key'] }}']
                             ? 'rotate-180'
                             : 'rotate-0'"
-                        class="shrink-0 text-[10px] transition-transform">
+                        class="shrink-0 text-2xs transition-transform">
 
                         ▼
 
@@ -319,7 +319,7 @@
 
                     <span
                         x-show="desktopSidebarCollapsed"
-                        class="pointer-events-none absolute left-[76px] z-50 hidden whitespace-nowrap rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs font-bold text-white shadow-2xl group-hover:block">
+                        class="pointer-events-none absolute left-19 z-50 hidden whitespace-nowrap rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs font-bold text-white shadow-2xl group-hover:block">
 
                         {{ $group['label'] }}
 
@@ -414,7 +414,7 @@
                         Super Admin
                     </h3>
 
-                    <p class="mt-1 truncate text-[10px] text-gray-500">
+                    <p class="mt-1 truncate text-2xs text-gray-500">
                         Full System Access
                     </p>
 

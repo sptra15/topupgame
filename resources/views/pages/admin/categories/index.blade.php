@@ -342,18 +342,18 @@
                 <form
                     action="{{ route('admin.categories.destroy', $category) }}"
                     method="POST"
-                    class="mt-2"
-                    onsubmit="return confirm('Hapus kategori {{ $category->name }}?')">
+                    class="js-confirm-form"
+                    data-confirm-title="Hapus Kategori?"
+                    data-confirm-text="Kategori {{ $category->name }} akan dihapus."
+                    data-confirm-button="Ya, Hapus"
+                    data-cancel-button="Batal"
+                    data-confirm-icon="warning">
 
                     @csrf
                     @method('DELETE')
 
-                    <button
-                        type="submit"
-                        class="w-full rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-xs font-bold text-red-300 transition hover:bg-red-500/20">
-
-                        Hapus Category
-
+                    <button type="submit">
+                        Hapus
                     </button>
 
                 </form>

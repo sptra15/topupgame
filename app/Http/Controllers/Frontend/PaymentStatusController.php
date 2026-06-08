@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApiIntegration;
 use App\Models\Transaction;
 use App\Services\TransactionService;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Illuminate\View\View;
 class PaymentStatusController extends Controller
 {
     /**
-     * Service transaksi di-inject otomatis.
+     * Service transaksi di-inject otomatis oleh Laravel.
      */
     public function __construct(
         private readonly TransactionService $transactionService,
@@ -19,12 +20,16 @@ class PaymentStatusController extends Controller
     }
 
     /**
-     * Menampilkan status transaksi guest.
+     * Menampilkan halaman status transaksi milik guest.
      */
     public function show(
         Request $request,
         string $invoice
     ): View {
+        /**
+         * Token guest digunakan agar detail transaksi tidak dapat
+         * dibuka hanya dengan menebak nomor invoice.
+         */
         $token = trim(
             (string) $request->query('token')
         );
@@ -34,6 +39,9 @@ class PaymentStatusController extends Controller
             404
         );
 
+        /**
+         * Ambil transaksi berdasarkan invoice dan token rahasia.
+         */
         $transaction = $this
             ->transactionService
             ->findGuestTransaction(
@@ -46,17 +54,64 @@ class PaymentStatusController extends Controller
             404
         );
 
+        /**
+         * Ambil konfigurasi Midtrans aktif.
+         *
+         * Client Key boleh dikirim ke frontend karena digunakan
+         * oleh Snap JS pada browser.
+         *
+         * Server Key tidak boleh dikirim ke frontend.
+         */
+        $midtrans = ApiIntegration::query()
+            ->where(
+                'service',
+                ApiIntegration::SERVICE_MIDTRANS
+            )
+            ->where(
+                'is_active',
+                true
+            )
+            ->first();
+
+        /**
+         * Ambil Client Key Midtrans.
+         *
+         * Jika Midtrans belum aktif atau Client Key belum tersedia,
+         * nilainya menjadi null sehingga halaman tetap aman dibuka.
+         */
+        $midtransClientKey = $midtrans
+            ? $midtrans->credential(
+                'client_key'
+            )
+            : null;
+
+        /**
+         * Gunakan script Snap sesuai environment.
+         *
+         * Sandbox digunakan ketika development.
+         * Production digunakan setelah website siap digunakan publik.
+         */
+        $midtransSnapScriptUrl = $midtrans?->is_sandbox
+            ? 'https://app.sandbox.midtrans.com/snap/snap.js'
+            : 'https://app.midtrans.com/snap/snap.js';
+
         return view('pages.public.payment-status', [
             'title' => 'Status Pembayaran - IBAYSTORE',
+
             'transaction' => $transaction,
+
             'statusMeta' => $this->statusMeta(
                 $transaction
             ),
+
+            'midtransClientKey' => $midtransClientKey,
+
+            'midtransSnapScriptUrl' => $midtransSnapScriptUrl,
         ]);
     }
 
     /**
-     * Menyiapkan label status transaksi.
+     * Menyiapkan label, icon, deskripsi, dan warna status transaksi.
      *
      * @return array<string, string>
      */

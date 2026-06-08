@@ -92,4 +92,14 @@ class Product extends Model
     {
         return $this->hasMany(Transaction::class);
     }
+
+    /**
+     * Mapping produk website ke produk supplier.
+     */
+    public function supplierMapping(): HasOne
+    {
+        return $this->hasOne(
+            ProductSupplierMapping::class
+        );
+    }
 }

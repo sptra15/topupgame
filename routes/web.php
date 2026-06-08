@@ -17,7 +17,22 @@ use App\Http\Controllers\Admin\GameController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Admin\SupplierProductController;
+use App\Http\Controllers\SuperAdmin\ApiIntegrationController;
+use App\Http\Controllers\Webhook\MidtransNotificationController;
 use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| PUBLIC WEBHOOK ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::post('/payments/midtrans/notification', [
+    MidtransNotificationController::class,
+    '__invoke',
+])
+    ->name('midtrans.notification');
 
 /*
 |--------------------------------------------------------------------------
@@ -310,6 +325,51 @@ Route::middleware([
         Route::view('/dashboard', 'pages.admin.dashboard')
             ->name('dashboard');
 
+        Route::middleware('permission:supplier-products.view')
+            ->group(function (): void {
+                Route::get('/supplier-products', [
+                    SupplierProductController::class,
+                    'index',
+                ])->name('supplier-products.index');
+            });
+
+        Route::middleware('permission:supplier-products.create')
+            ->group(function (): void {
+                Route::post('/supplier-products', [
+                    SupplierProductController::class,
+                    'store',
+                ])->name('supplier-products.store');
+            });
+
+        Route::middleware('permission:supplier-products.update')
+            ->group(function (): void {
+                Route::put('/supplier-products/{supplierProduct}', [
+                    SupplierProductController::class,
+                    'update',
+                ])->name('supplier-products.update');
+            });
+
+        Route::middleware('permission:supplier-products.delete')
+            ->group(function (): void {
+                Route::delete('/supplier-products/{supplierProduct}', [
+                    SupplierProductController::class,
+                    'destroy',
+                ])->name('supplier-products.destroy');
+            });
+
+        Route::middleware('permission:supplier-products.map')
+            ->group(function (): void {
+                Route::put('/supplier-products/{supplierProduct}/mapping', [
+                    SupplierProductController::class,
+                    'saveMapping',
+                ])->name('supplier-products.mapping.store');
+
+                Route::delete('/supplier-products/{supplierProduct}/mapping', [
+                    SupplierProductController::class,
+                    'destroyMapping',
+                ])->name('supplier-products.mapping.destroy');
+            });
+
         Route::middleware('permission:products.view')
             ->group(function (): void {
                 Route::get('/products', [
@@ -435,6 +495,14 @@ Route::middleware([
                     TransactionController::class,
                     'updateStatus',
                 ])->name('transactions.update-status');
+            });
+
+        Route::middleware('permission:transactions.sync-midtrans')
+            ->group(function (): void {
+                Route::post('/transactions/{transaction}/sync-midtrans', [
+                    TransactionController::class,
+                    'syncMidtrans',
+                ])->name('transactions.sync-midtrans');
             });
 
         Route::middleware('permission:payments.view')
@@ -572,4 +640,33 @@ Route::middleware([
 
         Route::view('/system-health', 'pages.superadmin.system-health.index')
             ->name('system-health.index');
+
+        Route::middleware('permission:integrations.view')
+            ->group(function (): void {
+                Route::get('/integrations', [
+                    ApiIntegrationController::class,
+                    'index',
+                ])->name('integrations.index');
+            });
+
+        Route::middleware('permission:integrations.update')
+            ->group(function (): void {
+                Route::put('/integrations/{integration}', [
+                    ApiIntegrationController::class,
+                    'update',
+                ])->name('integrations.update');
+
+                Route::post('/integrations/{integration}/regenerate-webhook-secret', [
+                    ApiIntegrationController::class,
+                    'regenerateWebhookSecret',
+                ])->name('integrations.regenerate-webhook-secret');
+            });
+
+        Route::middleware('permission:integrations.test')
+            ->group(function (): void {
+                Route::post('/integrations/{integration}/test', [
+                    ApiIntegrationController::class,
+                    'test',
+                ])->name('integrations.test');
+            });
     });

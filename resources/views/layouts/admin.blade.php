@@ -48,5 +48,7 @@
     {{-- Bottom Navigation Mobile --}}
     @include('components.navbar.admin-bottom-navbar')
 
+    <x-ui.sweetalert-session />
+
 </body>
 </html>

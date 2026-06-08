@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\UpdateTransactionStatusRequest;
 use App\Models\Game;
 use App\Models\Payment;
 use App\Models\Transaction;
+use App\Services\MidtransService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -103,9 +104,6 @@ class TransactionController extends Controller
                 }
             );
 
-        /**
-         * Statistik mengikuti filter yang sedang digunakan.
-         */
         $stats = [
             'total' => (clone $query)->count(),
 
@@ -157,12 +155,6 @@ class TransactionController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        /**
-         * Data khusus modal detail.
-         *
-         * guest_token tidak dikirim ke frontend admin karena
-         * tidak dibutuhkan oleh modal.
-         */
         $transactionData = $transactions
             ->getCollection()
             ->mapWithKeys(
@@ -176,16 +168,17 @@ class TransactionController extends Controller
                                 $transaction
                             ),
 
+                            'midtrans_sync_url' => route(
+                                'admin.transactions.sync-midtrans',
+                                $transaction
+                            ),
+
+                            'can_sync_midtrans' =>
+                                $transaction->paymentMethod?->provider
+                                    === 'midtrans',
+
                             'invoice_code' => $transaction->invoice_code,
                             'status' => $transaction->status,
-
-                            'status_label' => $this->statusLabel(
-                                $transaction->status
-                            ),
-
-                            'status_class' => $this->statusClass(
-                                $transaction->status
-                            ),
 
                             'game_name' => $transaction->game?->name ?? '-',
                             'game_icon' => $transaction->game?->icon ?? '🎮',
@@ -273,9 +266,6 @@ class TransactionController extends Controller
 
     /**
      * Memperbarui status transaksi secara manual.
-     *
-     * Digunakan untuk testing sebelum webhook Midtrans
-     * dan proses otomatis Digiflazz diaktifkan.
      *
      * @throws Throwable
      */
@@ -392,7 +382,37 @@ class TransactionController extends Controller
     }
 
     /**
-     * Menyesuaikan status transaksi dengan status payment record.
+     * Sinkronisasi status transaksi ke Midtrans.
+     */
+    public function syncMidtrans(
+        Transaction $transaction,
+        MidtransService $midtransService
+    ): RedirectResponse {
+        try {
+            $transaction = $midtransService
+                ->syncTransactionStatus(
+                    $transaction
+                );
+
+            return back()->with(
+                'success',
+                'Sinkronisasi Midtrans berhasil. Status transaksi saat ini: '
+                .strtoupper(
+                    $transaction->status
+                )
+                .'.'
+            );
+        } catch (Throwable $exception) {
+            return back()->with(
+                'error',
+                'Sinkronisasi Midtrans gagal: '
+                .$exception->getMessage()
+            );
+        }
+    }
+
+    /**
+     * Menyesuaikan status transaksi dengan payment record.
      */
     private function resolvePaymentStatus(
         string $transactionStatus
@@ -411,49 +431,6 @@ class TransactionController extends Controller
             Transaction::STATUS_REFUNDED => Payment::STATUS_REFUNDED,
 
             default => Payment::STATUS_PENDING,
-        };
-    }
-
-    /**
-     * Mengubah status menjadi label yang mudah dibaca.
-     */
-    private function statusLabel(
-        string $status
-    ): string {
-        return match ($status) {
-            Transaction::STATUS_PAID => 'Payment Received',
-            Transaction::STATUS_PROCESSING => 'Processing',
-            Transaction::STATUS_SUCCESS => 'Success',
-            Transaction::STATUS_FAILED => 'Failed',
-            Transaction::STATUS_EXPIRED => 'Expired',
-            Transaction::STATUS_CANCELLED => 'Cancelled',
-            Transaction::STATUS_REFUNDED => 'Refunded',
-            default => 'Pending Payment',
-        };
-    }
-
-    /**
-     * Mengubah status menjadi class warna.
-     */
-    private function statusClass(
-        string $status
-    ): string {
-        return match ($status) {
-            Transaction::STATUS_PAID => 'border-blue-500/20 bg-blue-500/10 text-blue-300',
-
-            Transaction::STATUS_PROCESSING => 'border-cyan-500/20 bg-cyan-500/10 text-cyan-300',
-
-            Transaction::STATUS_SUCCESS => 'border-green-500/20 bg-green-500/10 text-green-300',
-
-            Transaction::STATUS_FAILED => 'border-red-500/20 bg-red-500/10 text-red-300',
-
-            Transaction::STATUS_EXPIRED => 'border-orange-500/20 bg-orange-500/10 text-orange-300',
-
-            Transaction::STATUS_CANCELLED => 'border-gray-500/20 bg-gray-500/10 text-gray-300',
-
-            Transaction::STATUS_REFUNDED => 'border-violet-500/20 bg-violet-500/10 text-violet-300',
-
-            default => 'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
         };
     }
 }

@@ -4,6 +4,8 @@ import './toast';
 
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
+import Swal from 'sweetalert2';
+import 'sweetalert2/dist/sweetalert2.min.css';
 
 /*
 |--------------------------------------------------------------------------
@@ -471,3 +473,235 @@ if (document.readyState === 'loading') {
 } else {
     initializeMobileSidebarLinks();
 }
+
+/*
+|--------------------------------------------------------------------------
+| SWEETALERT GLOBAL CONFIGURATION
+|--------------------------------------------------------------------------
+|
+| Digunakan untuk:
+| - Flash session Laravel
+| - Validation errors
+| - Confirmation forms
+| - Alert manual dari halaman lain
+|
+*/
+
+window.Swal = Swal;
+
+/**
+ * Menampilkan SweetAlert secara manual.
+ *
+ * Contoh:
+ * showSweetAlert('success', 'Berhasil', 'Data berhasil disimpan.');
+ */
+window.showSweetAlert = function (
+    icon = 'info',
+    title = 'Informasi',
+    text = ''
+) {
+    return Swal.fire({
+        icon,
+        title,
+        text,
+        background: '#0f172a',
+        color: '#ffffff',
+        confirmButtonColor: '#7c3aed',
+        confirmButtonText: 'OK',
+        reverseButtons: true,
+    });
+};
+
+/**
+ * Menampilkan notifikasi session Laravel.
+ */
+function showSessionSweetAlert() {
+    const flashMessages =
+        window.__sweetAlertFlashMessages ?? {};
+
+    const validationErrors =
+        Array.isArray(flashMessages.validationErrors)
+            ? flashMessages.validationErrors
+            : [];
+
+    /**
+     * Prioritaskan validation error.
+     */
+    if (validationErrors.length > 0) {
+        const errorList = validationErrors
+            .map((error) => {
+                return `<li class="mb-1 text-left">${escapeSweetAlertHtml(error)}</li>`;
+            })
+            .join('');
+
+        Swal.fire({
+            icon: 'error',
+            title: 'Periksa Kembali Form',
+            html: `
+                <ul class="list-disc pl-5 text-sm leading-relaxed">
+                    ${errorList}
+                </ul>
+            `,
+            background: '#0f172a',
+            color: '#ffffff',
+            confirmButtonColor: '#7c3aed',
+            confirmButtonText: 'Perbaiki',
+        });
+
+        return;
+    }
+
+    /**
+     * Tampilkan pesan error.
+     */
+    if (flashMessages.error) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Terjadi Kesalahan',
+            text: flashMessages.error,
+            background: '#0f172a',
+            color: '#ffffff',
+            confirmButtonColor: '#7c3aed',
+            confirmButtonText: 'OK',
+        });
+
+        return;
+    }
+
+    /**
+     * Tampilkan pesan warning.
+     */
+    if (flashMessages.warning) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Perhatian',
+            text: flashMessages.warning,
+            background: '#0f172a',
+            color: '#ffffff',
+            confirmButtonColor: '#7c3aed',
+            confirmButtonText: 'OK',
+        });
+
+        return;
+    }
+
+    /**
+     * Tampilkan pesan sukses.
+     */
+    if (flashMessages.success) {
+        Swal.fire({
+            icon: 'success',
+            title: 'Berhasil',
+            text: flashMessages.success,
+            background: '#0f172a',
+            color: '#ffffff',
+            confirmButtonColor: '#7c3aed',
+            confirmButtonText: 'OK',
+            timer: 2500,
+            timerProgressBar: true,
+        });
+    }
+}
+
+/**
+ * Menangani seluruh form yang memakai class:
+ *
+ * js-confirm-form
+ *
+ * Form tidak langsung dikirim sebelum user menyetujui SweetAlert.
+ */
+document.addEventListener(
+    'submit',
+    async function (event) {
+        const form = event.target.closest(
+            '.js-confirm-form'
+        );
+
+        if (!form) {
+            return;
+        }
+
+        /**
+         * Form yang sudah dikonfirmasi boleh dikirim.
+         */
+        if (form.dataset.confirmed === 'true') {
+            delete form.dataset.confirmed;
+
+            return;
+        }
+
+        event.preventDefault();
+
+        const title =
+            form.dataset.confirmTitle
+            ?? 'Konfirmasi Tindakan';
+
+        const text =
+            form.dataset.confirmText
+            ?? 'Apakah Anda yakin ingin melanjutkan?';
+
+        const confirmButtonText =
+            form.dataset.confirmButton
+            ?? 'Ya, Lanjutkan';
+
+        const cancelButtonText =
+            form.dataset.cancelButton
+            ?? 'Batal';
+
+        const icon =
+            form.dataset.confirmIcon
+            ?? 'warning';
+
+        const result = await Swal.fire({
+            icon,
+            title,
+            text,
+            background: '#0f172a',
+            color: '#ffffff',
+            showCancelButton: true,
+            confirmButtonColor: '#7c3aed',
+            cancelButtonColor: '#475569',
+            confirmButtonText,
+            cancelButtonText,
+            reverseButtons: true,
+            focusCancel: true,
+        });
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        /**
+         * Tandai form agar event submit berikutnya tidak dicegah kembali.
+         */
+        form.dataset.confirmed = 'true';
+
+        /**
+         * requestSubmit mempertahankan HTML validation seperti required.
+         */
+        form.requestSubmit();
+    }
+);
+
+/**
+ * Escape HTML agar pesan validation aman ditampilkan.
+ */
+function escapeSweetAlertHtml(value) {
+    const element =
+        document.createElement('div');
+
+    element.textContent =
+        String(value);
+
+    return element.innerHTML;
+}
+
+/**
+ * Jalankan SweetAlert session setelah DOM selesai dimuat.
+ */
+document.addEventListener(
+    'DOMContentLoaded',
+    function () {
+        showSessionSweetAlert();
+    }
+);

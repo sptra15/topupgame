@@ -28,6 +28,7 @@
         selectedTransaction: null,
 
         statusAction: '',
+        syncMidtransAction: '',
 
         statusForm: {
             status: 'pending',
@@ -48,6 +49,9 @@
             }
 
             this.selectedTransaction = transaction;
+
+            this.syncMidtransAction =
+                transaction.midtrans_sync_url ?? '';
 
             this.detailOpen = true;
         },
@@ -80,6 +84,8 @@
 
         closeDetail() {
             this.detailOpen = false;
+
+            this.syncMidtransAction = '';
 
             this.selectedTransaction = null;
         },
@@ -590,6 +596,36 @@
 
                                     </button>
 
+                                    @can('transactions.sync-midtrans')
+
+                                        @if ($transaction->paymentMethod?->provider === 'midtrans')
+
+                                            <form
+                                                action="{{ route('admin.transactions.sync-midtrans', $transaction) }}"
+                                                method="POST"
+                                                class="js-confirm-form"
+                                                data-confirm-title="Sinkronkan Status Midtrans?"
+                                                data-confirm-text="Sistem akan mengambil status pembayaran terbaru langsung dari Midtrans."
+                                                data-confirm-button="Ya, Sinkronkan"
+                                                data-cancel-button="Batal"
+                                                data-confirm-icon="question">
+
+                                                @csrf
+
+                                                <button
+                                                    type="submit"
+                                                    class="rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-300 transition hover:bg-cyan-500/20">
+
+                                                    Sync
+
+                                                </button>
+
+                                            </form>
+
+                                        @endif
+
+                                    @endcan
+
                                     <button
                                         type="button"
                                         @click="openStatusUpdate({{ $transaction->id }})"
@@ -1056,16 +1092,48 @@
 
             </template>
 
-            <div class="border-t border-white/10 px-5 py-5 sm:px-7">
+            {{-- =====================================================
+                DETAIL MODAL FOOTER
+            ====================================================== --}}
+            <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 sm:grid-cols-2 sm:px-7">
 
                 <button
                     type="button"
                     @click="closeDetail()"
-                    class="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">
+                    class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-white/10">
 
                     Tutup Detail
 
                 </button>
+
+                @can('transactions.sync-midtrans')
+
+                    <template
+                        x-if="
+                            selectedTransaction &&
+                            selectedTransaction.can_sync_midtrans
+                        ">
+
+                        <form
+                            :action="syncMidtransAction"
+                            method="POST"
+                            onsubmit="return confirm('Ambil status pembayaran terbaru langsung dari Midtrans?')">
+
+                            @csrf
+
+                            <button
+                                type="submit"
+                                class="w-full rounded-2xl border border-cyan-500/20 bg-cyan-500/10 px-5 py-3.5 text-sm font-black text-cyan-300 transition hover:bg-cyan-500/20">
+
+                                🔄 Sync Midtrans
+
+                            </button>
+
+                        </form>
+
+                    </template>
+
+                @endcan
 
             </div>
 
