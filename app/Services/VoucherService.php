@@ -15,7 +15,7 @@ class VoucherService
     /**
      * Validasi voucher dan hitung diskon.
      *
-     * Method ini dapat menerima kode kosong karena voucher bersifat opsional.
+     * Voucher bersifat opsional.
      *
      * @return array{
      *     voucher: Voucher|null,
@@ -41,7 +41,7 @@ class VoucherService
         );
 
         /**
-         * Voucher bersifat opsional.
+         * Voucher boleh dikosongkan.
          */
         if ($normalizedCode === '') {
             return [
@@ -59,10 +59,6 @@ class VoucherService
                 $normalizedCode
             );
 
-        /**
-         * Lock digunakan saat checkout agar satu slot voucher
-         * tidak digunakan request paralel secara bersamaan.
-         */
         if ($lockForUpdate) {
             $query->lockForUpdate();
         }
@@ -136,7 +132,8 @@ class VoucherService
         }
 
         return [
-            'voucher' => $voucher,
+            'voucher' =>
+                $voucher,
 
             'discount_amount' =>
                 $voucher->calculateDiscount(
@@ -155,10 +152,10 @@ class VoucherService
     }
 
     /**
-     * Menyimpan redemption setelah transaksi dibuat.
+     * Menyimpan histori redemption.
      *
-     * Jalankan method ini di dalam database transaction yang sama
-     * dengan penyimpanan transaksi.
+     * Jalankan method ini dalam database transaction
+     * yang sama dengan pembuatan transaksi.
      *
      * @param array{
      *     voucher: Voucher|null,
@@ -212,10 +209,6 @@ class VoucherService
                 'used_count'
             );
         } catch (QueryException $exception) {
-            /**
-             * Unique index tetap menjadi pelindung terakhir
-             * apabila dua request masuk hampir bersamaan.
-             */
             throw ValidationException::withMessages([
                 'voucher_code' =>
                     'Voucher ini sudah pernah digunakan oleh customer tersebut.',
@@ -234,8 +227,8 @@ class VoucherService
     ): void {
         if (
             $voucher->audience
-                === Voucher::AUDIENCE_GUEST &&
-            $user !== null
+            === Voucher::AUDIENCE_GUEST
+            && $user !== null
         ) {
             throw ValidationException::withMessages([
                 'voucher_code' =>
@@ -245,24 +238,56 @@ class VoucherService
 
         if (
             $voucher->audience
-                === Voucher::AUDIENCE_USER &&
-            $user === null
+            === Voucher::AUDIENCE_USER
+            && $user === null
         ) {
             throw ValidationException::withMessages([
                 'voucher_code' =>
                     'Voucher ini hanya dapat digunakan setelah login.',
             ]);
         }
+
+        if (
+            $voucher->audience
+            === Voucher::AUDIENCE_MEMBER
+            && (
+                $user === null
+                || ! $user->isMemberActive()
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'voucher_code' =>
+                    'Voucher ini hanya dapat digunakan oleh akun member aktif.',
+            ]);
+        }
+
+        /**
+         * Super admin hanya membuka customer dashboard
+         * sebagai mode preview.
+         */
+        if (
+            $voucher->audience
+            === Voucher::AUDIENCE_MEMBER
+            && $user?->hasRole('super_admin')
+        ) {
+            throw ValidationException::withMessages([
+                'voucher_code' =>
+                    'Voucher member tidak dapat digunakan dalam mode preview super admin.',
+            ]);
+        }
     }
 
     /**
-     * Menentukan identitas pemakai voucher.
-     *
-     * User login:
-     * user:{id}
+     * Menentukan identitas customer.
      *
      * Guest:
-     * guest:{email lowercase}
+     * guest:email@example.com
+     *
+     * User:
+     * user:15
+     *
+     * Member:
+     * member:27
      *
      * @return array{
      *     identity_type: string,
@@ -275,12 +300,18 @@ class VoucherService
         string $customerEmail
     ): array {
         if ($user !== null) {
+            $identityType = $user->isMemberActive()
+                ? 'member'
+                : VoucherRedemption::IDENTITY_USER;
+
             return [
                 'identity_type' =>
-                    VoucherRedemption::IDENTITY_USER,
+                    $identityType,
 
                 'identity_key' =>
-                    'user:'.$user->id,
+                    $identityType
+                    .':'
+                    .$user->id,
 
                 'guest_email' =>
                     null,
@@ -298,7 +329,8 @@ class VoucherService
                 VoucherRedemption::IDENTITY_GUEST,
 
             'identity_key' =>
-                'guest:'.$normalizedEmail,
+                'guest:'
+                .$normalizedEmail,
 
             'guest_email' =>
                 $normalizedEmail,

@@ -118,6 +118,7 @@ class UpdateVoucherRequest extends FormRequest
                 Rule::in([
                     'guest',
                     'user',
+                    'member',
                     'all',
                 ]),
             ],

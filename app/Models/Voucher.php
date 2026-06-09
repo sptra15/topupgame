@@ -5,9 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Voucher extends Model
 {
@@ -20,6 +20,8 @@ class Voucher extends Model
     public const AUDIENCE_GUEST = 'guest';
 
     public const AUDIENCE_USER = 'user';
+
+    public const AUDIENCE_MEMBER = 'member';
 
     public const AUDIENCE_ALL = 'all';
 
@@ -72,6 +74,18 @@ class Voucher extends Model
     }
 
     /**
+     * Campaign promo yang terhubung dengan voucher.
+     *
+     * Voucher tetap boleh berdiri sendiri tanpa promo.
+     */
+    public function promo(): BelongsTo
+    {
+        return $this->belongsTo(
+            Promo::class
+        );
+    }
+
+    /**
      * Histori pemakaian voucher.
      */
     public function redemptions(): HasMany
@@ -92,7 +106,7 @@ class Voucher extends Model
     }
 
     /**
-     * Filter voucher yang aktif secara lokal.
+     * Filter voucher aktif.
      */
     public function scopeActive(
         Builder $query
@@ -113,15 +127,19 @@ class Voucher extends Model
         }
 
         if (
-            $this->starts_at !== null &&
-            now()->lt($this->starts_at)
+            $this->starts_at !== null
+            && now()->lt(
+                $this->starts_at
+            )
         ) {
             return false;
         }
 
         if (
-            $this->ends_at !== null &&
-            now()->gt($this->ends_at)
+            $this->ends_at !== null
+            && now()->gt(
+                $this->ends_at
+            )
         ) {
             return false;
         }
@@ -130,7 +148,7 @@ class Voucher extends Model
     }
 
     /**
-     * Memeriksa apakah batas penggunaan global telah habis.
+     * Memeriksa apakah kuota global sudah habis.
      */
     public function hasReachedUsageLimit(): bool
     {
@@ -143,7 +161,7 @@ class Voucher extends Model
     }
 
     /**
-     * Menghitung diskon berdasarkan subtotal produk.
+     * Menghitung nilai diskon.
      */
     public function calculateDiscount(
         float $subtotal
@@ -192,8 +210,11 @@ class Voucher extends Model
             self::AUDIENCE_USER =>
                 'User Login Only',
 
+            self::AUDIENCE_MEMBER =>
+                'Member Only',
+
             default =>
-                'Guest dan User',
+                'Semua Customer',
         };
     }
 
@@ -219,18 +240,6 @@ class Voucher extends Model
             0,
             ',',
             '.'
-        );
-    }
-
-    /**
-     * Campaign promo yang terhubung dengan voucher.
-     *
-     * Voucher tetap boleh berdiri sendiri tanpa promo.
-     */
-    public function promo(): BelongsTo
-    {
-        return $this->belongsTo(
-            Promo::class
         );
     }
 }

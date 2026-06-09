@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             SupplierProductPermissionSeeder::class,
             VoucherPermissionSeeder::class,
             PromoPermissionSeeder::class,
+            MemberUpgradePermissionSeeder::class,
         ]);
     }
 }

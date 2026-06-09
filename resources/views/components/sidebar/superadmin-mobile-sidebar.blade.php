@@ -206,7 +206,7 @@
                     TOPUPGAME
                 </h1>
 
-                <p class="mt-1 truncate text-[10px] font-bold uppercase tracking-widest text-violet-400">
+                <p class="mt-1 truncate text-2xs font-bold uppercase tracking-widest text-violet-400">
                     Super Admin Panel
                 </p>
 
@@ -284,7 +284,7 @@
                         :class="openGroups['{{ $group['key'] }}']
                             ? 'rotate-180'
                             : 'rotate-0'"
-                        class="shrink-0 text-[10px] transition-transform">
+                        class="shrink-0 text-2xs transition-transform">
 
                         ▼
 
@@ -373,7 +373,7 @@
                         Super Admin
                     </h3>
 
-                    <p class="mt-1 truncate text-[10px] text-gray-500">
+                    <p class="mt-1 truncate text-2xs text-gray-500">
                         Full System Access
                     </p>
 

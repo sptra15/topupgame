@@ -2,241 +2,386 @@
 
 @section('content')
 
-<section class="w-full max-w-full space-y-6 overflow-hidden lg:space-y-8">
+<section class="space-y-6">
 
-    <x-ui.page-header
-        title="Membership"
-        description="Naikkan level membership untuk mendapatkan benefit yang lebih besar."
-        icon="👑">
+    {{-- =========================================================
+        HEADER
+    ========================================================== --}}
+    <div>
 
-        <x-slot name="action">
+        <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
+            Membership Program
+        </p>
 
-            <x-ui.primary-button onclick="openModal('upgradeMembershipModal')">
-                Upgrade Member
-            </x-ui.primary-button>
+        <h1 class="mt-2 text-3xl font-black text-white sm:text-4xl">
+            Upgrade Member
+        </h1>
 
-        </x-slot>
-
-    </x-ui.page-header>
-
-    {{-- Current Member --}}
-    <div class="relative overflow-hidden rounded-[28px] border border-yellow-500/20 bg-linear-to-r from-yellow-500/20 to-violet-600/20 p-6 sm:rounded-[40px] sm:p-8 lg:p-10">
-
-        <div class="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-yellow-500/10 blur-3xl"></div>
-
-        <div class="relative z-10 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-center">
-
-            <div>
-
-                <span class="mb-5 inline-flex rounded-full border border-yellow-500/20 bg-yellow-500/10 px-4 py-2 font-semibold text-yellow-400">
-                    Current Membership
-                </span>
-
-                <h2 class="text-4xl font-black text-yellow-400 sm:text-5xl">
-                    Gold Member
-                </h2>
-
-                <p class="mt-4 max-w-xl leading-relaxed text-gray-300">
-                    Kamu mendapatkan diskon khusus, cashback wallet, voucher eksklusif,
-                    dan prioritas proses transaksi.
-                </p>
-
-            </div>
-
-            <div>
-
-                <div class="mb-3 flex items-center justify-between gap-4">
-
-                    <span class="text-gray-300">
-                        Progress ke Platinum
-                    </span>
-
-                    <span class="font-black">
-                        1.240 / 2.000 poin
-                    </span>
-
-                </div>
-
-                <div class="h-4 overflow-hidden rounded-full bg-white/10">
-
-                    <div class="h-full w-[62%] rounded-full bg-linear-to-r from-yellow-500 to-cyan-500"></div>
-
-                </div>
-
-                <p class="mt-4 text-sm text-gray-400">
-                    Kumpulkan 760 poin lagi untuk mencapai Platinum Member.
-                </p>
-
-            </div>
-
-        </div>
+        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-gray-400 sm:text-base">
+            Ajukan upgrade akun untuk memperoleh akses harga khusus member dan benefit tambahan pada tahap pengembangan berikutnya.
+        </p>
 
     </div>
 
-    {{-- Level Cards --}}
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    {{-- =========================================================
+        CURRENT STATUS
+    ========================================================== --}}
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
 
-        @php
-            $memberships = [
+        <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-5 sm:p-6">
+
+            <p class="text-sm text-violet-200/70">
+                Status Akun
+            </p>
+
+            <p class="mt-3 text-2xl font-black text-violet-200">
+                {{ $user->membershipLabel() }}
+            </p>
+
+            <p class="mt-3 text-sm leading-relaxed text-violet-100/70">
+
+                @if ($user->isMemberActive())
+
+                    Akun Anda sudah memiliki akses membership aktif.
+
+                @else
+
+                    Akun Anda masih menggunakan harga regular.
+
+                @endif
+
+            </p>
+
+        </article>
+
+        <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 sm:p-6">
+
+            <p class="text-sm text-gray-500">
+                Member Sejak
+            </p>
+
+            <p class="mt-3 text-xl font-black text-white">
+                {{ $user->member_since
+                    ? $user->member_since->format('d M Y')
+                    : '-' }}
+            </p>
+
+        </article>
+
+        <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 sm:p-6">
+
+            <p class="text-sm text-gray-500">
+                Masa Berlaku
+            </p>
+
+            <p class="mt-3 text-xl font-black text-white">
+
+                @if (
+                    $user->isMemberActive() &&
+                    $user->member_expires_at === null
+                )
+
+                    Lifetime
+
+                @elseif ($user->member_expires_at)
+
+                    {{ $user->member_expires_at->format('d M Y, H:i') }}
+
+                @else
+
+                    -
+
+                @endif
+
+            </p>
+
+        </article>
+
+    </div>
+
+    {{-- =========================================================
+        MEMBERSHIP BENEFITS
+    ========================================================== --}}
+    <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 sm:p-6">
+
+        <h2 class="text-xl font-black text-white">
+            Benefit Membership
+        </h2>
+
+        <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+
+            @foreach([
                 [
-                    'name' => 'Bronze',
-                    'icon' => '🥉',
-                    'price' => 'Gratis',
-                    'class' => 'border-amber-700/30 bg-amber-700/10',
-                    'button' => 'Level Dasar',
-                    'benefits' => [
-                        'Riwayat transaksi tersimpan',
-                        'Voucher promo umum',
-                        'Cek transaksi dari dashboard',
-                    ],
-                ],
-                [
-                    'name' => 'Gold',
-                    'icon' => '🥇',
-                    'price' => 'Aktif',
-                    'class' => 'border-yellow-500/30 bg-yellow-500/10',
-                    'button' => 'Membership Aktif',
-                    'benefits' => [
-                        'Semua benefit Bronze',
-                        'Cashback wallet khusus',
-                        'Voucher member eksklusif',
-                        'Prioritas transaksi',
-                    ],
-                ],
-                [
-                    'name' => 'Platinum',
                     'icon' => '💎',
-                    'price' => '2.000 Poin',
-                    'class' => 'border-cyan-500/30 bg-cyan-500/10',
-                    'button' => 'Upgrade Platinum',
-                    'benefits' => [
-                        'Semua benefit Gold',
-                        'Cashback lebih besar',
-                        'Promo premium bulanan',
-                        'Customer support prioritas',
-                    ],
+                    'title' => 'Harga Khusus Member',
+                    'description' => 'Produk tertentu dapat memiliki harga lebih rendah khusus untuk akun member.',
                 ],
-            ];
-        @endphp
+                [
+                    'icon' => '🎟️',
+                    'title' => 'Voucher Member',
+                    'description' => 'Gunakan voucher eksklusif yang hanya tersedia untuk akun member.',
+                ],
+                [
+                    'icon' => '⚡',
+                    'title' => 'Program Loyalitas',
+                    'description' => 'Membership disiapkan sebagai fondasi untuk benefit tambahan berikutnya.',
+                ],
+            ] as $benefit)
 
-        @foreach($memberships as $membership)
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
 
-            <article class="rounded-[28px] border p-6 sm:rounded-[36px] {{ $membership['class'] }}">
+                    <div class="text-2xl">
+                        {{ $benefit['icon'] }}
+                    </div>
 
-                <div class="mb-6 text-6xl">
-                    {{ $membership['icon'] }}
+                    <h3 class="mt-4 font-black text-white">
+                        {{ $benefit['title'] }}
+                    </h3>
+
+                    <p class="mt-2 text-sm leading-relaxed text-gray-500">
+                        {{ $benefit['description'] }}
+                    </p>
+
                 </div>
 
-                <h3 class="text-3xl font-black">
-                    {{ $membership['name'] }}
-                </h3>
+            @endforeach
 
-                <p class="mt-2 text-xl font-bold text-violet-400">
-                    {{ $membership['price'] }}
-                </p>
+        </div>
 
-                <div class="my-6 border-t border-white/10"></div>
+    </article>
 
-                <div class="space-y-4">
+    {{-- =========================================================
+        REQUEST FORM OR STATUS
+    ========================================================== --}}
+    @if ($user->isMemberActive())
 
-                    @foreach($membership['benefits'] as $benefit)
+        <article class="rounded-3xl border border-green-500/20 bg-green-500/10 p-5 sm:p-6">
 
-                        <div class="flex items-start gap-3">
+            <h2 class="text-xl font-black text-green-300">
+                ✅ Membership Aktif
+            </h2>
 
-                            <span class="text-green-400">
-                                ✅
-                            </span>
+            <p class="mt-3 text-sm leading-relaxed text-green-100/80">
+                Selamat, akun Anda sudah menjadi member. Harga khusus member akan ditambahkan pada tahap berikutnya.
+            </p>
 
-                            <span class="text-gray-300">
-                                {{ $benefit }}
-                            </span>
+        </article>
 
-                        </div>
+    @elseif ($pendingRequest)
 
-                    @endforeach
+        <article class="rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5 sm:p-6">
+
+            <h2 class="text-xl font-black text-yellow-300">
+                ⏳ Menunggu Review Admin
+            </h2>
+
+            <p class="mt-3 text-sm leading-relaxed text-yellow-100/80">
+                Pengajuan Anda telah dikirim pada
+                <strong>
+                    {{ $pendingRequest->created_at->format('d M Y, H:i') }}
+                </strong>.
+                Admin akan memeriksa pengajuan tersebut.
+            </p>
+
+            @if ($pendingRequest->request_note)
+
+                <div class="mt-4 rounded-2xl border border-yellow-500/20 bg-black/10 p-4">
+
+                    <p class="text-xs text-yellow-100/60">
+                        Catatan Pengajuan
+                    </p>
+
+                    <p class="mt-2 text-sm leading-relaxed text-yellow-100">
+                        {{ $pendingRequest->request_note }}
+                    </p>
+
+                </div>
+
+            @endif
+
+            <form
+                action="{{ route('dashboard.membership.cancel', $pendingRequest) }}"
+                method="POST"
+                class="js-confirm-form mt-5"
+                data-confirm-title="Batalkan Pengajuan?"
+                data-confirm-text="Pengajuan upgrade member yang sedang menunggu review akan dibatalkan."
+                data-confirm-button="Ya, Batalkan"
+                data-cancel-button="Kembali"
+                data-confirm-icon="warning">
+
+                @csrf
+                @method('DELETE')
+
+                <button
+                    type="submit"
+                    class="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-3.5 text-sm font-black text-red-300 transition hover:bg-red-500/20">
+
+                    Batalkan Pengajuan
+
+                </button>
+
+            </form>
+
+        </article>
+
+    @else
+
+        <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 sm:p-6">
+
+            <h2 class="text-xl font-black text-white">
+                Kirim Pengajuan Upgrade
+            </h2>
+
+            <p class="mt-3 text-sm leading-relaxed text-gray-500">
+                Catatan bersifat opsional. Admin akan memeriksa akun Anda sebelum mengaktifkan membership.
+            </p>
+
+            <form
+                action="{{ route('dashboard.membership.store') }}"
+                method="POST"
+                class="mt-5">
+
+                @csrf
+
+                <div>
+
+                    <label class="text-sm font-semibold text-gray-300">
+                        Catatan Pengajuan
+                        <span class="font-normal text-gray-500">
+                            — Opsional
+                        </span>
+                    </label>
+
+                    <textarea
+                        name="request_note"
+                        rows="4"
+                        maxlength="1000"
+                        placeholder="Contoh: Saya ingin menggunakan harga khusus member untuk top up rutin."
+                        class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white placeholder:text-gray-500 focus:border-violet-500 focus:outline-none">{{ old('request_note') }}</textarea>
 
                 </div>
 
                 <button
-                    type="button"
-                    onclick="showToast('info','Pilihan membership {{ $membership['name'] }} berhasil dipilih.')"
-                    class="mt-8 w-full rounded-2xl bg-white/10 px-5 py-4 font-bold transition hover:bg-white/20">
+                    type="submit"
+                    class="mt-5 rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-black text-white transition hover:bg-violet-700">
 
-                    {{ $membership['button'] }}
+                    Ajukan Upgrade Member
 
                 </button>
 
-            </article>
+            </form>
 
-        @endforeach
+        </article>
 
+    @endif
+
+    {{-- =========================================================
+        HISTORY
+    ========================================================== --}}
+    <article class="overflow-hidden rounded-3xl border border-white/10 bg-slate-900">
+
+        <div class="border-b border-white/10 px-5 py-5 sm:px-6">
+
+            <h2 class="text-xl font-black text-white">
+                Riwayat Pengajuan
+            </h2>
+
+        </div>
+
+        <div class="responsive-scroll">
+
+            <table class="w-full min-w-212.5 text-left">
+
+                <thead class="border-b border-white/10 bg-white/5">
+
+                    <tr class="text-xs uppercase tracking-wider text-gray-500">
+
+                        <th class="px-5 py-4">
+                            Tanggal Pengajuan
+                        </th>
+
+                        <th class="px-5 py-4">
+                            Status
+                        </th>
+
+                        <th class="px-5 py-4">
+                            Catatan User
+                        </th>
+
+                        <th class="px-5 py-4">
+                            Catatan Admin
+                        </th>
+
+                        <th class="px-5 py-4">
+                            Diproses Pada
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody class="divide-y divide-white/10">
+
+                    @forelse ($history as $item)
+
+                        <tr>
+
+                            <td class="px-5 py-4 text-sm text-gray-300">
+                                {{ $item->created_at->format('d M Y, H:i') }}
+                            </td>
+
+                            <td class="px-5 py-4">
+
+                                <span class="rounded-full border px-3 py-1 text-[11px] font-bold {{ $item->statusClass() }}">
+                                    {{ $item->statusLabel() }}
+                                </span>
+
+                            </td>
+
+                            <td class="max-w-65 px-5 py-4 text-sm text-gray-400">
+                                {{ $item->request_note ?: '-' }}
+                            </td>
+
+                            <td class="max-w-65 px-5 py-4 text-sm text-gray-400">
+                                {{ $item->reviewer_note ?: '-' }}
+                            </td>
+
+                            <td class="px-5 py-4 text-sm text-gray-400">
+                                {{ $item->reviewed_at
+                                    ? $item->reviewed_at->format('d M Y, H:i')
+                                    : '-' }}
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr>
+
+                            <td
+                                colspan="5"
+                                class="px-5 py-12 text-center text-sm text-gray-500">
+
+                                Belum ada histori pengajuan membership.
+
+                            </td>
+
+                        </tr>
+
+                    @endforelse
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </article>
+
+    <div>
+        {{ $history->links() }}
     </div>
 
 </section>
-
-{{-- Upgrade Modal --}}
-<x-modals.modal id="upgradeMembershipModal">
-
-    <x-modals.modal-header>
-
-        <h2 class="text-2xl font-black">
-            Upgrade Membership
-        </h2>
-
-        <p class="mt-2 text-gray-400">
-            Pilih level membership tujuan.
-        </p>
-
-    </x-modals.modal-header>
-
-    <x-modals.modal-body>
-
-        <form class="space-y-5">
-
-            <x-forms.select
-                label="Membership Level"
-                name="membership_level"
-                placeholder="Pilih membership"
-                icon="👑">
-
-                <option value="gold" class="bg-slate-900 text-white">
-                    Gold Member
-                </option>
-
-                <option value="platinum" class="bg-slate-900 text-white">
-                    Platinum Member
-                </option>
-
-            </x-forms.select>
-
-            <div class="rounded-3xl border border-cyan-500/20 bg-cyan-500/10 p-5">
-
-                <h3 class="font-bold text-cyan-400">
-                    Informasi Upgrade
-                </h3>
-
-                <p class="mt-2 text-sm leading-relaxed text-gray-300">
-                    Integrasi harga, poin, dan pembayaran membership akan dibuat pada tahap backend.
-                </p>
-
-            </div>
-
-        </form>
-
-    </x-modals.modal-body>
-
-    <x-modals.modal-footer>
-
-        <x-ui.secondary-button onclick="closeModal()">
-            Cancel
-        </x-ui.secondary-button>
-
-        <x-ui.primary-button onclick="showToast('success','Permintaan upgrade membership berhasil dibuat.'); closeModal();">
-            Lanjut Upgrade
-        </x-ui.primary-button>
-
-    </x-modals.modal-footer>
-
-</x-modals.modal>
 
 @endsection

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
 
@@ -9,8 +9,12 @@
         name="viewport"
         content="width=device-width, initial-scale=1.0">
 
+    <meta
+        name="csrf-token"
+        content="{{ csrf_token() }}">
+
     <title>
-        {{ $title ?? 'Super Admin Panel' }}
+        {{ $title ?? 'Super Admin Panel - IBAYSTORE' }}
     </title>
 
     @vite([
@@ -28,39 +32,57 @@
     class="min-h-screen overflow-x-hidden bg-slate-950 text-white">
 
     {{-- =========================================================
-        DESKTOP SIDEBAR
+        TOAST NOTIFICATION
     ========================================================== --}}
-    @include('components.sidebar.superadmin-sidebar')
+    @include('components.toasts.toast-container')
 
-    {{-- =========================================================
-        MOBILE SIDEBAR
-    ========================================================== --}}
-    @include('components.sidebar.superadmin-mobile-sidebar')
-
-    {{-- =========================================================
-        MAIN WRAPPER
-    ========================================================== --}}
-    <div
-        :class="desktopSidebarCollapsed
-            ? 'lg:pl-23'
-            : 'lg:pl-74'"
-        class="min-h-screen w-full max-w-full transition-[padding] duration-300">
+    <div class="app-background min-h-screen">
 
         {{-- =====================================================
-            TOP NAVBAR
+            DESKTOP SIDEBAR
         ====================================================== --}}
-        @include('components.navbar.superadmin-navbar')
+        @include('components.sidebar.superadmin-sidebar')
 
         {{-- =====================================================
-            MAIN CONTENT
+            MOBILE SIDEBAR
         ====================================================== --}}
-        <main class="w-full max-w-full overflow-x-hidden px-4 pb-28 pt-5 sm:px-5 lg:px-7 lg:pb-8 lg:pt-7">
+        @include('components.sidebar.superadmin-mobile-sidebar')
 
-            @yield('content')
+        {{-- =====================================================
+            MAIN WRAPPER
+        ====================================================== --}}
+        <div
+            :class="desktopSidebarCollapsed
+                ? 'lg:pl-23'
+                : 'lg:pl-74'"
+            class="min-h-screen w-full max-w-full transition-[padding] duration-300">
 
-        </main>
+            {{-- =================================================
+                TOP NAVBAR
+            ================================================== --}}
+            @include('components.navbar.superadmin-navbar')
+
+            {{-- =================================================
+                PAGE CONTENT
+            ================================================== --}}
+            <main class="app-page w-full max-w-full overflow-x-hidden px-4 pb-28 pt-5 sm:px-5 lg:px-7 lg:pb-8 lg:pt-7">
+
+                <div class="app-page-container">
+
+                    @yield('content')
+
+                </div>
+
+            </main>
+
+        </div>
 
     </div>
+
+    {{-- =========================================================
+        SWEETALERT SESSION
+    ========================================================== --}}
+    <x-ui.sweetalert-session />
 
     <script>
         function superadminLayoutManager()
@@ -75,12 +97,16 @@
                 openGroups: {
                     business:
                         true,
+
                     content:
                         false,
+
                     security:
                         false,
+
                     configuration:
                         false,
+
                     operations:
                         false,
                 },
@@ -116,9 +142,12 @@
                     this.mobileSidebarOpen =
                         true;
 
-                    document.body.classList.add(
-                        'overflow-hidden'
-                    );
+                    document
+                        .body
+                        .classList
+                        .add(
+                            'overflow-hidden'
+                        );
                 },
 
                 closeMobileSidebar()
@@ -126,9 +155,12 @@
                     this.mobileSidebarOpen =
                         false;
 
-                    document.body.classList.remove(
-                        'overflow-hidden'
-                    );
+                    document
+                        .body
+                        .classList
+                        .remove(
+                            'overflow-hidden'
+                        );
                 },
 
                 toggleGroup(group)
@@ -140,9 +172,10 @@
                 openActiveRouteGroup()
                 {
                     const activeMenu =
-                        document.querySelector(
-                            '[data-superadmin-active-menu="true"]'
-                        );
+                        document
+                            .querySelector(
+                                '[data-superadmin-active-menu="true"]'
+                            );
 
                     if (!activeMenu)
                     {
@@ -150,13 +183,16 @@
                     }
 
                     const group =
-                        activeMenu.getAttribute(
-                            'data-superadmin-group'
-                        );
+                        activeMenu
+                            .getAttribute(
+                                'data-superadmin-group'
+                            );
 
                     if (
                         group &&
-                        Object.prototype.hasOwnProperty
+                        Object
+                            .prototype
+                            .hasOwnProperty
                             .call(
                                 this.openGroups,
                                 group
@@ -170,8 +206,6 @@
             };
         }
     </script>
-
-    <x-ui.sweetalert-session />
 
 </body>
 

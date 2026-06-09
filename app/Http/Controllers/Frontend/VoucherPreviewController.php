@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Frontend;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\PreviewVoucherRequest;
 use App\Models\Product;
-use App\Models\ProductPrice;
+use App\Services\ProductPricingService;
 use App\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
@@ -15,11 +15,16 @@ class VoucherPreviewController extends Controller
     /**
      * Menampilkan preview voucher tanpa mencatat redemption.
      *
+     * Harga yang dipakai sesuai status customer:
+     * - guest / user → harga regular
+     * - member       → harga member jika tersedia
+     *
      * Validasi final tetap dilakukan kembali saat checkout.
      */
     public function __invoke(
         PreviewVoucherRequest $request,
-        VoucherService $voucherService
+        VoucherService $voucherService,
+        ProductPricingService $productPricingService
     ): JsonResponse {
         $validated = $request->validated();
 
@@ -44,8 +49,8 @@ class VoucherPreviewController extends Controller
         }
 
         if (
-            ! $product->game ||
-            ! $product->game->is_active
+            ! $product->game
+            || ! $product->game->is_active
         ) {
             throw ValidationException::withMessages([
                 'product_id' =>
@@ -54,8 +59,8 @@ class VoucherPreviewController extends Controller
         }
 
         if (
-            ! $product->game->category ||
-            ! $product->game->category->is_active
+            ! $product->game->category
+            || ! $product->game->category->is_active
         ) {
             throw ValidationException::withMessages([
                 'product_id' =>
@@ -63,22 +68,18 @@ class VoucherPreviewController extends Controller
             ]);
         }
 
-        $price = $product
-            ->prices()
-            ->available()
-            ->where(
-                'price_type',
-                'regular'
-            )
-            ->latest('id')
-            ->first();
+        $resolvedPrice = $productPricingService
+            ->resolveForUser(
+                product:
+                    $product,
 
-        if (! $price instanceof ProductPrice) {
-            throw ValidationException::withMessages([
-                'product_id' =>
-                    'Harga produk tidak tersedia.',
-            ]);
-        }
+                user:
+                    $request->user(),
+            );
+
+        $price = $resolvedPrice[
+            'price'
+        ];
 
         $subtotal = (float) $price
             ->selling_price;
@@ -127,6 +128,16 @@ class VoucherPreviewController extends Controller
                         ? (float) $voucher
                             ->discount_value
                         : 0,
+
+                'price_type' =>
+                    $resolvedPrice[
+                        'price_type'
+                    ],
+
+                'is_member_price' =>
+                    $resolvedPrice[
+                        'is_member_price'
+                    ],
 
                 'subtotal' =>
                     $subtotal,

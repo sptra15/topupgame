@@ -7,40 +7,40 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Menambahkan relasi opsional voucher ke promo.
+     * Membuat tabel pivot penghubung game dan promo.
      *
-     * Voucher lama tetap berfungsi karena promo_id nullable.
+     * Satu promo dapat berlaku untuk beberapa game.
+     * Satu game dapat memiliki beberapa promo.
      */
     public function up(): void
     {
-        Schema::table('vouchers', function (Blueprint $table): void {
+        Schema::create('game_promo', function (Blueprint $table): void {
+            $table->id();
+
+            $table
+                ->foreignId('game_id')
+                ->constrained('games')
+                ->cascadeOnDelete();
+
             $table
                 ->foreignId('promo_id')
-                ->nullable()
                 ->constrained('promos')
-                ->nullOnDelete();
+                ->cascadeOnDelete();
 
-            $table->index([
+            $table->timestamps();
+
+            $table->unique([
+                'game_id',
                 'promo_id',
-                'is_active',
             ]);
         });
     }
 
     /**
-     * Menghapus relasi voucher ke promo.
+     * Menghapus tabel pivot game dan promo.
      */
     public function down(): void
     {
-        Schema::table('vouchers', function (Blueprint $table): void {
-            $table->dropIndex([
-                'promo_id',
-                'is_active',
-            ]);
-
-            $table->dropConstrainedForeignId(
-                'promo_id'
-            );
-        });
+        Schema::dropIfExists('game_promo');
     }
 };

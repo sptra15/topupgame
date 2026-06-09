@@ -82,7 +82,7 @@
 
                 </p>
 
-                <span class="mt-2 inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-3 py-1 text-[10px] font-bold text-green-400">
+                <span class="mt-2 inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-3 py-1 text-2xs font-bold text-green-400">
 
                     Administrator
 
@@ -229,6 +229,23 @@
         </a>
 
         <a
+            href="{{ route('admin.vouchers.index') }}"
+            class="flex items-center gap-4 rounded-2xl px-4 py-4 text-sm font-semibold transition
+                {{ request()->routeIs('admin.vouchers.*')
+                    ? 'bg-violet-600 text-white'
+                    : 'text-gray-300 hover:bg-white/5 hover:text-white' }}">
+
+            <span>
+                🎟️
+            </span>
+
+            <span class="text-xl">
+                Vouchers
+            </span>
+
+        </a>
+
+        <a
             href="{{ route('admin.promos.index') }}"
             class="flex items-center gap-4 rounded-2xl px-4 py-4 font-semibold transition
                 {{ request()->routeIs('admin.promos.*')
@@ -240,6 +257,23 @@
             </span>
 
             Promos
+
+        </a>
+
+        <a
+            href="{{ route('admin.member-upgrades.index') }}"
+            class="flex items-center gap-4 rounded-2xl px-4 py-4 text-sm font-semibold transition
+                {{ request()->routeIs('admin.member-upgrades.*')
+                    ? 'bg-violet-600 text-white'
+                    : 'text-gray-300 hover:bg-white/5 hover:text-white' }}">
+
+            <span>
+                💎
+            </span>
+
+            <span class="text-xl">
+                Member Requests
+            </span>
 
         </a>
 

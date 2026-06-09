@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\PromoController as AdminPromoController;
 use App\Http\Controllers\Admin\SupplierProductController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\VoucherController;
+use App\Http\Controllers\Admin\MemberUpgradeController as AdminMemberUpgradeController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Dashboard\MembershipController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Frontend\GuestCheckoutController;
 use App\Http\Controllers\Frontend\PaymentStatusController;
@@ -328,10 +330,16 @@ Route::middleware([
 
 /*
 |--------------------------------------------------------------------------
-| USER AND MEMBER DASHBOARD ROUTES
+| USER, MEMBER, AND SUPER ADMIN CUSTOMER DASHBOARD ROUTES
 |--------------------------------------------------------------------------
 |
-| Digunakan oleh role user dan member.
+| Dashboard customer dapat dibuka oleh:
+| - user
+| - member
+| - super_admin
+|
+| Super admin diberi akses agar dapat melihat tampilan customer
+| tanpa harus memiliki role user.
 |
 */
 
@@ -340,33 +348,137 @@ Route::middleware([
     'active.account',
     'auth.session',
     'verified',
-    'role:user|member',
+    'role:user|member|super_admin',
 ])
     ->prefix('dashboard')
     ->name('dashboard.')
     ->group(function (): void {
-        Route::view('/', 'pages.dashboard.index')
+        /*
+        |--------------------------------------------------------------------------
+        | Customer Dashboard
+        |--------------------------------------------------------------------------
+        */
+
+        Route::view(
+            '/',
+            'pages.dashboard.index'
+        )
             ->name('index');
 
-        Route::view('/transactions', 'pages.dashboard.transactions')
+        /*
+        |--------------------------------------------------------------------------
+        | Transactions
+        |--------------------------------------------------------------------------
+        */
+
+        Route::view(
+            '/transactions',
+            'pages.dashboard.transactions'
+        )
             ->name('transactions');
 
-        Route::view('/wallet', 'pages.dashboard.wallet')
+        /*
+        |--------------------------------------------------------------------------
+        | Wallet
+        |--------------------------------------------------------------------------
+        */
+
+        Route::view(
+            '/wallet',
+            'pages.dashboard.wallet'
+        )
             ->name('wallet');
 
-        Route::view('/vouchers', 'pages.dashboard.vouchers')
+        /*
+        |--------------------------------------------------------------------------
+        | Vouchers
+        |--------------------------------------------------------------------------
+        */
+
+        Route::view(
+            '/vouchers',
+            'pages.dashboard.vouchers'
+        )
             ->name('vouchers');
 
-        Route::view('/membership', 'pages.dashboard.membership')
+        /*
+        |--------------------------------------------------------------------------
+        | Membership Preview
+        |--------------------------------------------------------------------------
+        |
+        | Super admin boleh membuka halaman membership untuk melihat UI.
+        |
+        */
+
+        Route::get('/membership', [
+            MembershipController::class,
+            'index',
+        ])
             ->name('membership');
 
-        Route::view('/notifications', 'pages.dashboard.notifications')
+        /*
+        |--------------------------------------------------------------------------
+        | Membership Write Actions
+        |--------------------------------------------------------------------------
+        |
+        | Hanya user dan member yang boleh membuat atau membatalkan
+        | pengajuan membership.
+        |
+        | Super admin hanya mendapatkan akses preview.
+        |
+        */
+
+        Route::middleware([
+            'role:user|member',
+        ])
+            ->group(function (): void {
+                Route::post('/membership', [
+                    MembershipController::class,
+                    'store',
+                ])
+                    ->name('membership.store');
+
+                Route::delete('/membership/{memberUpgradeRequest}', [
+                    MembershipController::class,
+                    'cancel',
+                ])
+                    ->name('membership.cancel');
+            });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Notifications
+        |--------------------------------------------------------------------------
+        */
+
+        Route::view(
+            '/notifications',
+            'pages.dashboard.notifications'
+        )
             ->name('notifications');
 
-        Route::view('/settings', 'pages.dashboard.settings')
+        /*
+        |--------------------------------------------------------------------------
+        | Settings
+        |--------------------------------------------------------------------------
+        */
+
+        Route::view(
+            '/settings',
+            'pages.dashboard.settings'
+        )
             ->name('settings');
 
-        Route::view('/profile', 'pages.dashboard.profile')
+        /*
+        |--------------------------------------------------------------------------
+        | Profile
+        |--------------------------------------------------------------------------
+        */
+
+        Route::view(
+            '/profile',
+            'pages.dashboard.profile'
+        )
             ->name('profile');
     });
 
@@ -810,6 +922,31 @@ Route::middleware([
 
         Route::view('/settings', 'pages.admin.settings.index')
             ->name('settings.index');
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Member Upgrade Requests
+        |--------------------------------------------------------------------------
+        */
+
+        Route::middleware('permission:member-upgrades.view')
+            ->group(function (): void {
+                Route::get('/member-upgrades', [
+                    AdminMemberUpgradeController::class,
+                    'index',
+                ])
+                    ->name('member-upgrades.index');
+            });
+
+        Route::middleware('permission:member-upgrades.review')
+            ->group(function (): void {
+                Route::put('/member-upgrades/{memberUpgradeRequest}/review', [
+                    AdminMemberUpgradeController::class,
+                    'review',
+                ])
+                    ->name('member-upgrades.review');
+            });
     });
 
 /*

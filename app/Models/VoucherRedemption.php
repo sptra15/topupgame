@@ -17,6 +17,8 @@ class VoucherRedemption extends Model
 
     public const IDENTITY_USER = 'user';
 
+    public const IDENTITY_MEMBER = 'member';
+
     /**
      * Field yang boleh diisi melalui mass assignment.
      *

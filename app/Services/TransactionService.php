@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Product;
-use App\Models\ProductPrice;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Voucher;
@@ -17,11 +16,12 @@ use Illuminate\Validation\ValidationException;
 class TransactionService
 {
     /**
-     * Service dan repository di-inject melalui container Laravel.
+     * Service dan repository di-inject otomatis oleh Laravel.
      */
     public function __construct(
         private readonly TransactionRepositoryInterface $transactionRepository,
         private readonly VoucherService $voucherService,
+        private readonly ProductPricingService $productPricingService,
     ) {
     }
 
@@ -62,8 +62,8 @@ class TransactionService
                 }
 
                 if (
-                    ! $product->game ||
-                    ! $product->game->is_active
+                    ! $product->game
+                    || ! $product->game->is_active
                 ) {
                     throw ValidationException::withMessages([
                         'product_id' =>
@@ -72,8 +72,8 @@ class TransactionService
                 }
 
                 if (
-                    ! $product->game->category ||
-                    ! $product->game->category->is_active
+                    ! $product->game->category
+                    || ! $product->game->category->is_active
                 ) {
                     throw ValidationException::withMessages([
                         'product_id' =>
@@ -81,22 +81,33 @@ class TransactionService
                     ]);
                 }
 
-                $price = $product
-                    ->prices()
-                    ->available()
-                    ->where(
-                        'price_type',
-                        'regular'
-                    )
-                    ->latest('id')
-                    ->first();
+                /**
+                 * Pemilihan harga terpusat:
+                 * - guest / user → regular
+                 * - member aktif → member jika tersedia
+                 * - fallback → regular
+                 */
+                $resolvedPrice = $this
+                    ->productPricingService
+                    ->resolveForUser(
+                        product:
+                            $product,
 
-                if (! $price instanceof ProductPrice) {
-                    throw ValidationException::withMessages([
-                        'product_id' =>
-                            'Harga regular produk tidak ditemukan atau sedang tidak aktif.',
-                    ]);
-                }
+                        user:
+                            $user,
+                    );
+
+                $price = $resolvedPrice[
+                    'price'
+                ];
+
+                $priceType = $resolvedPrice[
+                    'price_type'
+                ];
+
+                $isMemberPrice = $resolvedPrice[
+                    'is_member_price'
+                ];
 
                 $paymentMethod = PaymentMethod::query()
                     ->active()
@@ -113,13 +124,18 @@ class TransactionService
                 }
 
                 $this->validateServerId(
-                    product: $product,
-                    payload: $payload,
+                    product:
+                        $product,
+
+                    payload:
+                        $payload,
                 );
 
                 $customerEmail = Str::lower(
                     trim(
-                        (string) $payload['customer_email']
+                        (string) $payload[
+                            'customer_email'
+                        ]
                     )
                 );
 
@@ -127,8 +143,11 @@ class TransactionService
                     ->selling_price;
 
                 $this->validatePaymentLimit(
-                    paymentMethod: $paymentMethod,
-                    subtotal: $subtotal,
+                    paymentMethod:
+                        $paymentMethod,
+
+                    subtotal:
+                        $subtotal,
                 );
 
                 $adminFee = $paymentMethod
@@ -137,10 +156,7 @@ class TransactionService
                     );
 
                 /**
-                 * Voucher opsional.
-                 *
-                 * Lock voucher dilakukan di dalam transaction agar
-                 * penggunaan paralel tetap aman.
+                 * Voucher tetap opsional.
                  */
                 $voucherEvaluation = $this
                     ->voucherService
@@ -173,17 +189,15 @@ class TransactionService
                     ?? 0
                 );
 
-                /**
-                 * Diskon mengurangi subtotal produk.
-                 * Biaya admin tetap dihitung berdasarkan aturan payment method.
-                 */
                 $netProductAmount = max(
-                    $subtotal - $discountAmount,
+                    $subtotal
+                    - $discountAmount,
                     0
                 );
 
                 $totalPrice = max(
-                    $netProductAmount + $adminFee,
+                    $netProductAmount
+                    + $adminFee,
                     0
                 );
 
@@ -264,6 +278,18 @@ class TransactionService
                                 null,
 
                             'metadata_json' => [
+                                'customer' => [
+                                    'user_id' =>
+                                        $user?->id,
+
+                                    'membership_status' =>
+                                        $user?->membership_status
+                                        ?? 'guest',
+
+                                    'is_member_price' =>
+                                        $isMemberPrice,
+                                ],
+
                                 'game' => [
                                     'id' =>
                                         $product->game->id,
@@ -297,17 +323,23 @@ class TransactionService
 
                                 'price' => [
                                     'price_type' =>
-                                        $price->price_type,
+                                        $priceType,
+
+                                    'is_member_price' =>
+                                        $isMemberPrice,
 
                                     'cost_price' =>
-                                        (float) $price->cost_price,
+                                        (float) $price
+                                            ->cost_price,
 
                                     'selling_price' =>
                                         $subtotal,
 
                                     'original_price' =>
-                                        $price->original_price
-                                            ? (float) $price->original_price
+                                        $price
+                                            ->original_price
+                                            ? (float) $price
+                                                ->original_price
                                             : null,
                                 ],
 
@@ -331,13 +363,17 @@ class TransactionService
                                         $paymentMethod->fee_type,
 
                                     'fee_amount' =>
-                                        (float) $paymentMethod->fee_amount,
+                                        (float) $paymentMethod
+                                            ->fee_amount,
                                 ],
 
                                 'voucher' =>
                                     $this->voucherSnapshot(
-                                        $voucher,
-                                        $discountAmount
+                                        voucher:
+                                            $voucher,
+
+                                        discountAmount:
+                                            $discountAmount,
                                     ),
                             ],
 
@@ -361,9 +397,6 @@ class TransactionService
                             'status' =>
                                 Payment::STATUS_PENDING,
 
-                            /**
-                             * Nilai bersih produk setelah diskon.
-                             */
                             'amount' =>
                                 $netProductAmount,
 
@@ -382,6 +415,12 @@ class TransactionService
 
                                 'provider_code' =>
                                     $paymentMethod->provider_code,
+
+                                'price_type' =>
+                                    $priceType,
+
+                                'is_member_price' =>
+                                    $isMemberPrice,
 
                                 'subtotal_before_discount' =>
                                     $subtotal,
@@ -408,13 +447,23 @@ class TransactionService
                                 Transaction::STATUS_PENDING,
 
                             'message' =>
-                                $voucher instanceof Voucher
-                                    ? 'Invoice berhasil dibuat dengan voucher '.$voucher->code.'.'
-                                    : 'Invoice berhasil dibuat dan sedang menunggu pembayaran.',
+                                $this->transactionCreatedMessage(
+                                    voucher:
+                                        $voucher,
+
+                                    isMemberPrice:
+                                        $isMemberPrice,
+                                ),
 
                             'context_json' => [
                                 'payment_status' =>
                                     Payment::STATUS_PENDING,
+
+                                'price_type' =>
+                                    $priceType,
+
+                                'is_member_price' =>
+                                    $isMemberPrice,
 
                                 'voucher_code' =>
                                     $voucher?->code,
@@ -425,9 +474,6 @@ class TransactionService
                         ],
                     );
 
-                /**
-                 * Catat redemption di transaction database yang sama.
-                 */
                 $this
                     ->voucherService
                     ->recordRedemption(
@@ -502,8 +548,8 @@ class TransactionService
         array $payload
     ): void {
         if (
-            $product->game->requires_server &&
-            blank(
+            $product->game->requires_server
+            && blank(
                 $payload['server_id']
                 ?? null
             )
@@ -516,7 +562,7 @@ class TransactionService
     }
 
     /**
-     * Validasi limit payment method.
+     * Validasi batas payment method.
      *
      * @throws ValidationException
      */
@@ -525,8 +571,8 @@ class TransactionService
         float $subtotal
     ): void {
         if (
-            $paymentMethod->min_amount !== null &&
-            $subtotal
+            $paymentMethod->min_amount !== null
+            && $subtotal
                 < (float) $paymentMethod->min_amount
         ) {
             throw ValidationException::withMessages([
@@ -538,8 +584,8 @@ class TransactionService
         }
 
         if (
-            $paymentMethod->max_amount !== null &&
-            $subtotal
+            $paymentMethod->max_amount !== null
+            && $subtotal
                 > (float) $paymentMethod->max_amount
         ) {
             throw ValidationException::withMessages([
@@ -552,7 +598,7 @@ class TransactionService
     }
 
     /**
-     * Snapshot voucher untuk menjaga histori.
+     * Snapshot voucher untuk histori transaksi.
      *
      * @return array<string, mixed>|null
      */
@@ -581,16 +627,47 @@ class TransactionService
                 $voucher->discount_type,
 
             'discount_value' =>
-                (float) $voucher->discount_value,
+                (float) $voucher
+                    ->discount_value,
 
             'max_discount' =>
                 $voucher->max_discount !== null
-                    ? (float) $voucher->max_discount
+                    ? (float) $voucher
+                        ->max_discount
                     : null,
 
             'discount_amount' =>
                 $discountAmount,
         ];
+    }
+
+    /**
+     * Pesan log transaksi.
+     */
+    private function transactionCreatedMessage(
+        ?Voucher $voucher,
+        bool $isMemberPrice
+    ): string {
+        if (
+            $voucher instanceof Voucher
+            && $isMemberPrice
+        ) {
+            return 'Invoice berhasil dibuat menggunakan harga member dan voucher '
+                .$voucher->code
+                .'.';
+        }
+
+        if ($voucher instanceof Voucher) {
+            return 'Invoice berhasil dibuat menggunakan voucher '
+                .$voucher->code
+                .'.';
+        }
+
+        if ($isMemberPrice) {
+            return 'Invoice berhasil dibuat menggunakan harga khusus member.';
+        }
+
+        return 'Invoice berhasil dibuat dan sedang menunggu pembayaran.';
     }
 
     /**

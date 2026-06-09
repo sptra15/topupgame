@@ -110,6 +110,7 @@ class StoreVoucherRequest extends FormRequest
                 Rule::in([
                     'guest',
                     'user',
+                    'member',
                     'all',
                 ]),
             ],

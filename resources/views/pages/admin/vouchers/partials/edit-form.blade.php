@@ -72,6 +72,14 @@
                 Guest dan User
             </option>
 
+            <option value="member">
+                Member Only
+            </option>
+
+            <option value="all">
+                Semua Customer
+            </option>
+
         </select>
 
     </div>

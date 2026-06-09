@@ -267,6 +267,23 @@
 
         </a>
 
+        <a
+            href="{{ route('dashboard.index') }}"
+            class="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition
+                {{ request()->routeIs('dashboard.*')
+                    ? 'bg-violet-600 text-white'
+                    : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+            <span>
+                👤
+            </span>
+
+            <span>
+                User Dashboard
+            </span>
+
+        </a>
+
         {{-- Menu Groups --}}
         @foreach($superadminMenuGroups as $group)
 

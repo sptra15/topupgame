@@ -13,6 +13,18 @@ use Illuminate\View\View;
 class AuthenticatedSessionController extends Controller
 {
     /**
+     * Role yang diizinkan masuk ke dalam sistem.
+     *
+     * @var array<int, string>
+     */
+    private const ALLOWED_ROLES = [
+        'user',
+        'member',
+        'admin',
+        'super_admin',
+    ];
+
+    /**
      * Menampilkan halaman login.
      */
     public function create(): View
@@ -25,47 +37,105 @@ class AuthenticatedSessionController extends Controller
     /**
      * Memproses login user.
      */
-    public function store(LoginRequest $request): RedirectResponse
-    {
+    public function store(
+        LoginRequest $request
+    ): RedirectResponse {
+        /**
+         * Memeriksa email dan password.
+         *
+         * Jika kredensial salah, LoginRequest akan mengembalikan
+         * pesan error ke halaman login.
+         */
         $request->authenticate();
 
         /**
-         * Membuat session ID baru setelah login berhasil.
+         * Membuat session ID baru untuk mencegah session fixation.
          */
         $request
             ->session()
             ->regenerate();
 
-        /** @var User $user */
+        /** @var User|null $user */
         $user = $request->user();
 
         /**
-         * Simpan informasi login terakhir.
+         * Pengaman tambahan apabila user tidak ditemukan
+         * setelah proses autentikasi.
          */
-        $user->forceFill([
-            'last_login_at' => now(),
-            'last_login_ip' => $request->ip(),
-        ])->save();
+        if (! $user) {
+            return $this->logoutAndRedirectToLogin(
+                request: $request,
+                message: 'Sesi login tidak valid. Silakan login kembali.',
+            );
+        }
 
-        return redirect()
-            ->intended(
-                $this->redirectPath($user)
+        /**
+         * Akun tanpa role tidak boleh memasuki dashboard.
+         *
+         * Contoh kondisi:
+         * - akun dibuat manual tetapi role belum diberikan
+         * - role terhapus dari database
+         * - proses registrasi belum melakukan assignRole()
+         */
+        if (
+            ! $user->hasAnyRole(
+                self::ALLOWED_ROLES
             )
+        ) {
+            return $this->logoutAndRedirectToLogin(
+                request: $request,
+                message: 'Akun Anda belum memiliki role. Silakan hubungi administrator.',
+            );
+        }
+
+        /**
+         * Simpan informasi login terakhir hanya jika akun
+         * memiliki role yang valid.
+         */
+        $user
+            ->forceFill([
+                'last_login_at' =>
+                    now(),
+
+                'last_login_ip' =>
+                    $request->ip(),
+            ])
+            ->save();
+
+        /**
+         * Seluruh role diarahkan melalui /panel.
+         *
+         * DashboardRedirectController akan menentukan tujuan:
+         * - super_admin → /superadmin/dashboard
+         * - admin       → /admin/dashboard
+         * - member      → /dashboard
+         * - user        → /dashboard
+         *
+         * Jangan menggunakan redirect()->intended() di sini.
+         * Jika intended URL digunakan, akun dapat melewati /panel
+         * dan validasi redirect terpusat tidak selalu dijalankan.
+         */
+        return redirect()
+            ->route('panel')
             ->with(
                 'success',
-                'Login berhasil. Selamat datang kembali, '.$user->name.'.'
+                'Login berhasil. Selamat datang kembali, '
+                .$user->name
+                .'.'
             );
     }
 
     /**
      * Menghapus session login user.
      */
-    public function destroy(Request $request): RedirectResponse
-    {
+    public function destroy(
+        Request $request
+    ): RedirectResponse {
         /**
-         * Menghapus autentikasi user pada guard web.
+         * Menghapus autentikasi pada guard web.
          */
-        Auth::guard('web')->logout();
+        Auth::guard('web')
+            ->logout();
 
         /**
          * Menghapus session lama.
@@ -90,18 +160,29 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Menentukan halaman tujuan setelah login berdasarkan role.
+     * Menghapus sesi user lalu mengarahkannya kembali
+     * menuju halaman login.
      */
-    private function redirectPath(User $user): string
-    {
-        if ($user->hasRole('super_admin')) {
-            return route('superadmin.dashboard');
-        }
+    private function logoutAndRedirectToLogin(
+        Request $request,
+        string $message
+    ): RedirectResponse {
+        Auth::guard('web')
+            ->logout();
 
-        if ($user->hasRole('admin')) {
-            return route('admin.dashboard');
-        }
+        $request
+            ->session()
+            ->invalidate();
 
-        return route('dashboard.index');
+        $request
+            ->session()
+            ->regenerateToken();
+
+        return redirect()
+            ->route('login')
+            ->with(
+                'error',
+                $message
+            );
     }
 }

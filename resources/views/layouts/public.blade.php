@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
+
     <meta charset="UTF-8">
 
     <meta
@@ -11,41 +13,66 @@
         name="csrf-token"
         content="{{ csrf_token() }}">
 
-    <title>{{ $title ?? 'TopUp Game' }}</title>
+    <title>
+        {{ $title ?? 'IBAYSTORE - Top Up Game' }}
+    </title>
 
     @vite([
         'resources/css/app.css',
         'resources/js/app.js'
     ])
+
 </head>
 
 <body class="min-h-screen overflow-x-hidden bg-slate-950 text-white">
 
-    {{-- Toast Notification --}}
+    {{-- =========================================================
+        TOAST NOTIFICATION
+    ========================================================== --}}
     @include('components.toasts.toast-container')
 
-    {{-- Desktop Navbar --}}
-    @include('components.navbar.public-navbar')
+    <div class="app-background min-h-screen">
 
-    {{-- Mobile Slide Menu --}}
-    @include('components.navbar.public-mobile-menu')
+        {{-- =====================================================
+            DESKTOP NAVBAR
+        ====================================================== --}}
+        @include('components.navbar.public-navbar')
 
-    {{-- Main Content --}}
-    <main class="min-h-screen w-full max-w-full overflow-x-hidden">
+        {{-- =====================================================
+            MOBILE SLIDE MENU
+        ====================================================== --}}
+        @include('components.navbar.public-mobile-menu')
 
-        @yield('content')
+        {{-- =====================================================
+            MAIN CONTENT
+        ====================================================== --}}
+        <main class="min-h-screen w-full max-w-full overflow-x-hidden">
 
-    </main>
+            @yield('content')
 
-    {{-- Footer --}}
-    <div class="pb-20 lg:pb-0">
+        </main>
 
-        @include('components.footers.public-footer')
+        {{-- =====================================================
+            FOOTER
+        ====================================================== --}}
+        <div class="pb-20 lg:pb-0">
+
+            @include('components.footers.public-footer')
+
+        </div>
+
+        {{-- =====================================================
+            MOBILE BOTTOM NAVIGATION
+        ====================================================== --}}
+        @include('components.navbar.public-bottom-navbar')
 
     </div>
 
-    {{-- Mobile Bottom Navigation --}}
-    @include('components.navbar.public-bottom-navbar')
+    {{-- =========================================================
+        SWEETALERT SESSION
+    ========================================================== --}}
+    <x-ui.sweetalert-session />
 
 </body>
+
 </html>

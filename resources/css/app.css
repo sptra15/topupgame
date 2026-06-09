@@ -14,33 +14,88 @@
 
 :root {
     --primary: #7c3aed;
-    --secondary: #20393d;
-    --dark: #0f172a;
-    --card: #111827;
+    --primary-soft: rgba(124, 58, 237, 0.14);
+    --primary-border: rgba(139, 92, 246, 0.22);
+
+    --secondary: #06b6d4;
+    --secondary-soft: rgba(6, 182, 212, 0.12);
+    --secondary-border: rgba(34, 211, 238, 0.20);
+
+    --success: #22c55e;
+    --warning: #eab308;
+    --danger: #ef4444;
+
+    --bg-main: #020617;
+    --bg-deep: #030712;
+    --bg-panel: rgba(15, 23, 42, 0.84);
+    --bg-panel-solid: #0f172a;
+    --bg-card: rgba(15, 23, 42, 0.72);
+    --bg-soft: rgba(255, 255, 255, 0.045);
+
+    --border-soft: rgba(255, 255, 255, 0.09);
+    --border-muted: rgba(255, 255, 255, 0.06);
+
+    --text-main: #f8fafc;
+    --text-soft: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+
+    --shadow-panel:
+        0 20px 60px rgba(2, 6, 23, 0.26);
+
+    --shadow-card:
+        0 16px 42px rgba(2, 6, 23, 0.20);
 }
 
 /* =====================================================
-   GLOBAL BASE
+   GLOBAL RESET
 ===================================================== */
 
-html,
+html {
+    max-width: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
+    background: var(--bg-main);
+}
+
 body {
+    min-height: 100vh;
     max-width: 100%;
     overflow-x: hidden;
+    background:
+        radial-gradient(
+            circle at 8% 0%,
+            rgba(124, 58, 237, 0.14),
+            transparent 28rem
+        ),
+        radial-gradient(
+            circle at 92% 12%,
+            rgba(6, 182, 212, 0.08),
+            transparent 24rem
+        ),
+        var(--bg-main);
+    color: var(--text-main);
+    font-family:
+        Inter,
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 * {
     box-sizing: border-box;
 }
 
-body {
-    font-family: 'Inter', sans-serif;
-    background: #030712;
-    color: white;
-}
-
 img,
-video {
+video,
+svg {
     max-width: 100%;
     height: auto;
 }
@@ -53,64 +108,494 @@ textarea {
     -webkit-tap-highlight-color: transparent;
 }
 
+button,
+a {
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease,
+        opacity 180ms ease,
+        transform 180ms ease,
+        box-shadow 180ms ease;
+}
+
+button:disabled,
+a[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.58;
+}
+
+input,
+select,
+textarea {
+    outline: none;
+}
+
+::selection {
+    background: rgba(124, 58, 237, 0.55);
+    color: white;
+}
+
 /* =====================================================
-   SCROLLBAR
+   BACKGROUND DECORATION
 ===================================================== */
 
-::-webkit-scrollbar {
-    width: 8px;
+.app-background {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    background:
+        radial-gradient(
+            circle at 12% 4%,
+            rgba(124, 58, 237, 0.14),
+            transparent 24rem
+        ),
+        radial-gradient(
+            circle at 88% 9%,
+            rgba(6, 182, 212, 0.08),
+            transparent 22rem
+        ),
+        linear-gradient(
+            180deg,
+            rgba(15, 23, 42, 0.20),
+            transparent 36rem
+        );
 }
 
-::-webkit-scrollbar-thumb {
-    background: #7c3aed;
-    border-radius: 999px;
+.app-background::before {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    content: "";
+    opacity: 0.38;
+    background-image:
+        linear-gradient(
+            rgba(148, 163, 184, 0.045) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            rgba(148, 163, 184, 0.045) 1px,
+            transparent 1px
+        );
+    background-size: 42px 42px;
+    mask-image:
+        linear-gradient(
+            to bottom,
+            black,
+            transparent 88%
+        );
 }
 
-::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.04);
-}
-
-.responsive-scroll {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-.responsive-scroll::-webkit-scrollbar {
-    height: 8px;
-}
-
-.responsive-scroll::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: 999px;
-}
-
-.responsive-scroll::-webkit-scrollbar-thumb {
-    background: rgba(124, 58, 237, 0.8);
-    border-radius: 999px;
+.app-background::after {
+    position: fixed;
+    top: -8rem;
+    right: -9rem;
+    z-index: -1;
+    width: 24rem;
+    height: 24rem;
+    pointer-events: none;
+    content: "";
+    border-radius: 9999px;
+    background: rgba(124, 58, 237, 0.10);
+    filter: blur(88px);
 }
 
 /* =====================================================
-   UTILITIES
+   TYPOGRAPHY
+===================================================== */
+
+.app-kicker {
+    color: #a78bfa;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    line-height: 1.25rem;
+    text-transform: uppercase;
+}
+
+.app-title {
+    color: var(--text-main);
+    font-size: clamp(1.75rem, 4vw, 2.55rem);
+    font-weight: 900;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+}
+
+.app-description {
+    max-width: 52rem;
+    color: var(--text-muted);
+    font-size: 0.93rem;
+    line-height: 1.75;
+}
+
+.app-section-title {
+    color: var(--text-main);
+    font-size: 1.16rem;
+    font-weight: 850;
+    letter-spacing: -0.025em;
+    line-height: 1.35;
+}
+
+.app-muted {
+    color: var(--text-muted);
+}
+
+/* =====================================================
+   SURFACES
+===================================================== */
+
+.app-surface {
+    border: 1px solid var(--border-soft);
+    background:
+        linear-gradient(
+            145deg,
+            rgba(30, 41, 59, 0.64),
+            rgba(15, 23, 42, 0.72)
+        );
+    box-shadow: var(--shadow-panel);
+    backdrop-filter: blur(18px);
+}
+
+.app-card {
+    min-width: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 1.5rem;
+    background:
+        linear-gradient(
+            145deg,
+            rgba(30, 41, 59, 0.52),
+            rgba(15, 23, 42, 0.72)
+        );
+    box-shadow: var(--shadow-card);
+}
+
+.app-card-soft {
+    min-width: 0;
+    border: 1px solid var(--border-muted);
+    border-radius: 1.25rem;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.app-card-hover:hover {
+    border-color: rgba(139, 92, 246, 0.34);
+    background:
+        linear-gradient(
+            145deg,
+            rgba(51, 65, 85, 0.58),
+            rgba(15, 23, 42, 0.78)
+        );
+    transform: translateY(-3px);
+}
+
+.app-divider {
+    border-color: var(--border-soft);
+}
+
+/* =====================================================
+   PAGE LAYOUT
+===================================================== */
+
+.app-page {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.app-page-container {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline: auto;
+}
+
+.app-content-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.app-page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.app-page-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+@media (min-width: 1280px) {
+    .app-page-header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+    }
+
+    .app-page-header-actions {
+        justify-content: flex-end;
+    }
+}
+
+/* =====================================================
+   BUTTONS
+===================================================== */
+
+.app-btn {
+    display: inline-flex;
+    min-height: 2.85rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    border-radius: 1rem;
+    padding: 0.78rem 1.1rem;
+    font-size: 0.875rem;
+    font-weight: 800;
+    line-height: 1.15rem;
+}
+
+.app-btn-primary {
+    border: 1px solid rgba(139, 92, 246, 0.52);
+    background:
+        linear-gradient(
+            135deg,
+            #7c3aed,
+            #6d28d9
+        );
+    color: white;
+    box-shadow:
+        0 10px 22px rgba(91, 33, 182, 0.24);
+}
+
+.app-btn-primary:hover {
+    border-color: rgba(167, 139, 250, 0.72);
+    background:
+        linear-gradient(
+            135deg,
+            #8b5cf6,
+            #7c3aed
+        );
+    transform: translateY(-1px);
+}
+
+.app-btn-secondary {
+    border: 1px solid var(--border-soft);
+    background: rgba(255, 255, 255, 0.055);
+    color: #e2e8f0;
+}
+
+.app-btn-secondary:hover {
+    border-color: rgba(148, 163, 184, 0.28);
+    background: rgba(255, 255, 255, 0.09);
+    color: white;
+}
+
+.app-btn-danger {
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    background: rgba(239, 68, 68, 0.11);
+    color: #fca5a5;
+}
+
+.app-btn-danger:hover {
+    border-color: rgba(239, 68, 68, 0.48);
+    background: rgba(239, 68, 68, 0.18);
+    color: #fecaca;
+}
+
+.app-icon-btn {
+    display: inline-flex;
+    width: 2.85rem;
+    height: 2.85rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-soft);
+    border-radius: 0.95rem;
+    background: rgba(255, 255, 255, 0.045);
+    color: #cbd5e1;
+}
+
+.app-icon-btn:hover {
+    border-color: rgba(139, 92, 246, 0.34);
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+}
+
+/* =====================================================
+   FORM ELEMENTS
+===================================================== */
+
+.app-label {
+    display: block;
+    color: #cbd5e1;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.app-input {
+    width: 100%;
+    min-height: 3rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.045);
+    padding: 0.86rem 1rem;
+    color: white;
+    font-size: 0.875rem;
+    transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.app-input::placeholder {
+    color: #64748b;
+}
+
+.app-input:hover {
+    border-color: rgba(148, 163, 184, 0.24);
+    background: rgba(255, 255, 255, 0.058);
+}
+
+.app-input:focus {
+    border-color: rgba(139, 92, 246, 0.76);
+    background: rgba(255, 255, 255, 0.065);
+    box-shadow:
+        0 0 0 4px rgba(124, 58, 237, 0.14);
+}
+
+.app-input:disabled,
+.app-input[readonly] {
+    cursor: not-allowed;
+    opacity: 0.62;
+}
+
+select.app-input {
+    background-color: #0f172a;
+}
+
+textarea.app-input {
+    min-height: 7rem;
+    resize: vertical;
+}
+
+/* =====================================================
+   BADGES
+===================================================== */
+
+.app-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.045);
+    padding: 0.35rem 0.7rem;
+    color: #cbd5e1;
+    font-size: 0.69rem;
+    font-weight: 800;
+    line-height: 1rem;
+}
+
+.app-badge-violet {
+    border-color: rgba(139, 92, 246, 0.24);
+    background: rgba(124, 58, 237, 0.12);
+    color: #c4b5fd;
+}
+
+.app-badge-cyan {
+    border-color: rgba(34, 211, 238, 0.22);
+    background: rgba(6, 182, 212, 0.10);
+    color: #a5f3fc;
+}
+
+.app-badge-green {
+    border-color: rgba(34, 197, 94, 0.22);
+    background: rgba(34, 197, 94, 0.10);
+    color: #bbf7d0;
+}
+
+.app-badge-yellow {
+    border-color: rgba(234, 179, 8, 0.22);
+    background: rgba(234, 179, 8, 0.10);
+    color: #fef08a;
+}
+
+.app-badge-red {
+    border-color: rgba(239, 68, 68, 0.22);
+    background: rgba(239, 68, 68, 0.10);
+    color: #fecaca;
+}
+
+/* =====================================================
+   BRAND
 ===================================================== */
 
 .gradient-text {
-    background: linear-gradient(to right, #7c3aed, #06b6d4);
+    background:
+        linear-gradient(
+            90deg,
+            #a78bfa,
+            #22d3ee
+        );
     -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    color: transparent;
 }
 
-.glass {
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(12px);
+.brand-mark {
+    display: inline-flex;
+    width: 2.85rem;
+    height: 2.85rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
     border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1rem;
+    background:
+        linear-gradient(
+            135deg,
+            #7c3aed,
+            #0891b2
+        );
+    color: white;
+    font-size: 0.82rem;
+    font-weight: 900;
+    box-shadow:
+        0 14px 30px rgba(91, 33, 182, 0.24);
+}
+
+/* =====================================================
+   GLASS AND HOVER UTILITIES
+===================================================== */
+
+.glass {
+    border: 1px solid var(--border-soft);
+    background: rgba(255, 255, 255, 0.045);
+    backdrop-filter: blur(14px);
 }
 
 .hover-scale {
-    transition: all .3s ease;
+    transition:
+        transform 220ms ease,
+        border-color 220ms ease,
+        background-color 220ms ease;
 }
 
 .hover-scale:hover {
-    transform: translateY(-5px);
+    transform: translateY(-4px);
+}
+
+/* =====================================================
+   TABLE RESPONSIVE
+===================================================== */
+
+.responsive-scroll {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .responsive-table {
@@ -118,22 +603,103 @@ textarea {
     min-width: 900px;
 }
 
+.table-shell {
+    overflow: hidden;
+    border: 1px solid var(--border-soft);
+    border-radius: 1.5rem;
+    background: rgba(15, 23, 42, 0.72);
+    box-shadow: var(--shadow-card);
+}
+
+.table-shell table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.table-shell thead {
+    border-bottom: 1px solid var(--border-soft);
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.table-shell tbody tr {
+    border-top: 1px solid var(--border-muted);
+    transition: background-color 180ms ease;
+}
+
+.table-shell tbody tr:hover {
+    background: rgba(255, 255, 255, 0.035);
+}
+
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgba(124, 58, 237, 0.76);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(139, 92, 246, 0.94);
+}
+
+aside .responsive-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+aside .responsive-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+aside .responsive-scroll::-webkit-scrollbar-thumb {
+    background: rgba(124, 58, 237, 0.45);
+}
+
+/* =====================================================
+   MOBILE SAFE LAYOUT
+===================================================== */
+
 .mobile-safe-bottom {
-    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    padding-bottom:
+        calc(
+            6rem +
+            env(safe-area-inset-bottom)
+        );
+}
+
+@media (max-width: 1023px) {
+    body {
+        padding-bottom:
+            env(safe-area-inset-bottom);
+    }
 }
 
 @media (max-width: 640px) {
     .mobile-heading {
         font-size: 2rem;
-        line-height: 2.4rem;
+        line-height: 2.35rem;
     }
 
     .mobile-card-padding {
-        padding: 1.25rem;
+        padding: 1.1rem;
     }
 
     .mobile-rounded {
-        border-radius: 1.75rem;
+        border-radius: 1.35rem;
+    }
+
+    .app-content-stack {
+        gap: 1rem;
     }
 }
 
@@ -146,82 +712,92 @@ textarea {
 }
 
 /* =====================================================
-   ANIMATIONS
+   MODAL ANIMATION
 ===================================================== */
 
 @keyframes modalAnimation {
     from {
         opacity: 0;
-        transform: scale(.9) translateY(30px);
+        transform:
+            translateY(24px)
+            scale(0.97);
     }
 
     to {
         opacity: 1;
-        transform: scale(1) translateY(0);
+        transform:
+            translateY(0)
+            scale(1);
     }
 }
 
 .animate-modal {
-    animation: modalAnimation .25s ease;
+    animation:
+        modalAnimation
+        220ms
+        ease-out;
 }
+
+/* =====================================================
+   DROPDOWN ANIMATION
+===================================================== */
 
 @keyframes dropdownAnimation {
     from {
         opacity: 0;
-        transform: translateY(10px) scale(.98);
+        transform:
+            translateY(8px)
+            scale(0.98);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform:
+            translateY(0)
+            scale(1);
     }
 }
 
 .animate-dropdown {
-    animation: dropdownAnimation .2s ease;
-}
-
-@keyframes toastAnimation {
-    from {
-        opacity: 0;
-        transform: translateX(50px) scale(.95);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateX(0) scale(1);
-    }
-}
-
-.animate-toast {
-    animation: toastAnimation .3s ease;
+    animation:
+        dropdownAnimation
+        180ms
+        ease-out;
 }
 
 /* =====================================================
-   TOAST NOTIFICATION
+   TOAST ANIMATION
 ===================================================== */
 
 @keyframes toastEnter {
     from {
         opacity: 0;
-        transform: translateX(40px) scale(.95);
+        transform:
+            translateX(36px)
+            scale(0.96);
     }
 
     to {
         opacity: 1;
-        transform: translateX(0) scale(1);
+        transform:
+            translateX(0)
+            scale(1);
     }
 }
 
 @keyframes toastExit {
     from {
         opacity: 1;
-        transform: translateX(0) scale(1);
+        transform:
+            translateX(0)
+            scale(1);
     }
 
     to {
         opacity: 0;
-        transform: translateX(40px) scale(.95);
+        transform:
+            translateX(36px)
+            scale(0.96);
     }
 }
 
@@ -236,11 +812,19 @@ textarea {
 }
 
 .toast-enter {
-    animation: toastEnter .25s ease forwards;
+    animation:
+        toastEnter
+        240ms
+        ease-out
+        forwards;
 }
 
 .toast-exit {
-    animation: toastExit .25s ease forwards;
+    animation:
+        toastExit
+        220ms
+        ease-in
+        forwards;
 }
 
 .toast-progress {
@@ -253,56 +837,32 @@ textarea {
     @keyframes toastEnter {
         from {
             opacity: 0;
-            transform: translateY(-20px) scale(.95);
+            transform:
+                translateY(-18px)
+                scale(0.96);
         }
 
         to {
             opacity: 1;
-            transform: translateY(0) scale(1);
+            transform:
+                translateY(0)
+                scale(1);
         }
     }
 
     @keyframes toastExit {
         from {
             opacity: 1;
-            transform: translateY(0) scale(1);
+            transform:
+                translateY(0)
+                scale(1);
         }
 
         to {
             opacity: 0;
-            transform: translateY(-20px) scale(.95);
+            transform:
+                translateY(-18px)
+                scale(0.96);
         }
-    }
-}
-
-/* =====================================================
-   SIDEBAR INTERNAL SCROLLBAR
-===================================================== */
-
-aside .responsive-scroll::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
-}
-
-aside .responsive-scroll::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-aside .responsive-scroll::-webkit-scrollbar-thumb {
-    background: rgba(124, 58, 237, 0.45);
-    border-radius: 999px;
-}
-
-aside .responsive-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(124, 58, 237, 0.75);
-}
-
-/* =====================================================
-   SAFE MOBILE LAYOUT
-===================================================== */
-
-@media (max-width: 1023px) {
-    body {
-        padding-bottom: env(safe-area-inset-bottom);
     }
 }
