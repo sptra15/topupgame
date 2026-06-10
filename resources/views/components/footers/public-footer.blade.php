@@ -1,100 +1,63 @@
-<footer class="border-t border-white/10 bg-slate-950">
+<footer class="border-t border-white/10 bg-slate-950/90">
 
     <div class="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
 
         <div class="grid grid-cols-1 gap-10 md:grid-cols-2 xl:grid-cols-4">
 
-            {{-- Brand --}}
+            {{-- =================================================
+                BRAND
+            ================================================== --}}
             <div>
 
-                <a
-                    href="{{ route('home') }}"
-                    class="flex items-center gap-3">
-
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-linear-to-br from-violet-600 to-cyan-500 font-black">
-
-                        TG
-
-                    </div>
-
-                    <div>
-
-                        <h2 class="text-xl font-black">
-
-                            TOPUP<span class="gradient-text">GAME</span>
-
-                        </h2>
-
-                        <p class="text-xs text-gray-500">
-
-                            Instant Game Top Up
-
-                        </p>
-
-                    </div>
-
-                </a>
+                <x-ui.brand
+                    subtitle="Instant Game Top Up"
+                />
 
                 <p class="mt-5 max-w-sm text-sm leading-relaxed text-gray-400">
 
-                    Platform top up game online cepat, aman, dan praktis untuk berbagai game populer.
+                    Platform top up game online yang membantu customer
+                    membeli item game dengan proses cepat, aman, dan praktis.
 
                 </p>
 
-                <div class="mt-5 flex flex-wrap gap-3">
+                <div class="mt-5 flex flex-wrap gap-2">
 
-                    @foreach([
-                        ['icon' => '📷', 'label' => 'Instagram'],
-                        ['icon' => '🎵', 'label' => 'TikTok'],
-                        ['icon' => '▶️', 'label' => 'YouTube'],
-                    ] as $social)
+                    <span class="app-badge app-badge-green">
+                        ⚡ Proses Cepat
+                    </span>
 
-                        <button
-                            type="button"
-                            aria-label="{{ $social['label'] }}"
-                            onclick="showToast('info', '{{ $social['label'] }} akan segera tersedia.')"
-                            class="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 transition hover:bg-white/10">
-
-                            {{ $social['icon'] }}
-
-                        </button>
-
-                    @endforeach
+                    <span class="app-badge app-badge-cyan">
+                        🔒 Pembayaran Aman
+                    </span>
 
                 </div>
 
             </div>
 
-            {{-- Menu --}}
+            {{-- =================================================
+                CUSTOMER LINKS
+            ================================================== --}}
             <div>
 
-                <h3 class="font-black">
+                <h2 class="text-sm font-black uppercase tracking-widest text-gray-300">
 
-                    Menu Utama
+                    Customer Menu
 
-                </h3>
+                </h2>
 
-                <div class="mt-5 space-y-3">
-
-                    <a
-                        href="{{ route('home') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-400">
-
-                        Home
-
-                    </a>
+                <nav class="mt-5 space-y-3">
 
                     <a
                         href="{{ route('games.index') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-400">
+                        class="block text-sm text-gray-400 transition hover:text-violet-300">
 
-                        Daftar Games
+                        Semua Game
 
                     </a>
 
                     <a
                         href="{{ route('promo.index') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-400">
+                        class="block text-sm text-gray-400 transition hover:text-violet-300">
 
                         Promo & Event
 
@@ -102,115 +65,143 @@
 
                     <a
                         href="{{ route('transaction.check') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-400">
+                        class="block text-sm text-gray-400 transition hover:text-violet-300">
 
                         Cek Transaksi
 
                     </a>
 
-                </div>
+                    <a
+                        href="{{ route('news') }}"
+                        class="block text-sm text-gray-400 transition hover:text-violet-300">
+
+                        Blog & News
+
+                    </a>
+
+                </nav>
 
             </div>
 
-            {{-- Support --}}
+            {{-- =================================================
+                ACCOUNT LINKS
+            ================================================== --}}
             <div>
 
-                <h3 class="font-black">
+                <h2 class="text-sm font-black uppercase tracking-widest text-gray-300">
 
-                    Customer Support
+                    Account
 
-                </h3>
+                </h2>
 
-                <div class="mt-5 space-y-3">
+                <nav class="mt-5 space-y-3">
+
+                    @guest
+
+                        <a
+                            href="{{ route('login') }}"
+                            class="block text-sm text-gray-400 transition hover:text-violet-300">
+
+                            Login
+
+                        </a>
+
+                        <a
+                            href="{{ route('register') }}"
+                            class="block text-sm text-gray-400 transition hover:text-violet-300">
+
+                            Register
+
+                        </a>
+
+                    @else
+
+                        <a
+                            href="{{ route('panel') }}"
+                            class="block text-sm text-gray-400 transition hover:text-violet-300">
+
+                            Buka Panel
+
+                        </a>
+
+                    @endguest
+
+                    <a
+                        href="{{ route('transaction.check') }}"
+                        class="block text-sm text-gray-400 transition hover:text-violet-300">
+
+                        Bantuan Transaksi
+
+                    </a>
 
                     <button
                         type="button"
-                        onclick="showToast('info', 'Halaman FAQ akan segera tersedia.')"
-                        class="block text-left text-sm text-gray-400 transition hover:text-violet-400">
+                        onclick="showToast(
+                            'info',
+                            'Customer service akan dihubungkan pada tahap backend berikutnya.'
+                        )"
+                        class="block text-left text-sm text-gray-400 transition hover:text-violet-300">
 
-                        FAQ
-
-                    </button>
-
-                    <button
-                        type="button"
-                        onclick="showToast('info', 'Panduan top up akan segera tersedia.')"
-                        class="block text-left text-sm text-gray-400 transition hover:text-violet-400">
-
-                        Panduan Top Up
+                        Hubungi Support
 
                     </button>
 
-                    <button
-                        type="button"
-                        onclick="showToast('info', 'Customer service akan segera tersedia.')"
-                        class="block text-left text-sm text-gray-400 transition hover:text-violet-400">
-
-                        Hubungi Kami
-
-                    </button>
-
-                    <button
-                        type="button"
-                        onclick="showToast('info', 'Syarat dan ketentuan akan segera tersedia.')"
-                        class="block text-left text-sm text-gray-400 transition hover:text-violet-400">
-
-                        Syarat & Ketentuan
-
-                    </button>
-
-                </div>
+                </nav>
 
             </div>
 
-            {{-- Newsletter --}}
+            {{-- =================================================
+                INFORMATION CARD
+            ================================================== --}}
             <div>
 
-                <h3 class="font-black">
+                <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-5">
 
-                    Dapatkan Promo Terbaru
+                    <div class="text-2xl">
+                        🎮
+                    </div>
 
-                </h3>
+                    <h2 class="mt-4 text-lg font-black text-white">
 
-                <p class="mt-5 text-sm leading-relaxed text-gray-400">
+                        Top Up Tanpa Akun
 
-                    Masukkan email untuk menerima informasi promo dan event menarik.
+                    </h2>
 
-                </p>
+                    <p class="mt-3 text-sm leading-relaxed text-gray-300">
 
-                <div class="mt-5 space-y-3">
+                        Guest tetap dapat memilih game dan membuat transaksi
+                        tanpa melakukan registrasi terlebih dahulu.
 
-                    <input
-                        type="email"
-                        placeholder="email@example.com"
-                        class="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+                    </p>
 
-                    <button
-                        type="button"
-                        onclick="showToast('success', 'Email berhasil didaftarkan untuk menerima promo.')"
-                        class="w-full rounded-2xl bg-violet-600 px-4 py-3 text-sm font-bold transition hover:bg-violet-700">
+                    <a
+                        href="{{ route('games.index') }}"
+                        class="mt-5 inline-flex items-center gap-2 rounded-2xl bg-violet-600 px-4 py-3 text-sm font-black text-white transition hover:bg-violet-700">
 
-                        Subscribe
+                        Mulai Top Up →
 
-                    </button>
+                    </a>
 
-                </div>
+                </article>
 
             </div>
 
         </div>
 
-        <div class="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 text-sm text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+        {{-- =====================================================
+            BOTTOM
+        ====================================================== --}}
+        <div class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">
 
             <p>
 
-                © {{ date('Y') }} TopUp Game. All rights reserved.
+                © {{ date('Y') }} IBAYSTORE. All rights reserved.
 
             </p>
 
             <p>
 
-                Fast • Secure • Automatic
+                Secure • Fast • Automatic
 
             </p>
 

@@ -2,277 +2,249 @@
 
 @section('content')
 
-{{-- =========================================================
-    HERO SECTION
-========================================================== --}}
+{{-- =============================================================
+    HERO
+============================================================== --}}
 <section class="relative overflow-hidden">
 
-    {{-- Background Decoration --}}
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(124,58,237,0.24),transparent_38%),radial-gradient(circle_at_bottom_right,rgba(6,182,212,0.14),transparent_34%)]">
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(124,58,237,0.22),transparent_36%),radial-gradient(circle_at_bottom_right,rgba(6,182,212,0.12),transparent_34%)]">
     </div>
 
-    <div class="absolute -left-24 top-24 h-64 w-64 rounded-full bg-violet-600/20 blur-3xl sm:h-80 sm:w-80">
-    </div>
-
-    <div class="absolute -right-24 bottom-10 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl sm:h-80 sm:w-80">
-    </div>
-
-    <div class="relative mx-auto grid w-full max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:min-h-180 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:py-20">
+    <div class="relative mx-auto grid w-full max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:min-h-[690px] lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:py-20">
 
         {{-- =====================================================
-            HERO LEFT
+            LEFT CONTENT
         ====================================================== --}}
         <div class="min-w-0">
 
-            <span class="inline-flex max-w-full items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-300 sm:px-4 sm:text-sm">
+            <span class="app-badge app-badge-violet">
 
-                <span class="shrink-0">
-                    ⚡
-                </span>
-
-                <span class="truncate sm:whitespace-normal">
-                    Top Up Cepat, Aman, dan Praktis
-                </span>
+                ⚡ Top Up Cepat, Aman, dan Praktis
 
             </span>
 
-            <h1 class="mt-5 text-4xl font-black leading-[1.1] sm:mt-6 sm:text-5xl lg:text-6xl xl:text-7xl">
+            <h1 class="mt-6 text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-7xl">
 
                 Top Up Game Favoritmu
 
-                <span class="gradient-text block sm:inline">
+                <span class="gradient-text block">
                     Tanpa Ribet
                 </span>
 
             </h1>
 
-            <p class="mt-5 max-w-2xl text-sm leading-relaxed text-gray-300 sm:mt-6 sm:text-base lg:text-lg">
+            <p class="mt-6 max-w-2xl text-sm leading-relaxed text-gray-300 sm:text-base lg:text-lg">
 
-                Nikmati layanan top up game online dengan proses cepat, metode pembayaran lengkap,
-                harga kompetitif, dan dukungan transaksi otomatis selama 24 jam.
+                Pilih game, tentukan nominal top up, isi data akun,
+                lalu selesaikan pembayaran menggunakan metode yang tersedia.
+                Guest tetap dapat melakukan transaksi tanpa membuat akun.
 
             </p>
 
-            {{-- Hero Actions --}}
-            <div class="mt-7 grid grid-cols-1 gap-3 sm:mt-8 sm:flex sm:flex-wrap">
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
 
                 <a
                     href="{{ route('games.index') }}"
-                    class="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-violet-600 px-5 py-4 text-center text-sm font-bold transition hover:bg-violet-700 sm:w-auto sm:px-6 sm:text-base">
+                    class="app-btn app-btn-primary">
 
-                    <span>
-                        🎮
-                    </span>
-
-                    Pilih Game Sekarang
+                    🎮 Pilih Game Sekarang
 
                 </a>
 
                 <a
                     href="{{ route('transaction.check') }}"
-                    class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-center text-sm font-bold transition hover:bg-white/10 sm:w-auto sm:px-6 sm:text-base">
+                    class="app-btn app-btn-secondary">
 
-                    <span>
-                        🔍
-                    </span>
-
-                    Cek Status Transaksi
+                    🔍 Cek Status Transaksi
 
                 </a>
 
             </div>
 
-            {{-- Hero Statistics --}}
-            <div class="mt-8 grid grid-cols-1 gap-3 min-[380px]:grid-cols-3 sm:mt-10 sm:max-w-xl sm:gap-4">
+            <div class="mt-9 grid grid-cols-1 gap-3 min-[390px]:grid-cols-3">
 
-                <article class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-xl sm:rounded-3xl sm:p-5">
+                @foreach ([
+                    [
+                        'value' => '100+',
+                        'label' => 'Game Populer',
+                        'class' => 'text-violet-300',
+                    ],
+                    [
+                        'value' => '24/7',
+                        'label' => 'Proses Otomatis',
+                        'class' => 'text-cyan-300',
+                    ],
+                    [
+                        'value' => 'Aman',
+                        'label' => 'Pembayaran',
+                        'class' => 'text-green-300',
+                    ],
+                ] as $stat)
 
-                    <h3 class="text-xl font-black text-violet-400 sm:text-2xl">
-                        100+
-                    </h3>
+                    <article class="app-card-soft p-4 backdrop-blur-xl">
 
-                    <p class="mt-1 text-xs leading-relaxed text-gray-400 sm:text-sm">
-                        Game Populer
-                    </p>
+                        <p class="text-xl font-black {{ $stat['class'] }} sm:text-2xl">
 
-                </article>
+                            {{ $stat['value'] }}
 
-                <article class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-xl sm:rounded-3xl sm:p-5">
+                        </p>
 
-                    <h3 class="text-xl font-black text-cyan-400 sm:text-2xl">
-                        24/7
-                    </h3>
+                        <p class="mt-1 text-xs leading-relaxed text-gray-400 sm:text-sm">
 
-                    <p class="mt-1 text-xs leading-relaxed text-gray-400 sm:text-sm">
-                        Proses Otomatis
-                    </p>
+                            {{ $stat['label'] }}
 
-                </article>
+                        </p>
 
-                <article class="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-xl sm:rounded-3xl sm:p-5">
+                    </article>
 
-                    <h3 class="text-xl font-black text-green-400 sm:text-2xl">
-                        Aman
-                    </h3>
-
-                    <p class="mt-1 text-xs leading-relaxed text-gray-400 sm:text-sm">
-                        Pembayaran
-                    </p>
-
-                </article>
+                @endforeach
 
             </div>
 
         </div>
 
         {{-- =====================================================
-            HERO RIGHT
+            QUICK SEARCH CARD
         ====================================================== --}}
-        <div class="relative min-w-0 lg:pl-4">
+        <div class="relative min-w-0">
 
-            <div class="relative mx-auto w-full max-w-lg">
+            <div class="pointer-events-none absolute inset-0 rounded-[36px] bg-violet-600/15 blur-3xl">
+            </div>
 
-                {{-- Glow --}}
-                <div class="absolute inset-0 rounded-4xl bg-violet-600/20 blur-3xl sm:rounded-[42px]">
-                </div>
+            <article class="app-surface relative overflow-hidden rounded-[30px] p-5 sm:rounded-[36px] sm:p-7">
 
-                {{-- Quick Top Up Card --}}
-                <article class="relative overflow-hidden rounded-[26px] border border-white/10 bg-slate-900/90 p-4 shadow-2xl backdrop-blur-xl min-[380px]:p-5 sm:rounded-[42px] sm:p-7">
+                <div class="flex items-start justify-between gap-4">
 
-                    <div class="flex items-start justify-between gap-4">
+                    <div>
 
-                        <div class="min-w-0">
-
-                            <p class="text-xs font-semibold text-violet-400 sm:text-sm">
-                                Quick Top Up
-                            </p>
-
-                            <h2 class="mt-2 text-xl font-black leading-tight min-[380px]:text-2xl sm:text-3xl">
-                                Cari Game Favoritmu
-                            </h2>
-
-                        </div>
-
-                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-xl sm:h-14 sm:w-14 sm:text-2xl">
-                            🎮
-                        </div>
-
-                    </div>
-
-                    {{-- Search --}}
-                    <div class="mt-5 sm:mt-6">
-
-                        <label
-                            for="hero_game_search"
-                            class="block text-xs font-semibold text-gray-300 sm:text-sm">
-
-                            Nama Game
-
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <div class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base sm:text-lg">
-                                🔍
-                            </div>
-
-                            <input
-                                id="hero_game_search"
-                                name="hero_game_search"
-                                type="text"
-                                placeholder="Cari game..."
-                                class="w-full rounded-2xl border border-white/10 bg-white/5 py-3.5 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:py-4 sm:pl-12 sm:text-base">
-
-                        </div>
-
-                    </div>
-
-                    {{-- Popular Game Shortcut --}}
-                    <div class="mt-5 sm:mt-6">
-
-                        <p class="mb-3 text-xs font-semibold text-gray-300 sm:text-sm">
-                            Popular Games
+                        <p class="app-kicker">
+                            Quick Top Up
                         </p>
 
-                        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <h2 class="mt-2 text-2xl font-black text-white sm:text-3xl">
 
-                            @foreach([
-                                [
-                                    'slug' => 'mobile-legends',
-                                    'name' => 'Mobile Legends',
-                                    'icon' => '⚔️',
-                                    'class' => 'bg-violet-500/20'
-                                ],
-                                [
-                                    'slug' => 'free-fire',
-                                    'name' => 'Free Fire',
-                                    'icon' => '🔥',
-                                    'class' => 'bg-red-500/20'
-                                ],
-                                [
-                                    'slug' => 'pubg-mobile',
-                                    'name' => 'PUBG Mobile',
-                                    'icon' => '🎯',
-                                    'class' => 'bg-yellow-500/20'
-                                ],
-                                [
-                                    'slug' => 'valorant',
-                                    'name' => 'Valorant',
-                                    'icon' => '⚡',
-                                    'class' => 'bg-cyan-500/20'
-                                ],
-                            ] as $game)
+                            Cari Game Favoritmu
 
-                                <a
-                                    href="{{ route('games.show', $game['slug']) }}"
-                                    class="min-w-0 rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:border-violet-500/40 hover:bg-white/10 sm:p-4">
+                        </h2>
 
-                                    {{-- Isi shortcut tetap sama --}}
+                        <p class="mt-3 text-sm leading-relaxed text-gray-400">
 
-                                </a>
+                            Masukkan nama game atau buka seluruh katalog.
 
-                            @endforeach
-
-                        </div>
+                        </p>
 
                     </div>
 
-                    <a
-                        href="{{ route('games.show', $game['slug']) }}"
-                        class="mt-5 flex w-full items-center justify-center rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700 sm:mt-6 sm:py-4 sm:text-base">
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-violet-500/20 bg-violet-500/10 text-2xl">
 
-                        Lihat Semua Game
-
-                    </a>
-
-                </article>
-
-                {{-- Floating System Badge --}}
-                <div class="relative mx-auto -mt-4 w-[calc(100%-1.5rem)] rounded-2xl border border-green-500/20 bg-slate-900 p-3 shadow-xl sm:absolute sm:-bottom-5 sm:-left-7 sm:mt-0 sm:w-auto sm:rounded-3xl sm:p-4">
-
-                    <div class="flex items-center gap-3">
-
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-green-500/20 text-lg sm:h-11 sm:w-11 sm:text-xl">
-                            ✅
-                        </div>
-
-                        <div>
-
-                            <p class="text-[11px] text-gray-400 sm:text-xs">
-                                Status Sistem
-                            </p>
-
-                            <h3 class="mt-1 text-xs font-black text-green-400 sm:text-sm">
-                                Online 24 Jam
-                            </h3>
-
-                        </div>
+                        🎮
 
                     </div>
 
                 </div>
 
-            </div>
+                <form
+                    action="{{ route('games.index') }}"
+                    method="GET"
+                    class="mt-6">
+
+                    <label
+                        for="homepage_game_search"
+                        class="app-label">
+
+                        Nama Game
+
+                    </label>
+
+                    <div class="relative mt-3">
+
+                        <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center">
+
+                            🔍
+
+                        </span>
+
+                        <input
+                            id="homepage_game_search"
+                            name="q"
+                            type="search"
+                            placeholder="Contoh: Mobile Legends"
+                            class="app-input pl-12">
+
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="app-btn app-btn-primary mt-4 w-full">
+
+                        Cari Game →
+
+                    </button>
+
+                </form>
+
+                <div class="mt-6">
+
+                    <p class="text-sm font-black text-gray-300">
+
+                        Shortcut Kategori
+
+                    </p>
+
+                    <div class="mt-3 grid grid-cols-2 gap-3">
+
+                        @foreach ([
+                            [
+                                'label' => 'Mobile Games',
+                                'icon' => '📱',
+                            ],
+                            [
+                                'label' => 'PC Games',
+                                'icon' => '🖥️',
+                            ],
+                            [
+                                'label' => 'Voucher Game',
+                                'icon' => '🎟️',
+                            ],
+                            [
+                                'label' => 'Promo Terbaru',
+                                'icon' => '🎁',
+                            ],
+                        ] as $shortcut)
+
+                            <a
+                                href="{{ route('games.index') }}"
+                                class="rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-violet-500/30 hover:bg-white/10">
+
+                                <span class="text-xl">
+
+                                    {{ $shortcut['icon'] }}
+
+                                </span>
+
+                                <p class="mt-3 text-sm font-black text-white">
+
+                                    {{ $shortcut['label'] }}
+
+                                </p>
+
+                            </a>
+
+                        @endforeach
+
+                    </div>
+
+                </div>
+
+                <a
+                    href="{{ route('games.index') }}"
+                    class="app-btn app-btn-secondary mt-5 w-full">
+
+                    Lihat Semua Game
+
+                </a>
+
+            </article>
 
         </div>
 
@@ -280,50 +252,56 @@
 
 </section>
 
-{{-- =========================================================
-    TRUST BAR
-========================================================== --}}
-<section class="border-y border-white/10 bg-slate-900/60">
+{{-- =============================================================
+    TRUST STRIP
+============================================================== --}}
+<section class="border-y border-white/10 bg-slate-900/55">
 
-    <div class="mx-auto grid w-full max-w-7xl grid-cols-1 gap-1 px-4 py-4 min-[400px]:grid-cols-2 sm:gap-3 sm:px-6 sm:py-6 lg:grid-cols-4 lg:px-8">
+    <div class="mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
 
-        @foreach([
+        @foreach ([
             [
                 'icon' => '⚡',
                 'title' => 'Proses Cepat',
-                'description' => 'Transaksi otomatis'
+                'description' => 'Pesanan diproses setelah pembayaran diterima.',
             ],
             [
                 'icon' => '🔒',
                 'title' => 'Pembayaran Aman',
-                'description' => 'Gateway terpercaya'
-            ],
-            [
-                'icon' => '💬',
-                'title' => 'Support Responsif',
-                'description' => 'Siap membantu'
+                'description' => 'Gunakan metode pembayaran yang tersedia.',
             ],
             [
                 'icon' => '🎮',
-                'title' => 'Banyak Pilihan',
-                'description' => 'Game populer'
+                'title' => 'Banyak Pilihan Game',
+                'description' => 'Katalog dapat dikelola melalui admin panel.',
+            ],
+            [
+                'icon' => '🔍',
+                'title' => 'Cek Transaksi',
+                'description' => 'Pantau invoice tanpa harus membuat akun.',
             ],
         ] as $feature)
 
-            <article class="flex min-w-0 items-center gap-3 rounded-2xl p-3">
+            <article class="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
 
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-lg sm:h-11 sm:w-11 sm:text-xl">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 text-xl">
+
                     {{ $feature['icon'] }}
+
                 </div>
 
-                <div class="min-w-0">
+                <div>
 
-                    <h3 class="truncate text-xs font-black sm:text-sm lg:text-base">
+                    <h2 class="text-sm font-black text-white">
+
                         {{ $feature['title'] }}
-                    </h3>
 
-                    <p class="mt-1 truncate text-[11px] text-gray-500 sm:text-xs lg:text-sm">
+                    </h2>
+
+                    <p class="mt-1 text-xs leading-relaxed text-gray-400">
+
                         {{ $feature['description'] }}
+
                     </p>
 
                 </div>
@@ -336,685 +314,209 @@
 
 </section>
 
-{{-- =========================================================
-    POPULAR GAMES
-========================================================== --}}
-<section class="py-14 sm:py-20 lg:py-24">
-
-    <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-
-        {{-- Header --}}
-        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-
-            <div class="min-w-0">
-
-                <span class="inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-300 sm:px-4 sm:text-sm">
-
-                    🎮 Popular Games
-
-                </span>
-
-                <h2 class="mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-4xl lg:text-5xl">
-
-                    Game Favorit
-
-                    <span class="gradient-text block sm:inline">
-                        Pilihan Terbaik
-                    </span>
-
-                </h2>
-
-                <p class="mt-3 max-w-2xl text-sm leading-relaxed text-gray-400 sm:mt-4 sm:text-base">
-
-                    Pilih game favoritmu dan lakukan top up dengan cepat tanpa proses yang rumit.
-
-                </p>
-
-            </div>
-
-            <a
-                href="{{ route('games.show', $game['slug']) }}"
-                class="inline-flex items-center gap-2 text-sm font-bold text-violet-400 transition hover:text-violet-300 sm:text-base">
-
-                Lihat Semua Games →
-
-            </a>
-
-        </div>
-
-        {{-- Category Pills --}}
-        <div class="responsive-scroll -mx-4 mt-7 px-4 sm:mx-0 sm:mt-8 sm:px-0">
-
-            <div class="flex min-w-max items-center gap-2.5 pb-2 sm:gap-3">
-
-                @foreach([
-                    ['title' => 'Semua Game', 'icon' => '🎮'],
-                    ['title' => 'MOBA', 'icon' => '⚔️'],
-                    ['title' => 'Battle Royale', 'icon' => '🔥'],
-                    ['title' => 'FPS', 'icon' => '🎯'],
-                    ['title' => 'RPG', 'icon' => '✨'],
-                    ['title' => 'Voucher', 'icon' => '🎫'],
-                ] as $index => $category)
-
-                    <button
-                        type="button"
-                        onclick="showToast('info', 'Filter {{ $category['title'] }} akan dihubungkan pada tahap backend.')"
-                        class="inline-flex items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-semibold transition sm:px-5 sm:py-3 sm:text-sm
-                            {{ $index === 0
-                                ? 'border-violet-600 bg-violet-600 text-white'
-                                : 'border-white/10 bg-white/5 text-gray-300 hover:bg-white/10' }}">
-
-                        <span>
-                            {{ $category['icon'] }}
-                        </span>
-
-                        {{ $category['title'] }}
-
-                    </button>
-
-                @endforeach
-
-            </div>
-
-        </div>
-
-        {{-- Games Grid --}}
-        @php
-            $popularGames = [
-                [
-                    'name' => 'Mobile Legends',
-                    'category' => 'MOBA',
-                    'description' => 'Diamond dan Weekly Pass',
-                    'icon' => '⚔️',
-                    'gradient' => 'from-violet-600 to-indigo-900',
-                    'tag' => 'Popular',
-                ],
-                [
-                    'name' => 'Free Fire',
-                    'category' => 'Battle Royale',
-                    'description' => 'Diamond dan Membership',
-                    'icon' => '🔥',
-                    'gradient' => 'from-red-600 to-orange-900',
-                    'tag' => 'Best Seller',
-                ],
-                [
-                    'name' => 'PUBG Mobile',
-                    'category' => 'Battle Royale',
-                    'description' => 'UC dan Royale Pass',
-                    'icon' => '🎯',
-                    'gradient' => 'from-yellow-600 to-amber-900',
-                    'tag' => 'Trending',
-                ],
-                [
-                    'name' => 'Valorant',
-                    'category' => 'FPS',
-                    'description' => 'Valorant Points',
-                    'icon' => '⚡',
-                    'gradient' => 'from-cyan-600 to-blue-900',
-                    'tag' => 'Popular',
-                ],
-                [
-                    'name' => 'Genshin Impact',
-                    'category' => 'RPG',
-                    'description' => 'Genesis Crystals',
-                    'icon' => '✨',
-                    'gradient' => 'from-blue-600 to-violet-900',
-                    'tag' => 'RPG',
-                ],
-                [
-                    'name' => 'Honkai Star Rail',
-                    'category' => 'RPG',
-                    'description' => 'Oneiric Shards',
-                    'icon' => '🌌',
-                    'gradient' => 'from-fuchsia-600 to-violet-900',
-                    'tag' => 'New',
-                ],
-                [
-                    'name' => 'Call of Duty Mobile',
-                    'category' => 'FPS',
-                    'description' => 'COD Points',
-                    'icon' => '💥',
-                    'gradient' => 'from-gray-600 to-slate-900',
-                    'tag' => 'FPS',
-                ],
-                [
-                    'name' => 'Steam Wallet',
-                    'category' => 'Voucher',
-                    'description' => 'Voucher Steam Wallet',
-                    'icon' => '🎫',
-                    'gradient' => 'from-slate-600 to-blue-950',
-                    'tag' => 'Voucher',
-                ],
-            ];
-        @endphp
-
-        <div class="mt-6 grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 md:grid-cols-3 lg:mt-8 lg:grid-cols-4 lg:gap-6">
-
-            @foreach($popularGames as $game)
-
-                <article class="group min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-slate-900 transition hover:-translate-y-1 hover:border-violet-500/50 sm:rounded-4xl">
-
-                    {{-- Banner --}}
-                    <div class="relative flex aspect-16/11 items-center justify-center overflow-hidden bg-linear-to-br sm:aspect-4/3 {{ $game['gradient'] }}">
-
-                        <div class="absolute inset-0 bg-black/10">
-                        </div>
-
-                        <div class="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/10 blur-xl">
-                        </div>
-
-                        <span class="relative text-5xl transition duration-300 group-hover:scale-110 sm:text-6xl">
-                            {{ $game['icon'] }}
-                        </span>
-
-                        <span class="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-2xs font-bold backdrop-blur-md sm:text-xs">
-
-                            {{ $game['tag'] }}
-
-                        </span>
-
-                    </div>
-
-                    {{-- Content --}}
-                    <div class="p-4 sm:p-5">
-
-                        <p class="truncate text-[11px] font-semibold text-violet-400 sm:text-xs">
-                            {{ $game['category'] }}
-                        </p>
-
-                        <h3 class="mt-1.5 truncate text-sm font-black min-[380px]:text-base sm:mt-2 sm:text-lg">
-                            {{ $game['name'] }}
-                        </h3>
-
-                        <p class="mt-2 hidden truncate text-sm text-gray-500 sm:block">
-                            {{ $game['description'] }}
-                        </p>
-
-                        <a
-                            href="{{ route('games.index') }}"
-                            class="mt-3 flex w-full items-center justify-center rounded-2xl bg-white/5 px-3 py-3 text-xs font-bold transition hover:bg-violet-600 sm:mt-4 sm:px-4 sm:text-sm">
-
-                            Top Up Sekarang
-
-                        </a>
-
-                    </div>
-
-                </article>
-
-            @endforeach
-
-        </div>
-
-    </div>
-
-</section>
-
-{{-- =========================================================
-    PROMO BANNER
-========================================================== --}}
-<section class="pb-14 sm:pb-20 lg:pb-24">
-
-    <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-
-        <article class="relative overflow-hidden rounded-[26px] border border-violet-500/20 bg-linear-to-r from-violet-700 via-violet-900 to-slate-900 p-5 sm:rounded-[42px] sm:p-8 lg:p-12">
-
-            <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/20 blur-3xl sm:h-72 sm:w-72">
-            </div>
-
-            <div class="absolute -bottom-24 left-16 h-64 w-64 rounded-full bg-violet-300/10 blur-3xl sm:h-72 sm:w-72">
-            </div>
-
-            <div class="relative z-10 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-center">
-
-                <div>
-
-                    <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold sm:px-4 sm:text-sm">
-
-                        🎁 Special Promo
-
-                    </span>
-
-                    <h2 class="mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-4xl lg:text-5xl">
-
-                        Dapatkan Promo dan Cashback Menarik
-
-                    </h2>
-
-                    <p class="mt-4 text-sm leading-relaxed text-gray-200 sm:mt-5 sm:text-base">
-
-                        Nikmati diskon, cashback, dan bonus saldo untuk berbagai game populer.
-                        Cek halaman promo secara berkala agar tidak melewatkan penawaran terbaik.
-
-                    </p>
-
-                    <a
-                        href="{{ route('promo.index') }}"
-                        class="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-white px-5 py-3.5 text-sm font-bold text-violet-700 transition hover:bg-gray-100 sm:mt-7 sm:w-auto sm:px-6 sm:py-4 sm:text-base">
-
-                        Lihat Promo Sekarang
-
-                    </a>
-
-                </div>
-
-                <div class="grid grid-cols-2 gap-3 sm:gap-4">
-
-                    @foreach([
-                        [
-                            'value' => '20%',
-                            'label' => 'Diskon Top Up',
-                            'icon' => '🎟️'
-                        ],
-                        [
-                            'value' => '30%',
-                            'label' => 'Cashback Event',
-                            'icon' => '💰'
-                        ],
-                        [
-                            'value' => '24H',
-                            'label' => 'Flash Sale',
-                            'icon' => '⚡'
-                        ],
-                        [
-                            'value' => 'VIP',
-                            'label' => 'Member Bonus',
-                            'icon' => '⭐'
-                        ],
-                    ] as $promo)
-
-                        <div class="min-w-0 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-xl sm:rounded-3xl sm:p-5">
-
-                            <div class="text-xl sm:text-2xl">
-                                {{ $promo['icon'] }}
-                            </div>
-
-                            <h3 class="mt-3 text-xl font-black sm:mt-4 sm:text-3xl">
-                                {{ $promo['value'] }}
-                            </h3>
-
-                            <p class="mt-1 truncate text-xs text-gray-200 sm:mt-2 sm:text-sm">
-                                {{ $promo['label'] }}
-                            </p>
-
-                        </div>
-
-                    @endforeach
-
-                </div>
-
-            </div>
-
-        </article>
-
-    </div>
-
-</section>
-
-{{-- =========================================================
-    HOW TO TOP UP
-========================================================== --}}
-<section class="border-y border-white/10 bg-slate-900/50 py-14 sm:py-20 lg:py-24">
-
-    <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-
-        <div class="text-center">
-
-            <span class="inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-300 sm:px-4 sm:text-sm">
-
-                ⚡ Mudah dan Cepat
-
-            </span>
-
-            <h2 class="mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-4xl lg:text-5xl">
-
-                Cara Top Up dalam
-
-                <span class="gradient-text block sm:inline">
-                    4 Langkah
-                </span>
-
-            </h2>
-
-            <p class="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-gray-400 sm:mt-4 sm:text-base">
-
-                Guest tetap dapat melakukan top up tanpa perlu membuat akun terlebih dahulu.
-
-            </p>
-
-        </div>
-
-        <div class="mt-8 grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 lg:mt-10 xl:grid-cols-4">
-
-            @foreach([
-                [
-                    'step' => '01',
-                    'title' => 'Pilih Game',
-                    'description' => 'Pilih game yang ingin kamu isi ulang.',
-                    'icon' => '🎮'
-                ],
-                [
-                    'step' => '02',
-                    'title' => 'Masukkan ID',
-                    'description' => 'Masukkan user ID atau data akun game.',
-                    'icon' => '👤'
-                ],
-                [
-                    'step' => '03',
-                    'title' => 'Pilih Nominal',
-                    'description' => 'Pilih produk dan metode pembayaran.',
-                    'icon' => '💳'
-                ],
-                [
-                    'step' => '04',
-                    'title' => 'Top Up Diproses',
-                    'description' => 'Pesanan akan diproses secara otomatis.',
-                    'icon' => '⚡'
-                ],
-            ] as $item)
-
-                <article class="relative rounded-3xl border border-white/10 bg-slate-900 p-5 transition hover:-translate-y-1 hover:border-violet-500/40 sm:rounded-[34px] sm:p-6">
-
-                    <span class="absolute right-4 top-4 text-4xl font-black text-white/5 sm:right-5 sm:top-5">
-                        {{ $item['step'] }}
-                    </span>
-
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/20 text-xl sm:h-14 sm:w-14 sm:text-2xl">
-                        {{ $item['icon'] }}
-                    </div>
-
-                    <p class="mt-5 text-xs font-bold text-violet-400 sm:mt-6 sm:text-sm">
-                        Step {{ $item['step'] }}
-                    </p>
-
-                    <h3 class="mt-2 text-lg font-black sm:text-xl">
-                        {{ $item['title'] }}
-                    </h3>
-
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400 sm:mt-3">
-                        {{ $item['description'] }}
-                    </p>
-
-                </article>
-
-            @endforeach
-
-        </div>
-
-    </div>
-
-</section>
-
-{{-- =========================================================
-    WHY CHOOSE US
-========================================================== --}}
-<section class="py-14 sm:py-20 lg:py-24">
-
-    <div class="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-10 lg:px-8">
+{{-- =============================================================
+    HOW IT WORKS
+============================================================== --}}
+<section class="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:px-8">
+
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 
         <div>
 
-            <span class="inline-flex items-center gap-2 rounded-full border border-green-500/20 bg-green-500/10 px-3 py-2 text-xs font-semibold text-green-300 sm:px-4 sm:text-sm">
+            <span class="app-badge app-badge-cyan">
 
-                ✅ Keunggulan Layanan
-
-            </span>
-
-            <h2 class="mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-4xl lg:text-5xl">
-
-                Kenapa Memilih
-
-                <span class="gradient-text block sm:inline">
-                    TopUpGame?
-                </span>
-
-            </h2>
-
-            <p class="mt-4 text-sm leading-relaxed text-gray-400 sm:mt-5 sm:text-base">
-
-                Kami menyediakan pengalaman top up yang sederhana, cepat, dan nyaman
-                untuk memenuhi kebutuhan gamer setiap hari.
-
-            </p>
-
-            <a
-                href="{{ route('games.index') }}"
-                class="mt-6 inline-flex w-full items-center justify-center rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700 sm:mt-7 sm:w-auto sm:px-6 sm:py-4 sm:text-base">
-
-                Mulai Top Up Sekarang
-
-            </a>
-
-        </div>
-
-        <div class="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2">
-
-            @foreach([
-                [
-                    'title' => 'Transaksi Otomatis',
-                    'description' => 'Pesanan diproses otomatis selama layanan provider tersedia.',
-                    'icon' => '⚡',
-                    'class' => 'bg-violet-500/20'
-                ],
-                [
-                    'title' => 'Pembayaran Lengkap',
-                    'description' => 'Gunakan QRIS, e-wallet, virtual account, dan metode lainnya.',
-                    'icon' => '💳',
-                    'class' => 'bg-cyan-500/20'
-                ],
-                [
-                    'title' => 'Harga Kompetitif',
-                    'description' => 'Nikmati pilihan produk dengan harga yang menarik.',
-                    'icon' => '💰',
-                    'class' => 'bg-green-500/20'
-                ],
-                [
-                    'title' => 'Cek Status Mudah',
-                    'description' => 'Pantau transaksi menggunakan invoice ID tanpa perlu login.',
-                    'icon' => '🔍',
-                    'class' => 'bg-yellow-500/20'
-                ],
-            ] as $benefit)
-
-                <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 transition hover:border-violet-500/40 hover:bg-slate-900/80 sm:rounded-3xl">
-
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl text-xl sm:h-14 sm:w-14 sm:text-2xl {{ $benefit['class'] }}">
-                        {{ $benefit['icon'] }}
-                    </div>
-
-                    <h3 class="mt-4 text-base font-black sm:mt-5 sm:text-lg">
-                        {{ $benefit['title'] }}
-                    </h3>
-
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400 sm:mt-3">
-                        {{ $benefit['description'] }}
-                    </p>
-
-                </article>
-
-            @endforeach
-
-        </div>
-
-    </div>
-
-</section>
-
-{{-- =========================================================
-    TESTIMONIAL
-========================================================== --}}
-<section class="border-y border-white/10 bg-slate-900/50 py-14 sm:py-20 lg:py-24">
-
-    <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-
-        <div class="text-center">
-
-            <span class="inline-flex items-center gap-2 rounded-full border border-yellow-500/20 bg-yellow-500/10 px-3 py-2 text-xs font-semibold text-yellow-300 sm:px-4 sm:text-sm">
-
-                ⭐ Testimonial
+                🚀 Cara Top Up
 
             </span>
 
-            <h2 class="mt-4 text-3xl font-black leading-tight sm:mt-5 sm:text-4xl lg:text-5xl">
+            <h2 class="mt-4 text-3xl font-black text-white sm:text-4xl">
 
-                Apa Kata
-
-                <span class="gradient-text block sm:inline">
-                    Pelanggan Kami?
+                Selesaikan Transaksi
+                <span class="gradient-text">
+                    dalam Empat Langkah
                 </span>
 
             </h2>
 
         </div>
 
-        <div class="mt-8 grid grid-cols-1 gap-4 sm:mt-10 md:grid-cols-2 xl:grid-cols-3">
+        <p class="max-w-xl text-sm leading-relaxed text-gray-400">
 
-            @foreach([
-                [
-                    'name' => 'Rizky',
-                    'initial' => 'R',
-                    'review' => 'Proses top up cepat dan tampilannya mudah dipahami. Cek status transaksi juga sangat praktis.',
-                    'game' => 'Mobile Legends Player',
-                    'avatarClass' => 'bg-violet-600'
-                ],
-                [
-                    'name' => 'Dinda',
-                    'initial' => 'D',
-                    'review' => 'Pilihan metode pembayarannya lengkap. Saya bisa top up tanpa harus membuat akun terlebih dahulu.',
-                    'game' => 'Free Fire Player',
-                    'avatarClass' => 'bg-cyan-600'
-                ],
-                [
-                    'name' => 'Arya',
-                    'initial' => 'A',
-                    'review' => 'Harga produknya menarik dan proses checkout tidak membingungkan. Sangat nyaman digunakan.',
-                    'game' => 'Valorant Player',
-                    'avatarClass' => 'bg-green-600'
-                ],
-            ] as $testimonial)
+            Alur sederhana agar guest maupun user login dapat membeli
+            produk game tanpa merasa kebingungan.
 
-                <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 transition hover:-translate-y-1 hover:border-violet-500/40 sm:rounded-[34px] sm:p-6">
-
-                    <div class="text-sm tracking-wide text-yellow-400">
-                        ⭐ ⭐ ⭐ ⭐ ⭐
-                    </div>
-
-                    <p class="mt-4 text-sm leading-relaxed text-gray-300 sm:mt-5 sm:text-base">
-                        “{{ $testimonial['review'] }}”
-                    </p>
-
-                    <div class="mt-5 flex items-center gap-4 border-t border-white/10 pt-4 sm:mt-6 sm:pt-5">
-
-                        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-black sm:h-12 sm:w-12 {{ $testimonial['avatarClass'] }}">
-                            {{ $testimonial['initial'] }}
-                        </div>
-
-                        <div class="min-w-0">
-
-                            <h3 class="truncate font-black">
-                                {{ $testimonial['name'] }}
-                            </h3>
-
-                            <p class="mt-1 truncate text-xs text-gray-500 sm:text-sm">
-                                {{ $testimonial['game'] }}
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </article>
-
-            @endforeach
-
-        </div>
+        </p>
 
     </div>
 
-</section>
+    <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
 
-{{-- =========================================================
-    MEMBER CTA
-========================================================== --}}
-<section class="py-14 sm:py-20 lg:py-24">
+        @foreach ([
+            [
+                'number' => '01',
+                'icon' => '🎮',
+                'title' => 'Pilih Game',
+                'description' => 'Cari game dari katalog berdasarkan kebutuhan Anda.',
+            ],
+            [
+                'number' => '02',
+                'icon' => '💎',
+                'title' => 'Pilih Nominal',
+                'description' => 'Tentukan produk atau nominal top up yang tersedia.',
+            ],
+            [
+                'number' => '03',
+                'icon' => '💳',
+                'title' => 'Bayar Pesanan',
+                'description' => 'Pilih metode pembayaran dan buat invoice transaksi.',
+            ],
+            [
+                'number' => '04',
+                'icon' => '✅',
+                'title' => 'Pantau Status',
+                'description' => 'Cek transaksi menggunakan invoice dan email.',
+            ],
+        ] as $step)
 
-    <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+            <article class="app-card app-card-hover p-5 sm:p-6">
 
-        <article class="relative overflow-hidden rounded-[26px] border border-cyan-500/20 bg-linear-to-r from-slate-900 via-violet-950 to-slate-900 p-5 text-center sm:rounded-[42px] sm:p-10 lg:p-14">
+                <div class="flex items-start justify-between gap-4">
 
-            <div class="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-violet-500/20 blur-3xl sm:h-72 sm:w-72">
-            </div>
+                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-500/20 bg-violet-500/10 text-xl">
 
-            <div class="absolute -bottom-24 right-12 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl sm:h-72 sm:w-72">
-            </div>
+                        {{ $step['icon'] }}
 
-            <div class="relative z-10">
+                    </div>
 
-                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-yellow-500/20 text-2xl sm:h-16 sm:w-16 sm:text-3xl">
-                    ⭐
+                    <span class="text-xl font-black text-white/10">
+
+                        {{ $step['number'] }}
+
+                    </span>
+
                 </div>
 
-                <h2 class="mx-auto mt-5 max-w-3xl text-3xl font-black leading-tight sm:mt-6 sm:text-4xl lg:text-5xl">
+                <h3 class="mt-5 text-lg font-black text-white">
 
-                    Nikmati Lebih Banyak Keuntungan sebagai Member
+                    {{ $step['title'] }}
 
-                </h2>
+                </h3>
 
-                <p class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-gray-300 sm:mt-5 sm:text-base">
+                <p class="mt-3 text-sm leading-relaxed text-gray-400">
 
-                    Buat akun untuk menyimpan riwayat transaksi, melihat status pesanan,
-                    mengakses dashboard, dan menikmati promo membership.
+                    {{ $step['description'] }}
 
                 </p>
 
-                <div class="mt-7 grid grid-cols-1 gap-3 sm:mt-8 sm:flex sm:flex-wrap sm:justify-center">
+            </article>
 
-                    @guest
+        @endforeach
 
-                        <a
-                            href="{{ route('register') }}"
-                            class="w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700 sm:w-auto sm:px-6 sm:py-4 sm:text-base">
+    </div>
 
-                            Daftar Sekarang
+</section>
 
-                        </a>
+{{-- =============================================================
+    PROMO CTA
+============================================================== --}}
+<section class="border-y border-white/10 bg-slate-900/55">
 
-                        <a
-                            href="{{ route('login') }}"
-                            class="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10 sm:w-auto sm:px-6 sm:py-4 sm:text-base">
+    <div class="mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:px-8">
 
-                            Login Akun
+        <div>
 
-                        </a>
+            <span class="app-badge app-badge-yellow">
 
-                    @else
+                🎁 Voucher & Promo
 
-                        <a
-                            href="{{ route('dashboard.index') }}"
-                            class="w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700 sm:w-auto sm:px-6 sm:py-4 sm:text-base">
+            </span>
 
-                            Buka Dashboard
+            <h2 class="mt-4 text-3xl font-black text-white sm:text-4xl">
 
-                        </a>
+                Periksa Promo Sebelum Melakukan Top Up
 
-                        <button
-                            type="button"
-                            onclick="showToast('info', 'Upgrade membership akan tersedia setelah backend terhubung.')"
-                            class="w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10 sm:w-auto sm:px-6 sm:py-4 sm:text-base">
+            </h2>
 
-                            Upgrade Membership
+            <p class="mt-4 max-w-3xl text-sm leading-relaxed text-gray-400 sm:text-base">
 
-                        </button>
+                Gunakan kode voucher yang sesuai dengan tipe akun Anda.
+                Tersedia campaign untuk guest, user login, dan member aktif.
 
-                    @endguest
+            </p>
 
-                </div>
+        </div>
+
+        <a
+            href="{{ route('promo.index') }}"
+            class="app-btn app-btn-primary">
+
+            Lihat Promo →
+
+        </a>
+
+    </div>
+
+</section>
+
+{{-- =============================================================
+    FINAL CTA
+============================================================== --}}
+<section class="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:px-8">
+
+    <article class="relative overflow-hidden rounded-[30px] border border-violet-500/20 bg-violet-500/10 p-6 sm:p-8 lg:p-10">
+
+        <div class="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-cyan-500/10 blur-3xl">
+        </div>
+
+        <div class="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+
+            <div>
+
+                <p class="app-kicker">
+                    Mulai Sekarang
+                </p>
+
+                <h2 class="mt-3 text-3xl font-black text-white sm:text-4xl">
+
+                    Siap Melakukan Top Up?
+
+                </h2>
+
+                <p class="mt-4 max-w-2xl text-sm leading-relaxed text-gray-300 sm:text-base">
+
+                    Buka katalog game dan pilih produk yang sesuai dengan kebutuhan Anda.
+
+                </p>
 
             </div>
 
-        </article>
+            <div class="flex flex-col gap-3 sm:flex-row">
 
-    </div>
+                <a
+                    href="{{ route('games.index') }}"
+                    class="app-btn app-btn-primary">
+
+                    🎮 Pilih Game
+
+                </a>
+
+                @guest
+
+                    <a
+                        href="{{ route('register') }}"
+                        class="app-btn app-btn-secondary">
+
+                        Buat Akun
+
+                    </a>
+
+                @endguest
+
+            </div>
+
+        </div>
+
+    </article>
 
 </section>
 
