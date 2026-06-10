@@ -53,8 +53,8 @@
         ====================================================== --}}
         <div
             :class="desktopSidebarCollapsed
-                ? 'lg:pl-23'
-                : 'lg:pl-74'"
+                ? 'lg:pl-[5.75rem]'
+                : 'lg:pl-[18.5rem]'"
             class="min-h-screen w-full max-w-full transition-[padding] duration-300">
 
             {{-- =================================================
@@ -63,7 +63,7 @@
             @include('components.navbar.superadmin-navbar')
 
             {{-- =================================================
-                PAGE CONTENT
+                MAIN CONTENT
             ================================================== --}}
             <main class="app-page w-full max-w-full overflow-x-hidden px-4 pb-28 pt-5 sm:px-5 lg:px-7 lg:pb-8 lg:pt-7">
 
@@ -78,6 +78,11 @@
         </div>
 
     </div>
+
+    {{-- =========================================================
+        MOBILE BOTTOM NAVIGATION
+    ========================================================== --}}
+    @include('components.navbar.superadmin-bottom-navbar')
 
     {{-- =========================================================
         SWEETALERT SESSION
@@ -119,7 +124,8 @@
                         );
 
                     this.desktopSidebarCollapsed =
-                        storedSidebarState === 'true';
+                        storedSidebarState ===
+                        'true';
 
                     this.openActiveRouteGroup();
                 },
@@ -127,7 +133,7 @@
                 toggleDesktopSidebar()
                 {
                     this.desktopSidebarCollapsed =
-                        !this.desktopSidebarCollapsed;
+                        ! this.desktopSidebarCollapsed;
 
                     localStorage.setItem(
                         'superadminSidebarCollapsed',
@@ -166,7 +172,7 @@
                 toggleGroup(group)
                 {
                     this.openGroups[group] =
-                        !this.openGroups[group];
+                        ! this.openGroups[group];
                 },
 
                 openActiveRouteGroup()
@@ -177,7 +183,7 @@
                                 '[data-superadmin-active-menu="true"]'
                             );
 
-                    if (!activeMenu)
+                    if (! activeMenu)
                     {
                         return;
                     }
@@ -197,8 +203,7 @@
                                 this.openGroups,
                                 group
                             )
-                    )
-                    {
+                    ) {
                         this.openGroups[group] =
                             true;
                     }

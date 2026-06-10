@@ -1,81 +1,87 @@
-<nav class="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-slate-900/95 backdrop-blur-xl lg:hidden">
+<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden">
 
-    <div class="grid grid-cols-5">
+    <div class="mx-auto grid max-w-lg grid-cols-5 gap-1">
 
         {{-- Dashboard --}}
         <a
             href="{{ route('superadmin.dashboard') }}"
-            class="flex flex-col items-center justify-center gap-1 py-3 text-xs transition
-                {{ request()->routeIs('superadmin.dashboard') ? 'text-violet-400' : 'text-gray-400 hover:text-violet-400' }}">
+            class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition min-[380px]:rounded-2xl min-[380px]:text-xs
+                {{ request()->routeIs('superadmin.dashboard')
+                    ? 'bg-violet-600 text-white'
+                    : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
-            <span class="text-xl">
+            <span class="text-base min-[380px]:text-lg">
                 📊
             </span>
 
-            <span>
+            <span class="truncate">
                 Panel
             </span>
 
         </a>
 
-        {{-- Admins --}}
+        {{-- Admin Accounts --}}
         <a
             href="{{ route('superadmin.admins.index') }}"
-            class="flex flex-col items-center justify-center gap-1 py-3 text-xs transition
-                {{ request()->routeIs('superadmin.admins.*') ? 'text-violet-400' : 'text-gray-400 hover:text-violet-400' }}">
+            class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition min-[380px]:rounded-2xl min-[380px]:text-xs
+                {{ request()->routeIs('superadmin.admins.*')
+                    ? 'bg-violet-600 text-white'
+                    : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
-            <span class="text-xl">
+            <span class="text-base min-[380px]:text-lg">
                 🛡️
             </span>
 
-            <span>
+            <span class="truncate">
                 Admin
             </span>
 
         </a>
 
-        {{-- Settings --}}
+        {{-- User Dashboard Preview --}}
         <a
-            href="{{ route('superadmin.settings.index') }}"
-            class="relative flex flex-col items-center justify-center gap-1 py-3 text-xs text-white">
+            href="{{ route('dashboard.index') }}"
+            class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-cyan-500/10 px-1 py-2 text-[10px] font-semibold text-cyan-300 transition hover:bg-cyan-500/20 min-[380px]:rounded-2xl min-[380px]:text-xs">
 
-            <div class="absolute -top-6 flex h-16 w-16 items-center justify-center rounded-full border-4 border-slate-950 bg-violet-600 text-2xl shadow-2xl">
-                ⚙️
-            </div>
+            <span class="text-base min-[380px]:text-lg">
+                👤
+            </span>
 
-            <span class="mt-9">
-                Settings
+            <span class="truncate">
+                User View
             </span>
 
         </a>
 
         {{-- Logs --}}
         <a
-            href="{{ route('superadmin.logs.index') }}"
-            class="flex flex-col items-center justify-center gap-1 py-3 text-xs transition
-                {{ request()->routeIs('superadmin.logs.*') ? 'text-violet-400' : 'text-gray-400 hover:text-violet-400' }}">
+            href="{{ route('superadmin.activity-logs.index') }}"
+            class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition min-[380px]:rounded-2xl min-[380px]:text-xs
+                {{ request()->routeIs('superadmin.activity-logs.*')
+                    ? 'bg-violet-600 text-white'
+                    : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
-            <span class="text-xl">
+            <span class="text-base min-[380px]:text-lg">
                 📜
             </span>
 
-            <span>
+            <span class="truncate">
                 Logs
             </span>
 
         </a>
 
-        {{-- Menu --}}
+        {{-- Full Menu --}}
         <button
             type="button"
-            onclick="openSuperadminMobileSidebar()"
-            class="flex flex-col items-center justify-center gap-1 py-3 text-xs text-gray-400 transition hover:text-violet-400">
+            @click="openMobileSidebar()"
+            class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold text-gray-400 transition hover:bg-white/5 hover:text-white min-[380px]:rounded-2xl min-[380px]:text-xs">
 
-            <span class="text-xl">
+            <span class="text-base min-[380px]:text-lg">
                 ☰
             </span>
 
-            <span>
+            <span class="truncate">
                 Menu
             </span>
 
