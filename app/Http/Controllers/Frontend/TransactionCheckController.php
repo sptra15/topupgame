@@ -23,11 +23,31 @@ class TransactionCheckController extends Controller
      */
     public function index(): View
     {
-        return view('pages.public.transaction-check', [
-            'title' => 'Cek Transaksi - IBAYSTORE',
-            'transaction' => null,
-            'statusMeta' => null,
-        ]);
+        return view(
+            'pages.public.transaction-check',
+            [
+                'title' =>
+                    'Cek Transaksi - IBAYSTORE',
+
+                'transaction' =>
+                    null,
+
+                'statusMeta' =>
+                    null,
+
+                'effectiveStatus' =>
+                    null,
+
+                'isLocallyExpired' =>
+                    false,
+
+                'canPay' =>
+                    false,
+
+                'notFound' =>
+                    false,
+            ]
+        );
     }
 
     /**
@@ -51,89 +71,226 @@ class TransactionCheckController extends Controller
                 ],
             ],
             [
-                'invoice_code.required' => 'Nomor invoice wajib diisi.',
-                'invoice_code.max' => 'Nomor invoice maksimal terdiri dari 80 karakter.',
+                'invoice_code.required' =>
+                    'Nomor invoice wajib diisi.',
 
-                'customer_email.required' => 'Email transaksi wajib diisi.',
-                'customer_email.email' => 'Format email belum valid.',
-                'customer_email.max' => 'Email maksimal terdiri dari 255 karakter.',
+                'invoice_code.max' =>
+                    'Nomor invoice maksimal terdiri dari 80 karakter.',
+
+                'customer_email.required' =>
+                    'Email transaksi wajib diisi.',
+
+                'customer_email.email' =>
+                    'Format email belum valid.',
+
+                'customer_email.max' =>
+                    'Email maksimal terdiri dari 255 karakter.',
             ]
         );
 
         $transaction = $this
             ->transactionService
             ->findPublicTransaction(
-                invoiceCode: $validated['invoice_code'],
-                customerEmail: $validated['customer_email'],
+                invoiceCode:
+                    $validated['invoice_code'],
+
+                customerEmail:
+                    $validated['customer_email'],
             );
 
-        return view('pages.public.transaction-check', [
-            'title' => 'Cek Transaksi - IBAYSTORE',
-            'transaction' => $transaction,
+        if (! $transaction) {
+            return view(
+                'pages.public.transaction-check',
+                [
+                    'title' =>
+                        'Cek Transaksi - IBAYSTORE',
 
-            'statusMeta' => $transaction
-                ? $this->statusMeta($transaction)
-                : null,
+                    'transaction' =>
+                        null,
 
-            'notFound' => ! $transaction,
-        ]);
+                    'statusMeta' =>
+                        null,
+
+                    'effectiveStatus' =>
+                        null,
+
+                    'isLocallyExpired' =>
+                        false,
+
+                    'canPay' =>
+                        false,
+
+                    'notFound' =>
+                        true,
+                ]
+            );
+        }
+
+        /**
+         * Invoice pending yang sudah melewati expires_at
+         * dianggap kedaluwarsa pada tampilan.
+         */
+        $isLocallyExpired =
+            $transaction->isPending()
+            && $transaction->expires_at?->isPast();
+
+        $effectiveStatus =
+            $isLocallyExpired
+                ? Transaction::STATUS_EXPIRED
+                : $transaction->status;
+
+        $canPay =
+            $transaction->isPending()
+            && ! $isLocallyExpired;
+
+        return view(
+            'pages.public.transaction-check',
+            [
+                'title' =>
+                    'Cek Transaksi - IBAYSTORE',
+
+                'transaction' =>
+                    $transaction,
+
+                'statusMeta' =>
+                    $this->statusMeta(
+                        $effectiveStatus
+                    ),
+
+                'effectiveStatus' =>
+                    $effectiveStatus,
+
+                'isLocallyExpired' =>
+                    $isLocallyExpired,
+
+                'canPay' =>
+                    $canPay,
+
+                'notFound' =>
+                    false,
+            ]
+        );
     }
 
     /**
-     * Menyiapkan tampilan status.
+     * Menyiapkan tampilan status transaksi.
      *
      * @return array<string, string>
      */
     private function statusMeta(
-        Transaction $transaction
+        string $status
     ): array {
-        return match ($transaction->status) {
+        return match ($status) {
             Transaction::STATUS_PAID => [
-                'label' => 'Pembayaran Diterima',
-                'icon' => '✅',
-                'class' => 'border-green-500/20 bg-green-500/10 text-green-300',
+                'label' =>
+                    'Pembayaran Diterima',
+
+                'description' =>
+                    'Pembayaran berhasil diterima dan pesanan akan segera diproses.',
+
+                'icon' =>
+                    '✅',
+
+                'class' =>
+                    'border-green-500/20 bg-green-500/10 text-green-300',
             ],
 
             Transaction::STATUS_PROCESSING => [
-                'label' => 'Sedang Diproses',
-                'icon' => '⚙️',
-                'class' => 'border-blue-500/20 bg-blue-500/10 text-blue-300',
+                'label' =>
+                    'Sedang Diproses',
+
+                'description' =>
+                    'Pesanan sedang dikirim menuju provider.',
+
+                'icon' =>
+                    '⚙️',
+
+                'class' =>
+                    'border-blue-500/20 bg-blue-500/10 text-blue-300',
             ],
 
             Transaction::STATUS_SUCCESS => [
-                'label' => 'Berhasil',
-                'icon' => '🎉',
-                'class' => 'border-green-500/20 bg-green-500/10 text-green-300',
+                'label' =>
+                    'Top Up Berhasil',
+
+                'description' =>
+                    'Pesanan berhasil dikirim menuju akun tujuan.',
+
+                'icon' =>
+                    '🎉',
+
+                'class' =>
+                    'border-green-500/20 bg-green-500/10 text-green-300',
             ],
 
             Transaction::STATUS_FAILED => [
-                'label' => 'Gagal',
-                'icon' => '❌',
-                'class' => 'border-red-500/20 bg-red-500/10 text-red-300',
+                'label' =>
+                    'Transaksi Gagal',
+
+                'description' =>
+                    'Pesanan gagal diproses. Silakan hubungi customer support.',
+
+                'icon' =>
+                    '❌',
+
+                'class' =>
+                    'border-red-500/20 bg-red-500/10 text-red-300',
             ],
 
             Transaction::STATUS_EXPIRED => [
-                'label' => 'Kedaluwarsa',
-                'icon' => '⌛',
-                'class' => 'border-orange-500/20 bg-orange-500/10 text-orange-300',
+                'label' =>
+                    'Invoice Kedaluwarsa',
+
+                'description' =>
+                    'Batas waktu pembayaran telah berakhir.',
+
+                'icon' =>
+                    '⌛',
+
+                'class' =>
+                    'border-orange-500/20 bg-orange-500/10 text-orange-300',
             ],
 
             Transaction::STATUS_CANCELLED => [
-                'label' => 'Dibatalkan',
-                'icon' => '🚫',
-                'class' => 'border-gray-500/20 bg-gray-500/10 text-gray-300',
+                'label' =>
+                    'Dibatalkan',
+
+                'description' =>
+                    'Transaksi telah dibatalkan.',
+
+                'icon' =>
+                    '🚫',
+
+                'class' =>
+                    'border-gray-500/20 bg-gray-500/10 text-gray-300',
             ],
 
             Transaction::STATUS_REFUNDED => [
-                'label' => 'Refund',
-                'icon' => '💸',
-                'class' => 'border-cyan-500/20 bg-cyan-500/10 text-cyan-300',
+                'label' =>
+                    'Dana Dikembalikan',
+
+                'description' =>
+                    'Dana transaksi telah dikembalikan.',
+
+                'icon' =>
+                    '💸',
+
+                'class' =>
+                    'border-cyan-500/20 bg-cyan-500/10 text-cyan-300',
             ],
 
             default => [
-                'label' => 'Menunggu Pembayaran',
-                'icon' => '⏳',
-                'class' => 'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+                'label' =>
+                    'Menunggu Pembayaran',
+
+                'description' =>
+                    'Invoice berhasil dibuat dan masih menunggu pembayaran.',
+
+                'icon' =>
+                    '⏳',
+
+                'class' =>
+                    'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
             ],
         };
     }
