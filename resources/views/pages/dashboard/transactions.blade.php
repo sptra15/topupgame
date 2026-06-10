@@ -298,7 +298,7 @@
 
                     {{-- Action --}}
                     <a
-                        href="{{ route('transactions.check') }}"
+                        href="{{ route('transaction.check') }}"
                         class="inline-flex w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-bold transition hover:bg-white/10 xl:w-auto">
 
                         Lihat Detail

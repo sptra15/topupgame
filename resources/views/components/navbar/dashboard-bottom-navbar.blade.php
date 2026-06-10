@@ -51,15 +51,18 @@
         </a>
 
         <a
-            href="{{ route('promo.index') }}"
-            class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold text-gray-400 transition hover:bg-white/5 hover:text-white min-[380px]:rounded-2xl min-[380px]:text-xs">
+            href="{{ route('dashboard.membership') }}"
+            class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold transition min-[380px]:rounded-2xl min-[380px]:text-xs
+                {{ request()->routeIs('dashboard.membership*')
+                    ? 'bg-violet-600 text-white'
+                    : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
             <span class="text-base min-[380px]:text-lg">
-                🎁
+                💎
             </span>
 
             <span class="truncate">
-                Promo
+                Member
             </span>
 
         </a>

@@ -1,3 +1,11 @@
+@php
+    $authUser =
+        auth()->user();
+
+    $isLoggedIn =
+        auth()->check();
+@endphp
+
 <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden">
 
     <div class="mx-auto grid max-w-lg grid-cols-4 gap-1">
@@ -56,7 +64,7 @@
         @auth
 
             <a
-                href="{{ route('dashboard.index') }}"
+                href="{{ route('panel') }}"
                 class="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[10px] font-semibold text-gray-400 transition hover:bg-white/5 hover:text-white min-[380px]:rounded-2xl min-[380px]:px-2 min-[380px]:py-2.5 min-[380px]:text-xs">
 
                 <span class="text-base min-[380px]:text-lg">
@@ -64,7 +72,7 @@
                 </span>
 
                 <span class="truncate">
-                    Account
+                    Panel
                 </span>
 
             </a>
