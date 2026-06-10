@@ -2,218 +2,463 @@
 
 @section('content')
 
-<section class="w-full max-w-full space-y-6 overflow-hidden lg:space-y-8">
+<section class="app-content-stack w-full max-w-full">
 
-    <x-ui.page-header
-        title="Wallet"
-        description="Kelola saldo wallet untuk pembayaran top up yang lebih cepat."
-        icon="💰">
+    {{-- =========================================================
+        PAGE HEADER
+    ========================================================== --}}
+    <div class="app-page-header">
 
-        <x-slot name="action">
+        <div>
 
-            <x-ui.primary-button onclick="openModal('topupWalletModal')">
-                + Isi Saldo
-            </x-ui.primary-button>
-
-        </x-slot>
-
-    </x-ui.page-header>
-
-    {{-- Wallet Banner --}}
-    <div class="relative overflow-hidden rounded-[28px] border border-white/10 bg-linear-to-r from-violet-600 to-cyan-500 p-6 sm:rounded-[40px] sm:p-8 lg:p-10">
-
-        <div class="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/10"></div>
-
-        <div class="relative z-10">
-
-            <span class="mb-4 inline-flex rounded-full bg-white/20 px-4 py-2 text-sm">
-                Saldo Wallet
-            </span>
-
-            <h2 class="text-4xl font-black sm:text-5xl lg:text-6xl">
-                Rp 185.000
-            </h2>
-
-            <p class="mt-4 max-w-xl leading-relaxed text-white/80">
-                Gunakan saldo wallet untuk mempercepat pembayaran top up tanpa perlu memilih payment gateway kembali.
+            <p class="app-kicker">
+                Customer Wallet
             </p>
+
+            <h1 class="app-title mt-3">
+                Wallet Saya
+            </h1>
+
+            <p class="app-description mt-3">
+                Pantau saldo dan seluruh riwayat mutasi wallet akun Anda.
+            </p>
+
+        </div>
+
+        <div class="app-page-header-actions">
+
+            <button
+                type="button"
+                onclick="showToast(
+                    'info',
+                    'Fitur deposit wallet akan dihubungkan dengan payment gateway pada tahap backend berikutnya.'
+                )"
+                class="app-btn app-btn-primary">
+
+                💰 Deposit Saldo
+
+            </button>
 
         </div>
 
     </div>
 
-    {{-- Stats --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 sm:gap-6">
+    {{-- =========================================================
+        BALANCE HERO
+    ========================================================== --}}
+    <article class="relative overflow-hidden rounded-[30px] border border-violet-500/20 bg-linear-to-r from-violet-700 via-violet-950 to-slate-900 p-5 sm:p-7 lg:p-8">
 
-        @include('components.cards.statistic-card',[
-            'title' => 'Wallet Balance',
-            'value' => 'Rp 185K',
-            'growth' => '12',
-            'icon' => '💰'
-        ])
+        <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl">
+        </div>
 
-        @include('components.cards.statistic-card',[
-            'title' => 'Total Top Up',
-            'value' => 'Rp 780K',
-            'growth' => '16',
-            'icon' => '⬆️'
-        ])
+        <div class="pointer-events-none absolute -bottom-20 left-16 h-56 w-56 rounded-full bg-violet-300/10 blur-3xl">
+        </div>
 
-        @include('components.cards.statistic-card',[
-            'title' => 'Wallet Usage',
-            'value' => 'Rp 595K',
-            'growth' => '8',
-            'icon' => '⬇️'
-        ])
+        <div class="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 
-        @include('components.cards.statistic-card',[
-            'title' => 'Cashback',
-            'value' => 'Rp 42K',
-            'growth' => '24',
-            'icon' => '🎁'
-        ])
+            <div>
+
+                <p class="text-sm font-semibold text-violet-100/70">
+                    Saldo Wallet Tersedia
+                </p>
+
+                <h2 class="mt-3 wrap-break-word text-4xl font-black text-white sm:text-5xl">
+
+                    Rp {{ number_format(
+                        $statistics['current_balance'],
+                        0,
+                        ',',
+                        '.'
+                    ) }}
+
+                </h2>
+
+                <p class="mt-4 max-w-2xl text-sm leading-relaxed text-violet-100/70">
+                    Saldo wallet dapat digunakan setelah modul pembayaran wallet
+                    diaktifkan pada tahap backend transaksi.
+                </p>
+
+            </div>
+
+            <div class="flex h-20 w-20 items-center justify-center rounded-[26px] border border-white/10 bg-white/10 text-4xl backdrop-blur-xl">
+                💰
+            </div>
+
+        </div>
+
+    </article>
+
+    {{-- =========================================================
+        STATISTICS
+    ========================================================== --}}
+    <div class="grid grid-cols-1 gap-4 min-[390px]:grid-cols-2 xl:grid-cols-4">
+
+        @foreach ([
+            [
+                'label' =>
+                    'Saldo Saat Ini',
+
+                'value' =>
+                    'Rp '
+                    .number_format(
+                        $statistics['current_balance'],
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'icon' =>
+                    '💰',
+
+                'class' =>
+                    'text-violet-300',
+            ],
+            [
+                'label' =>
+                    'Total Saldo Masuk',
+
+                'value' =>
+                    'Rp '
+                    .number_format(
+                        $statistics['total_credit'],
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'icon' =>
+                    '📥',
+
+                'class' =>
+                    'text-green-300',
+            ],
+            [
+                'label' =>
+                    'Total Saldo Keluar',
+
+                'value' =>
+                    'Rp '
+                    .number_format(
+                        $statistics['total_debit'],
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'icon' =>
+                    '📤',
+
+                'class' =>
+                    'text-red-300',
+            ],
+            [
+                'label' =>
+                    'Jumlah Mutasi',
+
+                'value' =>
+                    number_format(
+                        $statistics['transaction_count'],
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'icon' =>
+                    '🧾',
+
+                'class' =>
+                    'text-cyan-300',
+            ],
+        ] as $stat)
+
+            <article class="app-card p-4 sm:p-5">
+
+                <div class="text-2xl">
+                    {{ $stat['icon'] }}
+                </div>
+
+                <p class="mt-4 text-xs leading-relaxed text-gray-500">
+                    {{ $stat['label'] }}
+                </p>
+
+                <h3 class="mt-2 wrap-break-word text-xl font-black {{ $stat['class'] }} sm:text-2xl">
+                    {{ $stat['value'] }}
+                </h3>
+
+            </article>
+
+        @endforeach
 
     </div>
 
-    {{-- History --}}
-    <x-ui.card>
+    {{-- =========================================================
+        FILTER
+    ========================================================== --}}
+    <form
+        action="{{ route('dashboard.wallet') }}"
+        method="GET"
+        class="app-card p-5 sm:p-6">
 
-        <x-ui.section-header
-            title="Wallet History"
-            description="Riwayat saldo masuk dan saldo keluar."/>
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
 
-        <div class="space-y-4">
+            <div>
 
-            @php
-                $histories = [
-                    ['title' => 'Top Up Wallet', 'date' => '26 Mei 2026, 10:00', 'amount' => '+ Rp 100.000', 'type' => 'income', 'icon' => '⬆️'],
-                    ['title' => 'Pembayaran Mobile Legends', 'date' => '26 Mei 2026, 20:30', 'amount' => '- Rp 40.000', 'type' => 'expense', 'icon' => '🎮'],
-                    ['title' => 'Cashback Member Gold', 'date' => '25 Mei 2026, 12:45', 'amount' => '+ Rp 5.000', 'type' => 'income', 'icon' => '🎁'],
-                    ['title' => 'Pembayaran Free Fire', 'date' => '24 Mei 2026, 18:10', 'amount' => '- Rp 25.000', 'type' => 'expense', 'icon' => '🔥'],
-                ];
-            @endphp
+                <label
+                    for="wallet_search"
+                    class="app-label">
 
-            @foreach($histories as $history)
+                    Cari Mutasi
 
-                <div class="flex items-center justify-between gap-5 rounded-3xl bg-white/5 p-5">
+                </label>
 
-                    <div class="flex min-w-0 items-center gap-4">
+                <input
+                    id="wallet_search"
+                    name="q"
+                    type="search"
+                    value="{{ $keyword }}"
+                    placeholder="Cari deskripsi atau referensi..."
+                    class="app-input mt-3">
 
-                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-2xl">
-                            {{ $history['icon'] }}
+            </div>
+
+            <div>
+
+                <label
+                    for="wallet_type"
+                    class="app-label">
+
+                    Jenis Mutasi
+
+                </label>
+
+                <select
+                    id="wallet_type"
+                    name="type"
+                    class="app-input mt-3">
+
+                    <option
+                        value="all"
+                        @selected(
+                            $selectedType
+                            ===
+                            'all'
+                        )>
+
+                        Semua Mutasi
+
+                    </option>
+
+                    <option
+                        value="credit"
+                        @selected(
+                            $selectedType
+                            ===
+                            'credit'
+                        )>
+
+                        Saldo Masuk
+
+                    </option>
+
+                    <option
+                        value="debit"
+                        @selected(
+                            $selectedType
+                            ===
+                            'debit'
+                        )>
+
+                        Saldo Keluar
+
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="flex flex-col gap-3 lg:justify-end">
+
+                <button
+                    type="submit"
+                    class="app-btn app-btn-primary">
+
+                    🔍 Cari
+
+                </button>
+
+                <a
+                    href="{{ route('dashboard.wallet') }}"
+                    class="app-btn app-btn-secondary">
+
+                    Reset
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </form>
+
+    {{-- =========================================================
+        WALLET HISTORY
+    ========================================================== --}}
+    <article class="app-card overflow-hidden">
+
+        <header class="border-b border-white/10 px-5 py-5 sm:px-6">
+
+            <h2 class="text-xl font-black text-white">
+                Riwayat Mutasi Wallet
+            </h2>
+
+            <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                Seluruh perubahan saldo akun tercatat pada halaman ini.
+            </p>
+
+        </header>
+
+        <div class="space-y-3 p-4 sm:p-5">
+
+            @forelse ($walletTransactions as $walletTransaction)
+
+                <article class="rounded-3xl border border-white/10 bg-white/5 p-4 transition hover:border-violet-500/30 hover:bg-white/8 sm:p-5">
+
+                    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+
+                        <div class="flex min-w-0 items-start gap-4">
+
+                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border {{ $walletTransaction->isCredit()
+                                ? 'border-green-500/20 bg-green-500/10'
+                                : 'border-red-500/20 bg-red-500/10' }} text-xl">
+
+                                {{ $walletTransaction->isCredit()
+                                    ? '📥'
+                                    : '📤' }}
+
+                            </div>
+
+                            <div class="min-w-0">
+
+                                <div class="flex flex-wrap items-center gap-2">
+
+                                    <h3 class="wrap-break-word font-black text-white">
+                                        {{ $walletTransaction->description }}
+                                    </h3>
+
+                                    <span class="rounded-full border px-3 py-1 text-[10px] font-black {{ $walletTransaction->isCredit()
+                                        ? 'border-green-500/20 bg-green-500/10 text-green-300'
+                                        : 'border-red-500/20 bg-red-500/10 text-red-300' }}">
+
+                                        {{ $walletTransaction->typeLabel() }}
+
+                                    </span>
+
+                                </div>
+
+                                @if ($walletTransaction->reference_id)
+
+                                    <p class="mt-2 wrap-break-word text-xs font-bold text-violet-300">
+
+                                        Ref:
+                                        {{ $walletTransaction->reference_id }}
+
+                                    </p>
+
+                                @endif
+
+                                <p class="mt-2 text-xs text-gray-500">
+
+                                    {{ $walletTransaction->created_at->format(
+                                        'd M Y, H:i'
+                                    ) }}
+
+                                </p>
+
+                            </div>
+
                         </div>
 
-                        <div class="min-w-0">
+                        <div class="grid grid-cols-2 gap-3 lg:min-w-80">
 
-                            <h3 class="font-bold">
-                                {{ $history['title'] }}
-                            </h3>
+                            <div class="rounded-2xl border border-white/10 bg-white/5 p-3">
 
-                            <p class="mt-1 text-sm text-gray-400">
-                                {{ $history['date'] }}
-                            </p>
+                                <p class="text-[11px] text-gray-500">
+                                    Nominal
+                                </p>
+
+                                <p class="mt-1 wrap-break-word text-sm font-black {{ $walletTransaction->isCredit()
+                                    ? 'text-green-300'
+                                    : 'text-red-300' }}">
+
+                                    {{ $walletTransaction->amountPrefix() }}
+                                    Rp {{ number_format(
+                                        (float) $walletTransaction->amount,
+                                        0,
+                                        ',',
+                                        '.'
+                                    ) }}
+
+                                </p>
+
+                            </div>
+
+                            <div class="rounded-2xl border border-white/10 bg-white/5 p-3">
+
+                                <p class="text-[11px] text-gray-500">
+                                    Saldo Akhir
+                                </p>
+
+                                <p class="mt-1 wrap-break-word text-sm font-black text-gray-200">
+
+                                    Rp {{ number_format(
+                                        (float) $walletTransaction->balance_after,
+                                        0,
+                                        ',',
+                                        '.'
+                                    ) }}
+
+                                </p>
+
+                            </div>
 
                         </div>
 
                     </div>
 
-                    <span class="whitespace-nowrap font-black {{ $history['type'] === 'income' ? 'text-green-400' : 'text-red-400' }}">
-                        {{ $history['amount'] }}
-                    </span>
+                </article>
 
-                </div>
+            @empty
 
-            @endforeach
+                <article class="rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
+
+                    <div class="text-4xl">
+                        💰
+                    </div>
+
+                    <h3 class="mt-4 text-lg font-black text-white">
+                        Mutasi Wallet Belum Tersedia
+                    </h3>
+
+                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                        Perubahan saldo wallet akan tampil pada halaman ini.
+                    </p>
+
+                </article>
+
+            @endforelse
 
         </div>
 
-    </x-ui.card>
+        @if ($walletTransactions->hasPages())
+
+            <x-paginations.pagination
+                :paginator="$walletTransactions"
+            />
+
+        @endif
+
+    </article>
 
 </section>
-
-{{-- Top Up Wallet Modal --}}
-<x-modals.modal id="topupWalletModal">
-
-    <x-modals.modal-header>
-
-        <h2 class="text-2xl font-black">
-            Isi Saldo Wallet
-        </h2>
-
-        <p class="mt-2 text-gray-400">
-            Pilih nominal dan metode pembayaran wallet.
-        </p>
-
-    </x-modals.modal-header>
-
-    <x-modals.modal-body>
-
-        <form class="space-y-5">
-
-            <x-forms.select
-                label="Nominal Saldo"
-                name="wallet_amount"
-                placeholder="Pilih nominal saldo"
-                icon="💰">
-
-                <option value="50000" class="bg-slate-900 text-white">
-                    Rp 50.000
-                </option>
-
-                <option value="100000" class="bg-slate-900 text-white">
-                    Rp 100.000
-                </option>
-
-                <option value="250000" class="bg-slate-900 text-white">
-                    Rp 250.000
-                </option>
-
-                <option value="500000" class="bg-slate-900 text-white">
-                    Rp 500.000
-                </option>
-
-            </x-forms.select>
-
-            <x-forms.select
-                label="Metode Pembayaran"
-                name="payment_method"
-                placeholder="Pilih metode pembayaran"
-                icon="💳">
-
-                <option value="qris" class="bg-slate-900 text-white">
-                    QRIS
-                </option>
-
-                <option value="dana" class="bg-slate-900 text-white">
-                    DANA
-                </option>
-
-                <option value="ovo" class="bg-slate-900 text-white">
-                    OVO
-                </option>
-
-                <option value="virtual-account" class="bg-slate-900 text-white">
-                    Virtual Account
-                </option>
-
-            </x-forms.select>
-
-        </form>
-
-    </x-modals.modal-body>
-
-    <x-modals.modal-footer>
-
-        <x-ui.secondary-button onclick="closeModal()">
-            Cancel
-        </x-ui.secondary-button>
-
-        <x-ui.primary-button onclick="showToast('success','Permintaan isi saldo wallet berhasil dibuat.'); closeModal();">
-            Lanjut Bayar
-        </x-ui.primary-button>
-
-    </x-modals.modal-footer>
-
-</x-modals.modal>
 
 @endsection

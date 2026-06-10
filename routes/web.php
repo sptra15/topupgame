@@ -17,7 +17,13 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Dashboard\MembershipController;
+use App\Http\Controllers\Dashboard\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Dashboard\TransactionController as CustomerTransactionController;
+use App\Http\Controllers\Dashboard\ProfileController as CustomerProfileController;
+use App\Http\Controllers\Dashboard\SettingsController as CustomerSettingsController;
 use App\Http\Controllers\DashboardRedirectController;
+use App\Http\Controllers\Dashboard\NotificationController as CustomerNotificationController;
+use App\Http\Controllers\Dashboard\WalletController as CustomerWalletController;
 use App\Http\Controllers\Frontend\GuestCheckoutController;
 use App\Http\Controllers\Frontend\PaymentStatusController;
 use App\Http\Controllers\Frontend\PromoController as FrontendPromoController;
@@ -359,10 +365,10 @@ Route::middleware([
         |--------------------------------------------------------------------------
         */
 
-        Route::view(
-            '/',
-            'pages.dashboard.index'
-        )
+        Route::get('/', [
+            CustomerDashboardController::class,
+            'index',
+        ])
             ->name('index');
 
         /*
@@ -371,23 +377,62 @@ Route::middleware([
         |--------------------------------------------------------------------------
         */
 
-        Route::view(
-            '/transactions',
-            'pages.dashboard.transactions'
-        )
+        Route::get('/transactions', [
+            CustomerTransactionController::class,
+            'index',
+        ])
             ->name('transactions');
+
+        Route::get('/transactions/{transaction}', [
+            CustomerTransactionController::class,
+            'show',
+        ])
+            ->whereNumber(
+                'transaction'
+            )
+            ->name('transactions.show');
 
         /*
         |--------------------------------------------------------------------------
-        | Wallet
+        | CUSTOMER WALLET
         |--------------------------------------------------------------------------
         */
 
-        Route::view(
-            '/wallet',
-            'pages.dashboard.wallet'
-        )
+        Route::get('/wallet', [
+            CustomerWalletController::class,
+            'index',
+        ])
             ->name('wallet');
+
+        /*
+        |--------------------------------------------------------------------------
+        | CUSTOMER NOTIFICATIONS
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get('/notifications', [
+            CustomerNotificationController::class,
+            'index',
+        ])
+            ->name('notifications');
+
+        Route::patch('/notifications/read-all', [
+            CustomerNotificationController::class,
+            'markAllAsRead',
+        ])
+            ->name('notifications.read-all');
+
+        Route::patch('/notifications/{notification}/read', [
+            CustomerNotificationController::class,
+            'markAsRead',
+        ])
+            ->name('notifications.read');
+
+        Route::delete('/notifications/{notification}', [
+            CustomerNotificationController::class,
+            'destroy',
+        ])
+            ->name('notifications.destroy');
 
         /*
         |--------------------------------------------------------------------------
@@ -447,39 +492,69 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Notifications
+        | CUSTOMER PROFILE
         |--------------------------------------------------------------------------
         */
 
-        Route::view(
-            '/notifications',
-            'pages.dashboard.notifications'
-        )
-            ->name('notifications');
+        Route::get('/profile', [
+            CustomerProfileController::class,
+            'show',
+        ])
+            ->name('profile');
+
+        Route::patch('/profile', [
+            CustomerProfileController::class,
+            'updateProfile',
+        ])
+            ->name('profile.update');
+
+        Route::post('/profile/avatar', [
+            CustomerProfileController::class,
+            'updateAvatar',
+        ])
+            ->name('profile.avatar.update');
+
+        Route::delete('/profile/avatar', [
+            CustomerProfileController::class,
+            'destroyAvatar',
+        ])
+            ->name('profile.avatar.destroy');
+
+        Route::put('/profile/password', [
+            CustomerProfileController::class,
+            'updatePassword',
+        ])
+            ->name('profile.password.update');
+
+        Route::post('/profile/logout-other-devices', [
+            CustomerProfileController::class,
+            'logoutOtherDevices',
+        ])
+            ->name('profile.logout-other-devices');
 
         /*
         |--------------------------------------------------------------------------
-        | Settings
+        | CUSTOMER SETTINGS
         |--------------------------------------------------------------------------
         */
 
-        Route::view(
-            '/settings',
-            'pages.dashboard.settings'
-        )
+        Route::get('/settings', [
+            CustomerSettingsController::class,
+            'show',
+        ])
             ->name('settings');
 
-        /*
-        |--------------------------------------------------------------------------
-        | Profile
-        |--------------------------------------------------------------------------
-        */
+        Route::put('/settings', [
+            CustomerSettingsController::class,
+            'update',
+        ])
+            ->name('settings.update');
 
-        Route::view(
-            '/profile',
-            'pages.dashboard.profile'
-        )
-            ->name('profile');
+        Route::delete('/settings/reset', [
+            CustomerSettingsController::class,
+            'reset',
+        ])
+            ->name('settings.reset');
     });
 
 /*

@@ -3,82 +3,121 @@
 @section('content')
 
 @php
-    $recentTransactions = [
-        [
-            'invoice' => 'INV-2026-0001',
-            'game' => 'Mobile Legends',
-            'product' => '172 Diamond',
-            'price' => 'Rp 41.500',
-            'date' => '28 Mei 2026, 14:32 WIB',
-            'status' => 'success',
-            'icon' => '⚔️',
-            'iconClass' => 'bg-violet-500/20',
-        ],
-        [
-            'invoice' => 'INV-2026-0002',
-            'game' => 'Free Fire',
-            'product' => '355 Diamond',
-            'price' => 'Rp 53.000',
-            'date' => '28 Mei 2026, 15:04 WIB',
-            'status' => 'processing',
-            'icon' => '🔥',
-            'iconClass' => 'bg-red-500/20',
-        ],
-        [
-            'invoice' => 'INV-2026-0003',
-            'game' => 'PUBG Mobile',
-            'product' => '325 UC',
-            'price' => 'Rp 79.000',
-            'date' => '28 Mei 2026, 15:20 WIB',
-            'status' => 'pending',
-            'icon' => '🎯',
-            'iconClass' => 'bg-yellow-500/20',
-        ],
-    ];
+    $userName =
+        trim(
+            (string) $user->name
+        );
+
+    $userInitials =
+        collect(
+            preg_split(
+                '/\s+/',
+                $userName
+            ) ?: []
+        )
+            ->filter()
+            ->take(2)
+            ->map(
+                fn (string $word): string =>
+                    strtoupper(
+                        substr(
+                            $word,
+                            0,
+                            1
+                        )
+                    )
+            )
+            ->implode('');
+
+    $userInitials =
+        $userInitials !== ''
+            ? $userInitials
+            : 'U';
+
+    $isMember =
+        $user->isMemberActive();
 @endphp
 
-<section class="w-full max-w-full space-y-6 overflow-hidden">
+<section class="app-content-stack w-full max-w-full">
 
     {{-- =========================================================
         PAGE HEADER
     ========================================================== --}}
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="app-page-header">
 
-        <div class="min-w-0">
+        <div>
 
-            <p class="text-xs font-semibold uppercase tracking-widest text-violet-400 sm:text-sm">
-                User Dashboard
+            <p class="app-kicker">
+                Customer Dashboard
             </p>
 
-            <h1 class="mt-2 text-3xl font-black leading-tight sm:text-4xl">
+            <h1 class="app-title mt-3">
                 Ringkasan Akun
             </h1>
 
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-gray-400 sm:text-base">
-                Pantau transaksi, akses promo, dan lakukan top up dengan lebih mudah.
+            <p class="app-description mt-3">
+                Pantau transaksi, akses promo, dan lakukan top up game
+                menggunakan akun IBAYSTORE Anda.
             </p>
 
         </div>
 
-        <a
-            href="{{ route('games.index') }}"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700 sm:w-auto sm:px-6 sm:py-4">
+        <div class="app-page-header-actions">
 
-            🎮 Top Up Sekarang
+            <a
+                href="{{ route('games.index') }}"
+                class="app-btn app-btn-primary">
 
-        </a>
+                🎮 Top Up Sekarang
+
+            </a>
+
+        </div>
 
     </div>
 
     {{-- =========================================================
-        HERO PROFILE
+        SUPER ADMIN PREVIEW NOTICE
     ========================================================== --}}
-    <article class="relative overflow-hidden rounded-[26px] border border-violet-500/20 bg-linear-to-r from-violet-700 via-violet-950 to-slate-900 p-5 sm:rounded-[38px] sm:p-7 lg:p-8">
+    @if ($isSuperAdminPreview)
 
-        <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl">
+        <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-5">
+
+            <div class="flex items-start gap-3">
+
+                <div class="text-xl">
+                    👁️
+                </div>
+
+                <div>
+
+                    <h2 class="font-black text-violet-200">
+                        Mode Preview Super Admin
+                    </h2>
+
+                    <p class="mt-2 text-sm leading-relaxed text-violet-100/70">
+                        Halaman ini menampilkan dashboard customer berdasarkan akun
+                        super admin yang sedang login. Data transaksi dapat kosong karena
+                        akun super admin bukan akun customer biasa.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </article>
+
+    @endif
+
+    {{-- =========================================================
+        PROFILE HERO
+    ========================================================== --}}
+    <article class="relative overflow-hidden rounded-[30px] border border-violet-500/20 bg-linear-to-r from-violet-700 via-violet-950 to-slate-900 p-5 sm:p-7 lg:p-8">
+
+        <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl">
         </div>
 
-        <div class="absolute -bottom-24 left-16 h-64 w-64 rounded-full bg-violet-300/10 blur-3xl">
+        <div class="pointer-events-none absolute -bottom-24 left-16 h-64 w-64 rounded-full bg-violet-300/10 blur-3xl">
         </div>
 
         <div class="relative grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
@@ -87,27 +126,27 @@
 
                 <div class="flex h-18 w-18 shrink-0 items-center justify-center rounded-[22px] border border-white/10 bg-white/10 text-2xl font-black backdrop-blur-xl sm:h-20 sm:w-20 sm:rounded-[26px] sm:text-3xl">
 
-                    U
+                    {{ $userInitials }}
 
                 </div>
 
                 <div class="min-w-0">
 
-                    <span class="inline-flex rounded-full border border-yellow-500/20 bg-yellow-500/10 px-3 py-1.5 text-xs font-bold text-yellow-300">
-
-                        ⭐ Regular User
-
-                    </span>
+                    <x-badges.membership-badge
+                        :level="$isMember
+                            ? 'member'
+                            : 'regular'"
+                    />
 
                     <h2 class="mt-3 truncate text-2xl font-black sm:text-3xl">
 
-                        User TopUp Game
+                        {{ $user->name }}
 
                     </h2>
 
                     <p class="mt-2 wrap-break-word text-sm text-gray-300">
 
-                        user@example.com
+                        {{ $user->email }}
 
                     </p>
 
@@ -115,24 +154,47 @@
 
             </div>
 
-            <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:min-w-82.5">
+            <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 xl:min-w-84">
 
                 <a
                     href="{{ route('dashboard.profile') }}"
-                    class="rounded-2xl border border-white/10 bg-white/10 px-5 py-3.5 text-center text-sm font-bold backdrop-blur-xl transition hover:bg-white/20">
+                    class="app-btn border border-white/10 bg-white/10 text-white hover:bg-white/20">
 
                     👤 Edit Profile
 
                 </a>
 
-                <button
-                    type="button"
-                    onclick="showToast('info', 'Upgrade membership akan dihubungkan pada tahap backend.')"
-                    class="rounded-2xl bg-yellow-500 px-5 py-3.5 text-sm font-bold text-black transition hover:bg-yellow-600">
+                @if ($isSuperAdminPreview)
 
-                    ⭐ Upgrade Member
+                    <a
+                        href="{{ route('superadmin.dashboard') }}"
+                        class="app-btn border border-violet-300/20 bg-violet-300/10 text-violet-100 hover:bg-violet-300/20">
 
-                </button>
+                        ← Super Admin
+
+                    </a>
+
+                @elseif ($isMember)
+
+                    <a
+                        href="{{ route('dashboard.membership') }}"
+                        class="app-btn border border-yellow-500/20 bg-yellow-500/10 text-yellow-300 hover:bg-yellow-500/20">
+
+                        💎 Lihat Membership
+
+                    </a>
+
+                @else
+
+                    <a
+                        href="{{ route('dashboard.membership') }}"
+                        class="app-btn bg-yellow-500 text-black hover:bg-yellow-600">
+
+                        ⭐ Upgrade Member
+
+                    </a>
+
+                @endif
 
             </div>
 
@@ -145,57 +207,120 @@
     ========================================================== --}}
     <div class="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 xl:grid-cols-4">
 
-        @foreach([
+        @foreach ([
             [
-                'title' => 'Total Transaksi',
-                'value' => '24',
-                'icon' => '🧾',
-                'class' => 'bg-violet-500/20',
-                'valueClass' => 'text-violet-400',
+                'title' =>
+                    'Total Transaksi',
+
+                'value' =>
+                    number_format(
+                        $statistics['total_transactions'],
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'icon' =>
+                    '🧾',
+
+                'class' =>
+                    'bg-violet-500/20',
+
+                'valueClass' =>
+                    'text-violet-400',
             ],
             [
-                'title' => 'Transaksi Berhasil',
-                'value' => '21',
-                'icon' => '✅',
-                'class' => 'bg-green-500/20',
-                'valueClass' => 'text-green-400',
+                'title' =>
+                    'Top Up Berhasil',
+
+                'value' =>
+                    number_format(
+                        $statistics['successful_transactions'],
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'icon' =>
+                    '✅',
+
+                'class' =>
+                    'bg-green-500/20',
+
+                'valueClass' =>
+                    'text-green-400',
             ],
             [
-                'title' => 'Sedang Diproses',
-                'value' => '2',
-                'icon' => '⚙️',
-                'class' => 'bg-blue-500/20',
-                'valueClass' => 'text-blue-400',
+                'title' =>
+                    'Sedang Diproses',
+
+                'value' =>
+                    number_format(
+                        $statistics['processing_transactions'],
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'icon' =>
+                    '⚙️',
+
+                'class' =>
+                    'bg-blue-500/20',
+
+                'valueClass' =>
+                    'text-blue-400',
             ],
             [
-                'title' => 'Saldo Cashback',
-                'value' => 'Rp 15K',
-                'icon' => '💰',
-                'class' => 'bg-yellow-500/20',
-                'valueClass' => 'text-yellow-400',
+                'title' =>
+                    'Saldo Wallet',
+
+                'value' =>
+                    'Rp '
+                    .number_format(
+                        (float) $user->wallet_balance,
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'icon' =>
+                    '💰',
+
+                'class' =>
+                    'bg-yellow-500/20',
+
+                'valueClass' =>
+                    'text-yellow-400',
             ],
         ] as $stat)
 
-            <article class="rounded-[22px] border border-white/10 bg-slate-900 p-4 transition hover:border-violet-500/40 sm:rounded-3xl sm:p-5">
+            <article class="app-card app-card-hover p-4 sm:p-5">
 
                 <div class="flex items-start justify-between gap-4">
 
                     <div class="flex h-11 w-11 items-center justify-center rounded-2xl text-xl sm:h-12 sm:w-12 {{ $stat['class'] }}">
+
                         {{ $stat['icon'] }}
+
                     </div>
 
                     <span class="text-xs text-gray-500">
-                        This Month
+                        Live Data
                     </span>
 
                 </div>
 
                 <p class="mt-5 text-xs text-gray-400 sm:text-sm">
+
                     {{ $stat['title'] }}
+
                 </p>
 
                 <h3 class="mt-2 wrap-break-word text-2xl font-black sm:text-3xl {{ $stat['valueClass'] }}">
+
                     {{ $stat['value'] }}
+
                 </h3>
 
             </article>
@@ -205,69 +330,145 @@
     </div>
 
     {{-- =========================================================
-        QUICK ACTION
+        PURCHASE SUMMARY
     ========================================================== --}}
-    <article class="rounded-[26px] border border-white/10 bg-slate-900 p-5 sm:rounded-[34px] sm:p-6">
+    <article class="app-card p-5 sm:p-6">
 
-        <div>
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
-            <h2 class="text-xl font-black sm:text-2xl">
-                Akses Cepat
-            </h2>
+            <div>
 
-            <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                Gunakan shortcut berikut untuk mengakses fitur utama.
+                <p class="app-kicker">
+                    Purchase Summary
+                </p>
+
+                <h2 class="mt-2 text-xl font-black text-white sm:text-2xl">
+                    Total Pembelian Berhasil
+                </h2>
+
+                <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                    Nilai ini hanya menghitung transaksi dengan status top up berhasil.
+                </p>
+
+            </div>
+
+            <p class="wrap-break-word text-3xl font-black text-green-400 sm:text-4xl">
+
+                Rp {{ number_format(
+                    $statistics['total_spent'],
+                    0,
+                    ',',
+                    '.'
+                ) }}
+
             </p>
 
         </div>
 
+    </article>
+
+    {{-- =========================================================
+        QUICK ACTION
+    ========================================================== --}}
+    <article class="app-card p-5 sm:p-6">
+
+        <h2 class="text-xl font-black text-white sm:text-2xl">
+            Akses Cepat
+        </h2>
+
+        <p class="mt-2 text-sm leading-relaxed text-gray-400">
+            Gunakan shortcut berikut untuk membuka fitur utama.
+        </p>
+
         <div class="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
 
-            @foreach([
+            @foreach ([
                 [
-                    'title' => 'Top Up',
-                    'description' => 'Pilih game',
-                    'icon' => '🎮',
-                    'href' => route('games.index'),
-                    'class' => 'bg-violet-500/20',
+                    'title' =>
+                        'Top Up',
+
+                    'description' =>
+                        'Pilih game',
+
+                    'icon' =>
+                        '🎮',
+
+                    'href' =>
+                        route('games.index'),
+
+                    'class' =>
+                        'bg-violet-500/20',
                 ],
                 [
-                    'title' => 'Riwayat',
-                    'description' => 'Lihat transaksi',
-                    'icon' => '🧾',
-                    'href' => route('dashboard.transactions'),
-                    'class' => 'bg-cyan-500/20',
+                    'title' =>
+                        'Riwayat',
+
+                    'description' =>
+                        'Lihat transaksi',
+
+                    'icon' =>
+                        '🧾',
+
+                    'href' =>
+                        route('dashboard.transactions'),
+
+                    'class' =>
+                        'bg-cyan-500/20',
                 ],
                 [
-                    'title' => 'Promo',
-                    'description' => 'Cari diskon',
-                    'icon' => '🎁',
-                    'href' => route('promo.index'),
-                    'class' => 'bg-yellow-500/20',
+                    'title' =>
+                        'Promo',
+
+                    'description' =>
+                        'Cari diskon',
+
+                    'icon' =>
+                        '🎁',
+
+                    'href' =>
+                        route('promo.index'),
+
+                    'class' =>
+                        'bg-yellow-500/20',
                 ],
                 [
-                    'title' => 'Cek Status',
-                    'description' => 'Cari invoice',
-                    'icon' => '🔍',
-                    'href' => route('transaction.check'),
-                    'class' => 'bg-green-500/20',
+                    'title' =>
+                        'Cek Status',
+
+                    'description' =>
+                        'Cari invoice',
+
+                    'icon' =>
+                        '🔍',
+
+                    'href' =>
+                        route('transaction.check'),
+
+                    'class' =>
+                        'bg-green-500/20',
                 ],
             ] as $action)
 
                 <a
                     href="{{ $action['href'] }}"
-                    class="min-w-0 rounded-[20px] border border-white/10 bg-white/5 p-4 transition hover:border-violet-500/40 hover:bg-white/10 sm:rounded-3xl sm:p-5">
+                    class="min-w-0 rounded-3xl border border-white/10 bg-white/5 p-4 transition hover:border-violet-500/40 hover:bg-white/10 sm:p-5">
 
                     <div class="flex h-10 w-10 items-center justify-center rounded-2xl text-lg sm:h-12 sm:w-12 sm:text-xl {{ $action['class'] }}">
+
                         {{ $action['icon'] }}
+
                     </div>
 
-                    <h3 class="mt-4 truncate text-sm font-black sm:text-base">
+                    <h3 class="mt-4 truncate text-sm font-black text-white sm:text-base">
+
                         {{ $action['title'] }}
+
                     </h3>
 
                     <p class="mt-1 truncate text-xs text-gray-500 sm:text-sm">
+
                         {{ $action['description'] }}
+
                     </p>
 
                 </a>
@@ -279,170 +480,166 @@
     </article>
 
     {{-- =========================================================
-        GRID TRANSACTIONS AND MEMBERSHIP
+        RECENT TRANSACTIONS
     ========================================================== --}}
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <article class="app-card p-5 sm:p-6">
 
-        {{-- Recent Transactions --}}
-        <article class="min-w-0 rounded-[26px] border border-white/10 bg-slate-900 p-5 sm:rounded-[34px] sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
 
-                <div>
+                <h2 class="text-xl font-black text-white sm:text-2xl">
+                    Transaksi Terbaru
+                </h2>
 
-                    <h2 class="text-xl font-black sm:text-2xl">
-                        Transaksi Terbaru
-                    </h2>
-
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                        Pantau perkembangan transaksi terbaru kamu.
-                    </p>
-
-                </div>
-
-                <a
-                    href="{{ route('dashboard.transactions') }}"
-                    class="text-sm font-bold text-violet-400 transition hover:text-violet-300">
-
-                    Lihat Semua →
-
-                </a>
+                <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                    Lima transaksi terbaru milik akun Anda.
+                </p>
 
             </div>
 
-            <div class="mt-5 space-y-3">
+            <a
+                href="{{ route('dashboard.transactions') }}"
+                class="app-btn app-btn-secondary">
 
-                @foreach($recentTransactions as $transaction)
+                Lihat Semua →
 
-                    <article class="rounded-[20px] border border-white/10 bg-white/5 p-4 transition hover:bg-white/10 sm:rounded-3xl">
+            </a>
 
-                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        </div>
 
-                            <div class="flex min-w-0 items-start gap-3">
+        <div class="mt-5 space-y-3">
 
-                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl {{ $transaction['iconClass'] }}">
-                                    {{ $transaction['icon'] }}
-                                </div>
+            @forelse ($recentTransactions as $transaction)
 
-                                <div class="min-w-0">
+                @php
+                    $isExpired =
+                        $transaction->isPending()
+                        && $transaction->expires_at?->isPast();
 
-                                    <div class="flex flex-wrap items-center gap-2">
+                    $displayStatus =
+                        $isExpired
+                            ? \App\Models\Transaction::STATUS_EXPIRED
+                            : $transaction->status;
+                @endphp
 
-                                        <h3 class="font-black">
-                                            {{ $transaction['game'] }}
-                                        </h3>
+                <article class="rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-violet-500/30 hover:bg-white/8">
 
-                                        @include('components.badges.status-badge',[
-                                            'status' => $transaction['status']
-                                        ])
+                    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
 
-                                    </div>
+                        <div class="flex min-w-0 items-start gap-3">
 
-                                    <p class="mt-1 text-sm text-gray-400">
-                                        {{ $transaction['product'] }}
-                                    </p>
+                            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-violet-500/20 bg-violet-500/10 text-xl">
 
-                                    <p class="mt-2 wrap-break-word text-xs text-gray-500">
-                                        {{ $transaction['invoice'] }}
-                                    </p>
-
-                                </div>
+                                {{ $transaction->game?->icon ?? '🎮' }}
 
                             </div>
 
-                            <div class="flex items-end justify-between gap-4 border-t border-white/10 pt-3 sm:block sm:border-0 sm:pt-0 sm:text-right">
+                            <div class="min-w-0">
 
-                                <div>
+                                <div class="flex flex-wrap items-center gap-2">
 
-                                    <p class="text-xs text-gray-500">
-                                        Total
-                                    </p>
+                                    <h3 class="truncate font-black text-white">
 
-                                    <p class="mt-1 text-sm font-black text-violet-400">
-                                        {{ $transaction['price'] }}
-                                    </p>
+                                        {{ $transaction->game?->name ?? '-' }}
+
+                                    </h3>
+
+                                    <x-badges.status-badge
+                                        :status="$displayStatus"
+                                    />
 
                                 </div>
 
-                                <p class="max-w-32 text-right text-[11px] leading-relaxed text-gray-500 sm:mt-2">
-                                    {{ $transaction['date'] }}
+                                <p class="mt-1 truncate text-sm text-gray-400">
+
+                                    {{ $transaction->product?->name ?? '-' }}
+
+                                </p>
+
+                                <p class="mt-2 wrap-break-word text-xs font-bold text-violet-300">
+
+                                    {{ $transaction->invoice_code }}
+
                                 </p>
 
                             </div>
 
                         </div>
 
-                    </article>
+                        <div class="flex flex-col gap-3 min-[430px]:flex-row min-[430px]:items-center">
 
-                @endforeach
+                            <div class="min-[430px]:text-right">
 
-            </div>
+                                <p class="text-sm font-black text-green-400">
 
-        </article>
+                                    Rp {{ number_format(
+                                        (float) $transaction->total_price,
+                                        0,
+                                        ',',
+                                        '.'
+                                    ) }}
 
-        {{-- Membership --}}
-        <article class="relative overflow-hidden rounded-[26px] border border-yellow-500/20 bg-yellow-500/10 p-5 sm:rounded-[34px] sm:p-6">
+                                </p>
 
-            <div class="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-yellow-400/10 blur-3xl">
-            </div>
+                                <p class="mt-1 text-xs text-gray-500">
 
-            <div class="relative">
+                                    {{ $transaction->created_at->format(
+                                        'd M Y, H:i'
+                                    ) }}
 
-                <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-yellow-500/20 text-2xl">
-                    ⭐
-                </div>
+                                </p>
 
-                <p class="mt-5 text-xs font-bold uppercase tracking-widest text-yellow-400">
-                    Membership
-                </p>
+                            </div>
 
-                <h2 class="mt-2 text-2xl font-black">
-                    Upgrade Menjadi Member
-                </h2>
+                            <a
+                                href="{{ route(
+                                    'dashboard.transactions.show',
+                                    $transaction
+                                ) }}"
+                                class="app-btn app-btn-secondary min-h-0 px-4 py-2.5 text-xs">
 
-                <p class="mt-3 text-sm leading-relaxed text-gray-300">
-                    Nikmati harga spesial, cashback, dan promo eksklusif.
-                </p>
+                                Detail
 
-                <div class="mt-5 space-y-3">
-
-                    @foreach([
-                        'Harga khusus member',
-                        'Cashback transaksi',
-                        'Promo eksklusif',
-                        'Riwayat transaksi lengkap',
-                    ] as $feature)
-
-                        <div class="flex items-start gap-3">
-
-                            <span class="shrink-0 text-green-400">
-                                ✅
-                            </span>
-
-                            <p class="text-sm text-gray-300">
-                                {{ $feature }}
-                            </p>
+                            </a>
 
                         </div>
 
-                    @endforeach
+                    </div>
 
-                </div>
+                </article>
 
-                <button
-                    type="button"
-                    onclick="showToast('info', 'Upgrade member akan dihubungkan pada tahap backend.')"
-                    class="mt-6 w-full rounded-2xl bg-yellow-500 px-5 py-3.5 text-sm font-bold text-black transition hover:bg-yellow-600">
+            @empty
 
-                    Upgrade Membership
+                <article class="rounded-3xl border border-white/10 bg-white/5 p-7 text-center">
 
-                </button>
+                    <div class="text-4xl">
+                        🧾
+                    </div>
 
-            </div>
+                    <h3 class="mt-4 text-lg font-black text-white">
+                        Belum Ada Transaksi
+                    </h3>
 
-        </article>
+                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                        Transaksi yang dibuat ketika login akan tampil pada halaman ini.
+                    </p>
 
-    </div>
+                    <a
+                        href="{{ route('games.index') }}"
+                        class="app-btn app-btn-primary mt-5">
+
+                        🎮 Mulai Top Up
+
+                    </a>
+
+                </article>
+
+            @endforelse
+
+        </div>
+
+    </article>
 
 </section>
 

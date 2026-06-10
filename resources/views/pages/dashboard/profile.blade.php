@@ -2,152 +2,370 @@
 
 @section('content')
 
-<section class="w-full max-w-full space-y-6 overflow-hidden">
+<section class="app-content-stack w-full max-w-full">
 
-    {{-- Header --}}
-    <div>
+    {{-- =========================================================
+        PAGE HEADER
+    ========================================================== --}}
+    <div class="app-page-header">
 
-        <p class="text-xs font-semibold uppercase tracking-widest text-violet-400 sm:text-sm">
-            Account Settings
-        </p>
+        <div>
 
-        <h1 class="mt-2 text-3xl font-black sm:text-4xl">
-            Profile Saya
-        </h1>
+            <p class="app-kicker">
+                Account Profile
+            </p>
 
-        <p class="mt-3 max-w-2xl text-sm leading-relaxed text-gray-400 sm:text-base">
-            Perbarui informasi akun dan pengaturan keamanan.
-        </p>
+            <h1 class="app-title mt-3">
+                Profile Saya
+            </h1>
+
+            <p class="app-description mt-3">
+                Perbarui informasi akun, avatar, dan perlindungan keamanan akun Anda.
+            </p>
+
+        </div>
+
+        <div class="app-page-header-actions">
+
+            <a
+                href="{{ route('dashboard.settings') }}"
+                class="app-btn app-btn-secondary">
+
+                ⚙️ Account Settings
+
+            </a>
+
+        </div>
 
     </div>
 
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[330px_minmax(0,1fr)]">
+    {{-- =========================================================
+        EMAIL VERIFICATION NOTICE
+    ========================================================== --}}
+    @if (! $user->hasVerifiedEmail())
 
-        {{-- Profile Summary --}}
-        <aside class="min-w-0 space-y-6">
+        <article class="rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5">
 
-            <article class="rounded-[26px] border border-violet-500/20 bg-violet-500/10 p-5 text-center sm:rounded-[34px] sm:p-6">
+            <div class="flex items-start gap-3">
 
-                <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-violet-600 text-3xl font-black">
+                <div class="text-xl">
+                    ⚠️
+                </div>
 
-                    U
+                <div>
+
+                    <h2 class="font-black text-yellow-200">
+                        Email Belum Diverifikasi
+                    </h2>
+
+                    <p class="mt-2 text-sm leading-relaxed text-yellow-100/70">
+                        Verifikasi email diperlukan untuk mengakses seluruh fitur dashboard.
+                    </p>
+
+                    <a
+                        href="{{ route('verification.notice') }}"
+                        class="app-btn mt-4 border border-yellow-500/20 bg-yellow-500/10 text-yellow-300 hover:bg-yellow-500/20">
+
+                        Buka Halaman Verifikasi
+
+                    </a>
 
                 </div>
 
-                <h2 class="mt-5 truncate text-xl font-black">
+            </div>
 
-                    User TopUp Game
+        </article>
+
+    @endif
+
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
+
+        {{-- =====================================================
+            LEFT SIDEBAR
+        ====================================================== --}}
+        <aside class="min-w-0 space-y-6">
+
+            {{-- =================================================
+                PROFILE SUMMARY
+            ================================================== --}}
+            <article class="app-card p-5 text-center sm:p-6">
+
+                <x-ui.user-avatar
+                    :user="$user"
+                    size="xl"
+                    class="mx-auto"
+                />
+
+                <h2 class="mt-5 truncate text-xl font-black text-white">
+
+                    {{ $user->name }}
 
                 </h2>
 
                 <p class="mt-2 wrap-break-word text-sm text-gray-400">
 
-                    user@example.com
+                    {{ $user->email }}
 
                 </p>
 
-                <span class="mt-4 inline-flex rounded-full border border-yellow-500/20 bg-yellow-500/10 px-4 py-2 text-xs font-bold text-yellow-400">
+                <div class="mt-4">
 
-                    ⭐ Regular User
+                    <x-badges.membership-badge
+                        :level="$user->isMemberActive()
+                            ? 'member'
+                            : 'regular'"
+                    />
 
-                </span>
+                </div>
 
-                <button
-                    type="button"
-                    onclick="showToast('info', 'Upload foto profile akan dihubungkan pada tahap backend.')"
-                    class="mt-5 w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold transition hover:bg-white/10">
+                <form
+                    action="{{ route('dashboard.profile.avatar.update') }}"
+                    method="POST"
+                    enctype="multipart/form-data"
+                    class="mt-6 text-left">
 
-                    📷 Ubah Foto Profile
+                    @csrf
 
-                </button>
+                    <label
+                        for="avatar"
+                        class="app-label">
+
+                        Upload Avatar Baru
+
+                    </label>
+
+                    <input
+                        id="avatar"
+                        name="avatar"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        required
+                        class="mt-3 block w-full cursor-pointer rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-xs text-gray-300 file:mr-3 file:rounded-xl file:border-0 file:bg-violet-600 file:px-3 file:py-2 file:text-xs file:font-black file:text-white">
+
+                    @error('avatar')
+
+                        <p class="mt-2 text-xs leading-relaxed text-red-400">
+                            ⚠️ {{ $message }}
+                        </p>
+
+                    @enderror
+
+                    <button
+                        type="submit"
+                        class="app-btn app-btn-primary mt-4 w-full">
+
+                        📷 Simpan Avatar
+
+                    </button>
+
+                </form>
+
+                @if ($user->avatar)
+
+                    <form
+                        action="{{ route('dashboard.profile.avatar.destroy') }}"
+                        method="POST"
+                        class="mt-3">
+
+                        @csrf
+                        @method('DELETE')
+
+                        <button
+                            type="submit"
+                            class="app-btn app-btn-danger w-full"
+                            onclick="return confirm('Hapus avatar profile?')">
+
+                            🗑️ Hapus Avatar
+
+                        </button>
+
+                    </form>
+
+                @endif
+
+                <p class="mt-4 text-xs leading-relaxed text-gray-500">
+                    Gunakan JPG, JPEG, PNG, atau WEBP. Ukuran maksimal 2 MB.
+                </p>
 
             </article>
 
-            <article class="rounded-[26px] border border-yellow-500/20 bg-yellow-500/10 p-5 sm:rounded-[34px]">
+            {{-- =================================================
+                MEMBERSHIP CARD
+            ================================================== --}}
+            @if ($user->isMemberActive())
 
-                <h2 class="font-black text-yellow-300">
-                    Upgrade Membership
-                </h2>
+                <article class="rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5">
 
-                <p class="mt-2 text-sm leading-relaxed text-gray-300">
-                    Nikmati harga member dan promo eksklusif.
-                </p>
+                    <div class="text-2xl">
+                        💎
+                    </div>
 
-                <button
-                    type="button"
-                    onclick="showToast('info', 'Upgrade member akan dihubungkan pada tahap backend.')"
-                    class="mt-4 w-full rounded-2xl bg-yellow-500 px-4 py-3 text-sm font-bold text-black transition hover:bg-yellow-600">
+                    <h2 class="mt-3 font-black text-yellow-300">
+                        Membership Aktif
+                    </h2>
 
-                    Upgrade Sekarang
+                    <p class="mt-2 text-sm leading-relaxed text-yellow-100/70">
+                        Akun memperoleh harga member dan akses voucher khusus member.
+                    </p>
 
-                </button>
+                    <a
+                        href="{{ route('dashboard.membership') }}"
+                        class="app-btn mt-4 w-full border border-yellow-500/20 bg-yellow-500/10 text-yellow-300 hover:bg-yellow-500/20">
 
-            </article>
+                        Lihat Membership
 
-        </aside>
+                    </a>
 
-        {{-- Forms --}}
-        <div class="min-w-0 space-y-6">
+                </article>
 
-            {{-- Profile Information --}}
-            <article class="rounded-[26px] border border-white/10 bg-slate-900 p-5 sm:rounded-[34px] sm:p-6">
+            @else
 
-                <h2 class="text-xl font-black sm:text-2xl">
-                    Informasi Profile
-                </h2>
+                <article class="rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5">
 
-                <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                    Gunakan data yang valid agar informasi akun selalu akurat.
-                </p>
+                    <div class="text-2xl">
+                        ⭐
+                    </div>
 
-                <form class="mt-6 space-y-5">
+                    <h2 class="mt-3 font-black text-yellow-300">
+                        Upgrade Membership
+                    </h2>
 
-                    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <p class="mt-2 text-sm leading-relaxed text-yellow-100/70">
+                        Nikmati harga member dan promo eksklusif.
+                    </p>
 
-                        <div>
+                    <a
+                        href="{{ route('dashboard.membership') }}"
+                        class="app-btn mt-4 w-full bg-yellow-500 text-black hover:bg-yellow-600">
 
-                            <label
-                                for="profile_name"
-                                class="block text-sm font-semibold text-gray-300">
+                        Upgrade Sekarang
 
-                                Nama Lengkap
+                    </a>
 
-                            </label>
+                </article>
 
-                            <input
-                                id="profile_name"
-                                name="profile_name"
-                                type="text"
-                                value="User TopUp Game"
-                                class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
+            @endif
+
+            {{-- =================================================
+                SESSION SUMMARY
+            ================================================== --}}
+            <article class="app-card p-5">
+
+                <div class="flex items-start justify-between gap-3">
+
+                    <div>
+
+                        <h2 class="font-black text-white">
+                            Sesi Login
+                        </h2>
+
+                        <p class="mt-2 text-xs leading-relaxed text-gray-500">
+                            Informasi perangkat yang masih memiliki sesi aktif.
+                        </p>
+
+                    </div>
+
+                    <div class="text-xl">
+                        🔐
+                    </div>
+
+                </div>
+
+                @if ($usesDatabaseSessions)
+
+                    <div class="mt-5 grid grid-cols-2 gap-3">
+
+                        <div class="rounded-2xl border border-white/10 bg-white/5 p-3">
+
+                            <p class="text-xs text-gray-500">
+                                Total Sesi
+                            </p>
+
+                            <p class="mt-2 text-2xl font-black text-violet-300">
+
+                                {{ $activeSessionCount }}
+
+                            </p>
 
                         </div>
 
-                        <div>
+                        <div class="rounded-2xl border border-white/10 bg-white/5 p-3">
 
-                            <label
-                                for="profile_email"
-                                class="block text-sm font-semibold text-gray-300">
+                            <p class="text-xs text-gray-500">
+                                Perangkat Lain
+                            </p>
 
-                                Email
+                            <p class="mt-2 text-2xl font-black text-cyan-300">
 
-                            </label>
+                                {{ $otherSessionCount }}
 
-                            <input
-                                id="profile_email"
-                                name="profile_email"
-                                type="email"
-                                value="user@example.com"
-                                class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
+                            </p>
 
                         </div>
 
                     </div>
 
+                @else
+
+                    <p class="mt-4 text-xs leading-relaxed text-yellow-300">
+                        Statistik sesi memerlukan SESSION_DRIVER=database.
+                    </p>
+
+                @endif
+
+            </article>
+
+        </aside>
+
+        {{-- =====================================================
+            RIGHT CONTENT
+        ====================================================== --}}
+        <div class="min-w-0 space-y-6">
+
+            {{-- =================================================
+                BASIC PROFILE
+            ================================================== --}}
+            <article class="app-card p-5 sm:p-6">
+
+                <x-ui.section-header
+                    title="Informasi Dasar"
+                    description="Perbarui nama dan email akun customer."
+                    icon="👤"
+                />
+
+                <form
+                    action="{{ route('dashboard.profile.update') }}"
+                    method="POST"
+                    class="mt-6 space-y-5">
+
+                    @csrf
+                    @method('PATCH')
+
+                    <x-forms.input
+                        label="Nama Lengkap"
+                        name="name"
+                        :value="$user->name"
+                        placeholder="Masukkan nama lengkap"
+                        icon="👤"
+                        autocomplete="name"
+                        :required="true"
+                    />
+
+                    <x-forms.input
+                        label="Email"
+                        name="email"
+                        type="email"
+                        :value="$user->email"
+                        placeholder="contoh@email.com"
+                        icon="✉️"
+                        autocomplete="email"
+                        hint="Mengubah email akan meminta verifikasi ulang."
+                        :required="true"
+                    />
+
                     <button
-                        type="button"
-                        onclick="showToast('success', 'Profile berhasil diperbarui sebagai preview UI.')"
-                        class="w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700 sm:w-auto sm:px-6 sm:py-4">
+                        type="submit"
+                        class="app-btn app-btn-primary">
 
                         Simpan Perubahan
 
@@ -157,84 +375,62 @@
 
             </article>
 
-            {{-- Password --}}
-            <article class="rounded-[26px] border border-white/10 bg-slate-900 p-5 sm:rounded-[34px] sm:p-6">
+            {{-- =================================================
+                CHANGE PASSWORD
+            ================================================== --}}
+            <article class="app-card p-5 sm:p-6">
 
-                <h2 class="text-xl font-black sm:text-2xl">
-                    Ubah Password
-                </h2>
+                <x-ui.section-header
+                    title="Ubah Password"
+                    description="Gunakan kombinasi huruf dan angka minimal 8 karakter."
+                    icon="🔑"
+                />
 
-                <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                    Gunakan password yang kuat untuk menjaga keamanan akun.
-                </p>
+                <form
+                    action="{{ route('dashboard.profile.password.update') }}"
+                    method="POST"
+                    class="mt-6 space-y-5">
 
-                <form class="mt-6 space-y-5">
+                    @csrf
+                    @method('PUT')
 
-                    <div>
-
-                        <label
-                            for="current_password"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Password Saat Ini
-
-                        </label>
-
-                        <input
-                            id="current_password"
-                            name="current_password"
-                            type="password"
-                            placeholder="Masukkan password saat ini"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
-
-                    </div>
+                    <x-forms.input
+                        label="Password Saat Ini"
+                        name="current_password"
+                        type="password"
+                        placeholder="Masukkan password saat ini"
+                        icon="🔒"
+                        autocomplete="current-password"
+                        :required="true"
+                    />
 
                     <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
 
-                        <div>
+                        <x-forms.input
+                            label="Password Baru"
+                            name="password"
+                            type="password"
+                            placeholder="Minimal 8 karakter"
+                            icon="🔑"
+                            autocomplete="new-password"
+                            :required="true"
+                        />
 
-                            <label
-                                for="new_password"
-                                class="block text-sm font-semibold text-gray-300">
-
-                                Password Baru
-
-                            </label>
-
-                            <input
-                                id="new_password"
-                                name="new_password"
-                                type="password"
-                                placeholder="Minimal 8 karakter"
-                                class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
-
-                        </div>
-
-                        <div>
-
-                            <label
-                                for="new_password_confirmation"
-                                class="block text-sm font-semibold text-gray-300">
-
-                                Konfirmasi Password Baru
-
-                            </label>
-
-                            <input
-                                id="new_password_confirmation"
-                                name="new_password_confirmation"
-                                type="password"
-                                placeholder="Ulangi password baru"
-                                class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20 sm:text-base">
-
-                        </div>
+                        <x-forms.input
+                            label="Konfirmasi Password Baru"
+                            name="password_confirmation"
+                            type="password"
+                            placeholder="Ulangi password baru"
+                            icon="✅"
+                            autocomplete="new-password"
+                            :required="true"
+                        />
 
                     </div>
 
                     <button
-                        type="button"
-                        onclick="showToast('success', 'Password berhasil diperbarui sebagai preview UI.')"
-                        class="w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700 sm:w-auto sm:px-6 sm:py-4">
+                        type="submit"
+                        class="app-btn app-btn-primary">
 
                         Ubah Password
 
@@ -244,28 +440,59 @@
 
             </article>
 
-            {{-- Account Security --}}
-            <article class="rounded-[26px] border border-green-500/20 bg-green-500/10 p-5 sm:rounded-[34px] sm:p-6">
+            {{-- =================================================
+                LOGOUT OTHER DEVICES
+            ================================================== --}}
+            <article class="rounded-3xl border border-red-500/20 bg-red-500/10 p-5 sm:p-6">
 
                 <div class="flex items-start gap-4">
 
-                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-green-500/20 text-xl">
-                        🔒
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 text-xl">
+                        🚪
                     </div>
 
                     <div>
 
-                        <h2 class="text-lg font-black text-green-300">
-                            Keamanan Akun
+                        <h2 class="text-xl font-black text-red-200">
+                            Logout Perangkat Lain
                         </h2>
 
-                        <p class="mt-2 text-sm leading-relaxed text-gray-300">
-                            Jangan membagikan password atau link reset password kepada siapa pun.
+                        <p class="mt-2 text-sm leading-relaxed text-red-100/70">
+                            Gunakan fitur ini jika akun pernah dibuka pada perangkat yang tidak Anda kenali.
+                            Perangkat yang sedang digunakan tetap login.
                         </p>
 
                     </div>
 
                 </div>
+
+                <form
+                    action="{{ route('dashboard.profile.logout-other-devices') }}"
+                    method="POST"
+                    class="mt-6 space-y-4">
+
+                    @csrf
+
+                    <x-forms.input
+                        label="Konfirmasi Password Saat Ini"
+                        name="current_password"
+                        type="password"
+                        placeholder="Masukkan password saat ini"
+                        icon="🔒"
+                        autocomplete="current-password"
+                        :required="true"
+                    />
+
+                    <button
+                        type="submit"
+                        class="app-btn app-btn-danger"
+                        onclick="return confirm('Logout seluruh perangkat lain?')">
+
+                        Logout Perangkat Lain
+
+                    </button>
+
+                </form>
 
             </article>
 

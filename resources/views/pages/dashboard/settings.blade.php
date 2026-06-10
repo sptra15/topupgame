@@ -2,121 +2,206 @@
 
 @section('content')
 
-<section class="w-full max-w-full space-y-6 overflow-hidden lg:space-y-8">
+<section class="app-content-stack w-full max-w-full">
 
-    <x-ui.page-header
-        title="Account Settings"
-        description="Atur preferensi notifikasi, keamanan, dan tampilan akun kamu."
-        icon="⚙️"/>
+    {{-- =========================================================
+        PAGE HEADER
+    ========================================================== --}}
+    <div class="app-page-header">
 
-    <div class="grid grid-cols-1 gap-6 lg:gap-8 xl:grid-cols-3">
-
-        {{-- Left Menu --}}
         <div>
 
-            <x-ui.card padding="p-4">
+            <p class="app-kicker">
+                Account Preferences
+            </p>
 
-                <div class="space-y-2">
+            <h1 class="app-title mt-3">
+                Account Settings
+            </h1>
 
-                    <button class="w-full rounded-2xl bg-violet-600 px-5 py-4 text-left">
-                        Account Preferences
-                    </button>
-
-                    <button class="w-full rounded-2xl px-5 py-4 text-left transition hover:bg-white/5">
-                        Notifications
-                    </button>
-
-                    <button class="w-full rounded-2xl px-5 py-4 text-left transition hover:bg-white/5">
-                        Security
-                    </button>
-
-                    <button class="w-full rounded-2xl px-5 py-4 text-left transition hover:bg-white/5">
-                        Privacy
-                    </button>
-
-                </div>
-
-            </x-ui.card>
+            <p class="app-description mt-3">
+                Simpan preferensi notifikasi dan keamanan untuk akun customer Anda.
+            </p>
 
         </div>
 
-        {{-- Settings --}}
-        <div class="space-y-6 xl:col-span-2">
+        <div class="app-page-header-actions">
 
-            <x-ui.card>
+            <a
+                href="{{ route('dashboard.profile') }}"
+                class="app-btn app-btn-secondary">
 
-                <x-ui.section-header
-                    title="Notification Preferences"
-                    description="Pilih notifikasi yang ingin kamu terima."/>
+                👤 Kembali ke Profile
 
-                <div class="space-y-4">
+            </a>
 
-                    @include('components.forms.checkbox',[
-                        'label' => 'Email Transaction Updates',
-                        'name' => 'email_transaction',
-                        'description' => 'Terima informasi perubahan status transaksi melalui email.',
-                        'checked' => true
-                    ])
+        </div>
 
-                    @include('components.forms.checkbox',[
-                        'label' => 'Promo & Voucher',
-                        'name' => 'promo_voucher',
-                        'description' => 'Terima informasi promo dan voucher member terbaru.',
-                        'checked' => true
-                    ])
+    </div>
 
-                    @include('components.forms.checkbox',[
-                        'label' => 'Membership Updates',
-                        'name' => 'membership_updates',
-                        'description' => 'Terima informasi perubahan level dan benefit membership.',
-                        'checked' => true
-                    ])
+    {{-- =========================================================
+        INFORMATION NOTICE
+    ========================================================== --}}
+    <article class="rounded-3xl border border-cyan-500/20 bg-cyan-500/10 p-5">
 
-                </div>
+        <div class="flex items-start gap-3">
 
-            </x-ui.card>
+            <div class="text-xl">
+                ℹ️
+            </div>
 
-            <x-ui.card>
+            <div>
 
-                <x-ui.section-header
-                    title="Security Preferences"
-                    description="Atur perlindungan tambahan untuk akun kamu."/>
+                <h2 class="font-black text-cyan-200">
+                    Preferensi Disimpan ke Database
+                </h2>
 
-                <div class="space-y-4">
-
-                    @include('components.forms.checkbox',[
-                        'label' => 'Login Notification',
-                        'name' => 'login_notification',
-                        'description' => 'Kirim email setiap kali akun login dari perangkat baru.',
-                        'checked' => true
-                    ])
-
-                    @include('components.forms.checkbox',[
-                        'label' => 'Email Verification for Wallet',
-                        'name' => 'wallet_verification',
-                        'description' => 'Gunakan konfirmasi email untuk transaksi wallet tertentu.',
-                        'checked' => false
-                    ])
-
-                </div>
-
-            </x-ui.card>
-
-            <div class="flex flex-col justify-end gap-3 sm:flex-row">
-
-                <x-ui.secondary-button>
-                    Reset
-                </x-ui.secondary-button>
-
-                <x-ui.primary-button onclick="showToast('success','Pengaturan akun berhasil disimpan.')">
-                    Save Settings
-                </x-ui.primary-button>
+                <p class="mt-2 text-sm leading-relaxed text-cyan-100/70">
+                    Pengaturan pada halaman ini sudah tersimpan pada akun.
+                    Pengiriman email otomatis dan proteksi wallet akan memakai
+                    preferensi ini ketika modul notifikasi serta wallet dihubungkan.
+                </p>
 
             </div>
 
         </div>
 
-    </div>
+    </article>
+
+    <form
+        action="{{ route('dashboard.settings.update') }}"
+        method="POST"
+        class="space-y-6">
+
+        @csrf
+        @method('PUT')
+
+        {{-- =====================================================
+            NOTIFICATION SETTINGS
+        ====================================================== --}}
+        <article class="app-card p-5 sm:p-6">
+
+            <x-ui.section-header
+                title="Notification Preferences"
+                description="Pilih informasi yang ingin diterima melalui email."
+                icon="🔔"
+            />
+
+            <div class="mt-6 space-y-4">
+
+                <x-forms.toggle
+                    label="Email Transaction Updates"
+                    name="email_transaction_updates"
+                    description="Terima informasi perubahan status transaksi melalui email."
+                    :checked="$notificationPreferences['email_transaction_updates']"
+                />
+
+                <x-forms.toggle
+                    label="Promo & Voucher"
+                    name="promo_and_voucher"
+                    description="Terima informasi promo dan voucher terbaru."
+                    :checked="$notificationPreferences['promo_and_voucher']"
+                />
+
+                <x-forms.toggle
+                    label="Membership Updates"
+                    name="membership_updates"
+                    description="Terima informasi benefit dan perubahan membership."
+                    :checked="$notificationPreferences['membership_updates']"
+                />
+
+            </div>
+
+        </article>
+
+        {{-- =====================================================
+            SECURITY SETTINGS
+        ====================================================== --}}
+        <article class="app-card p-5 sm:p-6">
+
+            <x-ui.section-header
+                title="Security Preferences"
+                description="Atur perlindungan tambahan untuk akun customer."
+                icon="🔐"
+            />
+
+            <div class="mt-6 space-y-4">
+
+                <x-forms.toggle
+                    label="Login Notification"
+                    name="login_notification"
+                    description="Kirim email ketika akun login dari perangkat baru."
+                    :checked="$securityPreferences['login_notification']"
+                />
+
+                <x-forms.toggle
+                    label="Email Verification for Wallet"
+                    name="wallet_email_verification"
+                    description="Minta verifikasi email sebelum transaksi wallet tertentu."
+                    :checked="$securityPreferences['wallet_email_verification']"
+                />
+
+            </div>
+
+        </article>
+
+        {{-- =====================================================
+            SAVE BUTTON
+        ====================================================== --}}
+        <div class="flex justify-end">
+
+            <button
+                type="submit"
+                class="app-btn app-btn-primary">
+
+                Simpan Pengaturan
+
+            </button>
+
+        </div>
+
+    </form>
+
+    {{-- =========================================================
+        RESET SETTINGS
+    ========================================================== --}}
+    <article class="rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5 sm:p-6">
+
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+
+                <h2 class="text-lg font-black text-yellow-200">
+                    Reset Account Settings
+                </h2>
+
+                <p class="mt-2 text-sm leading-relaxed text-yellow-100/70">
+                    Kembalikan seluruh preferensi ke pengaturan awal.
+                </p>
+
+            </div>
+
+            <form
+                action="{{ route('dashboard.settings.reset') }}"
+                method="POST">
+
+                @csrf
+                @method('DELETE')
+
+                <button
+                    type="submit"
+                    class="app-btn border border-yellow-500/20 bg-yellow-500/10 text-yellow-300 hover:bg-yellow-500/20"
+                    onclick="return confirm('Reset seluruh preferensi akun?')">
+
+                    Reset Pengaturan
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </article>
 
 </section>
 
