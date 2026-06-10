@@ -1,4 +1,7 @@
-<tr class="border-t border-white/5 hover:bg-white/5 transition">
+<tr
+    {{ $attributes->merge([
+        'class' => 'border-t border-white/6 transition hover:bg-white/4',
+    ]) }}>
 
     {{ $slot }}
 

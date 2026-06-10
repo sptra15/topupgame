@@ -1,13 +1,52 @@
 @props([
-    'active' => false
+    'href' => null,
+    'active' => false,
+    'disabled' => false,
 ])
 
-<button class="min-w-[44px] sm:min-w-[48px] h-11 sm:h-12 px-4 rounded-2xl transition
-    {{ $active
-        ? 'bg-violet-600 text-white'
-        : 'bg-white/5 hover:bg-white/10 text-gray-300'
-    }}">
+@php
+    $baseClass =
+        'inline-flex h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-xs font-black transition';
 
-    {{ $slot }}
+    $stateClass =
+        match (true) {
+            $disabled =>
+                'cursor-not-allowed border-white/5 bg-white/3 text-gray-700',
 
-</button>
+            $active =>
+                'border-violet-500/30 bg-violet-600 text-white shadow-lg shadow-violet-950/20',
+
+            default =>
+                'border-white/10 bg-white/5 text-gray-300 hover:border-violet-500/30 hover:bg-white/10 hover:text-white',
+        };
+@endphp
+
+@if (
+    $href
+    && ! $disabled
+)
+
+    <a
+        href="{{ $href }}"
+        {{ $attributes->merge([
+            'class' =>
+                "{$baseClass} {$stateClass}",
+        ]) }}>
+
+        {{ $slot }}
+
+    </a>
+
+@else
+
+    <span
+        {{ $attributes->merge([
+            'class' =>
+                "{$baseClass} {$stateClass}",
+        ]) }}>
+
+        {{ $slot }}
+
+    </span>
+
+@endif

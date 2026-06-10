@@ -1,44 +1,72 @@
-<div class="bg-slate-900 border border-white/10 rounded-[28px] sm:rounded-[40px] overflow-hidden w-full max-w-full">
+@props([
+    'title' => null,
+    'description' => null,
+    'minWidth' => 'min-w-[900px]',
+    'paginator' => null,
+])
 
-    {{-- Header --}}
-    @if(isset($title))
+<section
+    {{ $attributes->merge([
+        'class' => 'table-shell w-full max-w-full',
+    ]) }}>
 
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 px-5 sm:px-6 lg:px-8 py-6 border-b border-white/10">
+    {{-- =====================================================
+        HEADER
+    ====================================================== --}}
+    @if (
+        $title
+        || $description
+        || isset(
+            $action
+        )
+    )
+
+        <header class="flex flex-col gap-4 border-b border-white/10 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-7">
 
             <div class="min-w-0">
 
-                <h2 class="text-xl sm:text-2xl font-black break-words">
-                    {{ $title }}
-                </h2>
+                @if ($title)
 
-                @if(isset($description))
+                    <h2 class="app-section-title wrap-break-word">
 
-                    <p class="text-gray-400 text-sm mt-2">
+                        {{ $title }}
+
+                    </h2>
+
+                @endif
+
+                @if ($description)
+
+                    <p class="mt-2 max-w-3xl text-sm leading-relaxed text-gray-500">
+
                         {{ $description }}
+
                     </p>
 
                 @endif
 
             </div>
 
-            @if(isset($action))
+            @isset($action)
 
-                <div class="flex flex-wrap gap-3">
+                <div class="flex flex-wrap gap-2">
 
                     {{ $action }}
 
                 </div>
 
-            @endif
+            @endisset
 
-        </div>
+        </header>
 
     @endif
 
-    {{-- Table --}}
-    <div class="w-full max-w-full overflow-x-auto">
+    {{-- =====================================================
+        TABLE
+    ====================================================== --}}
+    <div class="responsive-scroll w-full max-w-full">
 
-        <table class="w-full min-w-[900px]">
+        <table class="w-full {{ $minWidth }} text-left">
 
             {{ $slot }}
 
@@ -46,11 +74,15 @@
 
     </div>
 
-    {{-- Pagination --}}
-    @include('components.paginations.pagination',[
-        'from' => 1,
-        'to' => 10,
-        'total' => 120
-    ])
+    {{-- =====================================================
+        PAGINATION
+    ====================================================== --}}
+    @if ($paginator)
 
-</div>
+        <x-paginations.pagination
+            :paginator="$paginator"
+        />
+
+    @endif
+
+</section>

@@ -1,104 +1,95 @@
 @props([
     'id' => 'confirmationModal',
-    'title' => 'Confirm Action',
-    'message' => 'Apakah kamu yakin ingin melanjutkan tindakan ini?',
-    'confirmText' => 'Confirm',
-    'confirmColor' => 'red'
+    'title' => 'Konfirmasi Tindakan',
+    'message' => 'Apakah Anda yakin ingin melanjutkan tindakan ini?',
+    'confirmText' => 'Ya, Lanjutkan',
+    'cancelText' => 'Batal',
+    'confirmColor' => 'red',
+    'icon' => '⚠️',
+    'formId' => null,
 ])
 
 @php
     $buttonClasses = [
-        'red' => 'bg-red-600 text-white hover:bg-red-700',
-        'yellow' => 'bg-yellow-500 text-black hover:bg-yellow-600',
-        'green' => 'bg-green-600 text-white hover:bg-green-700',
-        'violet' => 'bg-violet-600 text-white hover:bg-violet-700',
-        'cyan' => 'bg-cyan-600 text-white hover:bg-cyan-700',
+        'red' =>
+            'app-btn app-btn-danger',
+
+        'yellow' =>
+            'app-btn border border-yellow-500/20 bg-yellow-500/10 text-yellow-300 hover:bg-yellow-500/20',
+
+        'green' =>
+            'app-btn border border-green-500/20 bg-green-500/10 text-green-300 hover:bg-green-500/20',
+
+        'violet' =>
+            'app-btn app-btn-primary',
+
+        'cyan' =>
+            'app-btn border border-cyan-500/20 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20',
     ];
 
-    $confirmButtonClass = $buttonClasses[$confirmColor]
+    $confirmButtonClass =
+        $buttonClasses[$confirmColor]
         ?? $buttonClasses['red'];
 @endphp
 
-<div
-    id="{{ $id }}"
-    class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto p-4 sm:p-5">
+<x-modals.modal
+    :id="$id"
+    max-width="max-w-md">
 
-    {{-- Overlay --}}
-    <div
-        class="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onclick="closeModal('{{ $id }}')">
-    </div>
+    <x-modals.modal-header
+        :title="$title"
+        description="Tindakan ini memerlukan konfirmasi."
+        :close-modal-id="$id"
+        :icon="$icon"
+    />
 
-    {{-- Content --}}
-    <div class="relative my-auto w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-slate-900 shadow-2xl animate-modal">
+    <x-modals.modal-body>
 
-        <div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-6 sm:py-6">
+        <p class="text-sm leading-relaxed text-gray-300">
 
-            <div class="min-w-0">
+            {{ $message }}
 
-                <h2 class="wrap-break-word text-2xl font-black">
+        </p>
 
-                    {{ $title }}
+    </x-modals.modal-body>
 
-                </h2>
+    <x-modals.modal-footer>
 
-                <p class="mt-2 text-sm text-gray-400">
+        <button
+            type="button"
+            onclick="closeModal('{{ $id }}')"
+            class="app-btn app-btn-secondary">
 
-                    Confirmation required
+            {{ $cancelText }}
 
-                </p>
+        </button>
 
-            </div>
+        <button
+            type="button"
+            @if ($formId)
+                onclick="
+                    document
+                        .getElementById('{{ $formId }}')
+                        ?.submit();
 
-            <button
-                type="button"
-                onclick="closeModal('{{ $id }}')"
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/5 transition hover:bg-white/10">
+                    closeModal('{{ $id }}');
+                "
+            @else
+                onclick="
+                    showToast(
+                        'success',
+                        'Tindakan berhasil diproses.'
+                    );
 
-                ✕
+                    closeModal('{{ $id }}');
+                "
+            @endif
+            class="{{ $confirmButtonClass }}">
 
-            </button>
+            {{ $confirmText }}
 
-        </div>
+        </button>
 
-        <div class="px-5 py-6 sm:px-6">
+    </x-modals.modal-footer>
 
-            <div class="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-yellow-500/20 text-3xl">
-
-                ⚠️
-
-            </div>
-
-            <p class="leading-relaxed text-gray-300">
-
-                {{ $message }}
-
-            </p>
-
-        </div>
-
-        <div class="flex flex-col gap-3 border-t border-white/10 px-5 py-5 sm:flex-row sm:justify-end sm:px-6">
-
-            <button
-                type="button"
-                onclick="closeModal('{{ $id }}')"
-                class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3 font-bold transition hover:bg-white/10">
-
-                Cancel
-
-            </button>
-
-            <button
-                type="button"
-                onclick="showToast('success','Aksi berhasil dijalankan.'); closeModal('{{ $id }}');"
-                class="rounded-2xl px-5 py-3 font-bold transition {{ $confirmButtonClass }}">
-
-                {{ $confirmText }}
-
-            </button>
-
-        </div>
-
-    </div>
-
-</div>
+</x-modals.modal>

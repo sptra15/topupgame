@@ -1,58 +1,187 @@
-<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 px-4 sm:px-6 py-5 border-t border-white/10">
+@props([
+    'paginator' => null,
+])
 
-    <div>
+@if (
+    $paginator
+    && $paginator->hasPages()
+)
 
-        <p class="text-sm text-gray-400">
+    @php
+        $currentPage =
+            $paginator->currentPage();
 
-            Showing
-            <span class="text-white font-bold">
-                {{ $from ?? 1 }}
-            </span>
+        $lastPage =
+            method_exists(
+                $paginator,
+                'lastPage'
+            )
+                ? $paginator->lastPage()
+                : $currentPage;
 
-            to
+        $startPage =
+            max(
+                1,
+                $currentPage - 2
+            );
 
-            <span class="text-white font-bold">
-                {{ $to ?? 10 }}
-            </span>
+        $endPage =
+            min(
+                $lastPage,
+                $currentPage + 2
+            );
 
-            of
+        $from =
+            method_exists(
+                $paginator,
+                'firstItem'
+            )
+                ? $paginator->firstItem()
+                : null;
 
-            <span class="text-white font-bold">
-                {{ $total ?? 100 }}
-            </span>
+        $to =
+            method_exists(
+                $paginator,
+                'lastItem'
+            )
+                ? $paginator->lastItem()
+                : null;
 
-            results
+        $total =
+            method_exists(
+                $paginator,
+                'total'
+            )
+                ? $paginator->total()
+                : null;
+    @endphp
+
+    <footer class="flex flex-col gap-4 border-t border-white/10 px-5 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+
+        <p class="text-xs leading-relaxed text-gray-500 sm:text-sm">
+
+            @if (
+                $from !== null
+                && $to !== null
+                && $total !== null
+            )
+
+                Menampilkan
+
+                <span class="font-black text-white">
+
+                    {{ $from }}
+
+                </span>
+
+                sampai
+
+                <span class="font-black text-white">
+
+                    {{ $to }}
+
+                </span>
+
+                dari
+
+                <span class="font-black text-white">
+
+                    {{ $total }}
+
+                </span>
+
+                data
+
+            @else
+
+                Halaman
+
+                <span class="font-black text-white">
+
+                    {{ $currentPage }}
+
+                </span>
+
+            @endif
 
         </p>
 
-    </div>
+        <div class="responsive-scroll">
 
-    <div class="responsive-scroll">
+            <div class="flex min-w-max items-center gap-2">
 
-        <div class="flex items-center gap-2 min-w-max">
+                <x-paginations.pagination-prev
+                    :href="$paginator->previousPageUrl()"
+                    :disabled="$paginator->onFirstPage()"
+                />
 
-            <x-paginations.pagination-prev/>
+                @if ($startPage > 1)
 
-            <x-paginations.pagination-button :active="true">
-                1
-            </x-paginations.pagination-button>
+                    <x-paginations.pagination-button
+                        :href="$paginator->url(1)">
 
-            <x-paginations.pagination-button>
-                2
-            </x-paginations.pagination-button>
+                        1
 
-            <x-paginations.pagination-button>
-                3
-            </x-paginations.pagination-button>
+                    </x-paginations.pagination-button>
 
-            <x-paginations.pagination-button>
-                4
-            </x-paginations.pagination-button>
+                    @if ($startPage > 2)
 
-            <x-paginations.pagination-next/>
+                        <span class="px-1 text-xs text-gray-600">
+
+                            ...
+
+                        </span>
+
+                    @endif
+
+                @endif
+
+                @for (
+                    $page = $startPage;
+                    $page <= $endPage;
+                    $page++
+                )
+
+                    <x-paginations.pagination-button
+                        :href="$paginator->url($page)"
+                        :active="$page === $currentPage">
+
+                        {{ $page }}
+
+                    </x-paginations.pagination-button>
+
+                @endfor
+
+                @if ($endPage < $lastPage)
+
+                    @if ($endPage < $lastPage - 1)
+
+                        <span class="px-1 text-xs text-gray-600">
+
+                            ...
+
+                        </span>
+
+                    @endif
+
+                    <x-paginations.pagination-button
+                        :href="$paginator->url($lastPage)">
+
+                        {{ $lastPage }}
+
+                    </x-paginations.pagination-button>
+
+                @endif
+
+                <x-paginations.pagination-next
+                    :href="$paginator->nextPageUrl()"
+                    :disabled="! $paginator->hasMorePages()"
+                />
+
+            </div>
 
         </div>
 
-    </div>
+    </footer>
 
-</div>
+@endif

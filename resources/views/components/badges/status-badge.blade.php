@@ -1,104 +1,269 @@
 @props([
-    'status' => 'pending'
+    'status' => 'pending',
+    'label' => null,
 ])
 
 @php
-    $status = strtolower(trim($status));
+    $normalizedStatus =
+        strtolower(
+            trim(
+                (string) $status
+            )
+        );
 
     $colors = [
-        'active' => 'border-green-500/20 bg-green-500/20 text-green-400',
-        'available' => 'border-cyan-500/20 bg-cyan-500/20 text-cyan-400',
-        'inactive' => 'border-gray-500/20 bg-gray-500/20 text-gray-400',
+        /*
+        |--------------------------------------------------------------------------
+        | General
+        |--------------------------------------------------------------------------
+        */
 
-        'success' => 'border-green-500/20 bg-green-500/20 text-green-400',
-        'pending' => 'border-yellow-500/20 bg-yellow-500/20 text-yellow-400',
-        'processing' => 'border-blue-500/20 bg-blue-500/20 text-blue-400',
-        'failed' => 'border-red-500/20 bg-red-500/20 text-red-400',
+        'active' =>
+            'border-green-500/20 bg-green-500/10 text-green-300',
 
-        'published' => 'border-green-500/20 bg-green-500/20 text-green-400',
-        'draft' => 'border-yellow-500/20 bg-yellow-500/20 text-yellow-400',
-        'expired' => 'border-gray-500/20 bg-gray-500/20 text-gray-400',
+        'available' =>
+            'border-cyan-500/20 bg-cyan-500/10 text-cyan-300',
 
-        'banned' => 'border-red-500/20 bg-red-500/20 text-red-400',
-        'suspended' => 'border-yellow-500/20 bg-yellow-500/20 text-yellow-400',
+        'inactive' =>
+            'border-gray-500/20 bg-gray-500/10 text-gray-400',
 
-        'info' => 'border-blue-500/20 bg-blue-500/20 text-blue-400',
-        'warning' => 'border-yellow-500/20 bg-yellow-500/20 text-yellow-400',
-        'error' => 'border-red-500/20 bg-red-500/20 text-red-400',
-        'critical' => 'border-red-500/30 bg-red-700/30 text-red-300',
+        'disabled' =>
+            'border-gray-500/20 bg-gray-500/10 text-gray-400',
 
-        'protected' => 'border-green-500/20 bg-green-500/20 text-green-400',
-        'suspicious' => 'border-yellow-500/20 bg-yellow-500/20 text-yellow-400',
-        'blocked' => 'border-red-500/20 bg-red-500/20 text-red-400',
-        'revoked' => 'border-gray-500/20 bg-gray-500/20 text-gray-400',
+        /*
+        |--------------------------------------------------------------------------
+        | Transactions
+        |--------------------------------------------------------------------------
+        */
 
-        'completed' => 'border-green-500/20 bg-green-500/20 text-green-400',
-        'restoring' => 'border-violet-500/20 bg-violet-500/20 text-violet-400',
-        'scheduled' => 'border-blue-500/20 bg-blue-500/20 text-blue-400',
+        'success' =>
+            'border-green-500/20 bg-green-500/10 text-green-300',
 
-        'expiring' => 'border-yellow-500/20 bg-yellow-500/20 text-yellow-400',
-        'verified' => 'border-green-500/20 bg-green-500/20 text-green-400',
-        'invalid' => 'border-red-500/20 bg-red-500/20 text-red-400',
+        'paid' =>
+            'border-green-500/20 bg-green-500/10 text-green-300',
 
-        'paid' => 'border-green-500/20 bg-green-500/20 text-green-400',
-        'unpaid' => 'border-yellow-500/20 bg-yellow-500/20 text-yellow-400',
-        'refunded' => 'border-cyan-500/20 bg-cyan-500/20 text-cyan-400',
-        'cancelled' => 'border-gray-500/20 bg-gray-500/20 text-gray-400',
+        'pending' =>
+            'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+
+        'processing' =>
+            'border-blue-500/20 bg-blue-500/10 text-blue-300',
+
+        'failed' =>
+            'border-red-500/20 bg-red-500/10 text-red-300',
+
+        'expired' =>
+            'border-orange-500/20 bg-orange-500/10 text-orange-300',
+
+        'cancelled' =>
+            'border-gray-500/20 bg-gray-500/10 text-gray-400',
+
+        'refunded' =>
+            'border-cyan-500/20 bg-cyan-500/10 text-cyan-300',
+
+        'unpaid' =>
+            'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+
+        /*
+        |--------------------------------------------------------------------------
+        | Approval
+        |--------------------------------------------------------------------------
+        */
+
+        'approved' =>
+            'border-green-500/20 bg-green-500/10 text-green-300',
+
+        'rejected' =>
+            'border-red-500/20 bg-red-500/10 text-red-300',
+
+        /*
+        |--------------------------------------------------------------------------
+        | Content
+        |--------------------------------------------------------------------------
+        */
+
+        'published' =>
+            'border-green-500/20 bg-green-500/10 text-green-300',
+
+        'draft' =>
+            'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+
+        /*
+        |--------------------------------------------------------------------------
+        | Security
+        |--------------------------------------------------------------------------
+        */
+
+        'verified' =>
+            'border-green-500/20 bg-green-500/10 text-green-300',
+
+        'protected' =>
+            'border-green-500/20 bg-green-500/10 text-green-300',
+
+        'suspicious' =>
+            'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+
+        'blocked' =>
+            'border-red-500/20 bg-red-500/10 text-red-300',
+
+        'banned' =>
+            'border-red-500/20 bg-red-500/10 text-red-300',
+
+        'suspended' =>
+            'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+
+        'invalid' =>
+            'border-red-500/20 bg-red-500/10 text-red-300',
+
+        /*
+        |--------------------------------------------------------------------------
+        | System
+        |--------------------------------------------------------------------------
+        */
+
+        'completed' =>
+            'border-green-500/20 bg-green-500/10 text-green-300',
+
+        'scheduled' =>
+            'border-blue-500/20 bg-blue-500/10 text-blue-300',
+
+        'restoring' =>
+            'border-violet-500/20 bg-violet-500/10 text-violet-300',
+
+        'info' =>
+            'border-blue-500/20 bg-blue-500/10 text-blue-300',
+
+        'warning' =>
+            'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+
+        'error' =>
+            'border-red-500/20 bg-red-500/10 text-red-300',
+
+        'critical' =>
+            'border-red-500/30 bg-red-700/20 text-red-200',
     ];
 
     $labels = [
-        'active' => 'Active',
-        'available' => 'Available',
-        'inactive' => 'Inactive',
+        'active' =>
+            'Active',
 
-        'success' => 'Success',
-        'pending' => 'Pending',
-        'processing' => 'Processing',
-        'failed' => 'Failed',
+        'available' =>
+            'Available',
 
-        'published' => 'Published',
-        'draft' => 'Draft',
-        'expired' => 'Expired',
+        'inactive' =>
+            'Inactive',
 
-        'banned' => 'Banned',
-        'suspended' => 'Suspended',
+        'disabled' =>
+            'Disabled',
 
-        'info' => 'Info',
-        'warning' => 'Warning',
-        'error' => 'Error',
-        'critical' => 'Critical',
+        'success' =>
+            'Success',
 
-        'protected' => 'Protected',
-        'suspicious' => 'Suspicious',
-        'blocked' => 'Blocked',
-        'revoked' => 'Revoked',
+        'paid' =>
+            'Paid',
 
-        'completed' => 'Completed',
-        'restoring' => 'Restoring',
-        'scheduled' => 'Scheduled',
+        'pending' =>
+            'Pending',
 
-        'expiring' => 'Expiring Soon',
-        'verified' => 'Verified',
-        'invalid' => 'Invalid',
+        'processing' =>
+            'Processing',
 
-        'paid' => 'Paid',
-        'unpaid' => 'Unpaid',
-        'refunded' => 'Refunded',
-        'cancelled' => 'Cancelled',
+        'failed' =>
+            'Failed',
+
+        'expired' =>
+            'Expired',
+
+        'cancelled' =>
+            'Cancelled',
+
+        'refunded' =>
+            'Refunded',
+
+        'unpaid' =>
+            'Unpaid',
+
+        'approved' =>
+            'Approved',
+
+        'rejected' =>
+            'Rejected',
+
+        'published' =>
+            'Published',
+
+        'draft' =>
+            'Draft',
+
+        'verified' =>
+            'Verified',
+
+        'protected' =>
+            'Protected',
+
+        'suspicious' =>
+            'Suspicious',
+
+        'blocked' =>
+            'Blocked',
+
+        'banned' =>
+            'Banned',
+
+        'suspended' =>
+            'Suspended',
+
+        'invalid' =>
+            'Invalid',
+
+        'completed' =>
+            'Completed',
+
+        'scheduled' =>
+            'Scheduled',
+
+        'restoring' =>
+            'Restoring',
+
+        'info' =>
+            'Info',
+
+        'warning' =>
+            'Warning',
+
+        'error' =>
+            'Error',
+
+        'critical' =>
+            'Critical',
     ];
 
-    $badgeClass = $colors[$status]
-        ?? 'border-gray-500/20 bg-gray-500/20 text-gray-400';
+    $badgeClass =
+        $colors[$normalizedStatus]
+        ?? 'border-gray-500/20 bg-gray-500/10 text-gray-400';
 
-    $label = $labels[$status]
-        ?? ucwords(str_replace(['-', '_'], ' ', $status));
+    $statusLabel =
+        $label
+        ?? (
+            $labels[$normalizedStatus]
+            ?? ucwords(
+                str_replace(
+                    [
+                        '-',
+                        '_',
+                    ],
+                    ' ',
+                    $normalizedStatus
+                )
+            )
+        );
 @endphp
 
 <span
     {{ $attributes->merge([
-        'class' => "inline-flex items-center whitespace-nowrap rounded-full border px-4 py-2 text-xs font-bold {$badgeClass}"
+        'class' =>
+            "inline-flex items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-black {$badgeClass}",
     ]) }}>
 
-    {{ $label }}
+    {{ $statusLabel }}
 
 </span>

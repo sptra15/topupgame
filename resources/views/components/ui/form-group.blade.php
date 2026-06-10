@@ -1,14 +1,34 @@
 @props([
-    'label' => null
+    'label' => null,
+    'description' => null,
 ])
 
-<div class="space-y-3">
+<div
+    {{ $attributes->merge([
+        'class' => 'space-y-3',
+    ]) }}>
 
-    @if($label)
+    @if ($label)
 
-        <label class="block font-semibold">
-            {{ $label }}
-        </label>
+        <div>
+
+            <h3 class="text-sm font-black text-white">
+
+                {{ $label }}
+
+            </h3>
+
+            @if ($description)
+
+                <p class="mt-2 text-xs leading-relaxed text-gray-500">
+
+                    {{ $description }}
+
+                </p>
+
+            @endif
+
+        </div>
 
     @endif
 
