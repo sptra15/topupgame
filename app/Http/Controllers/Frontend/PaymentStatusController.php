@@ -3,264 +3,823 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
-use App\Models\ApiIntegration;
+use App\Models\Payment;
 use App\Models\Transaction;
-use App\Services\TransactionService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PaymentStatusController extends Controller
 {
     /**
-     * Service transaksi di-inject otomatis oleh Laravel.
-     */
-    public function __construct(
-        private readonly TransactionService $transactionService,
-    ) {
-    }
-
-    /**
-     * Menampilkan halaman status transaksi milik guest atau customer.
+     * Menampilkan status transaksi top up secara aman.
      *
-     * URL dilindungi guest token agar detail transaksi tidak dapat
-     * dibuka hanya dengan menebak nomor invoice.
+     * Halaman dapat dibuka oleh:
+     *
+     * - guest yang membawa guest_token valid
+     * - user login yang merupakan pemilik transaksi
+     * - user login yang membawa guest_token valid
+     *
+     * Invoice yang tidak boleh diakses dikembalikan sebagai 404 agar
+     * keberadaan transaksi tidak dapat ditebak oleh pihak lain.
      */
     public function show(
         Request $request,
         string $invoice
     ): View {
-        $token = trim(
-            (string) $request->query(
-                'token'
-            )
-        );
-
-        abort_if(
-            $token === '',
-            404
-        );
-
-        $transaction = $this
-            ->transactionService
-            ->findGuestTransaction(
-                invoiceCode:
-                    $invoice,
-
-                guestToken:
-                    $token,
-            );
-
-        abort_unless(
-            $transaction,
-            404
-        );
-
-        /**
-         * Invoice pending yang melewati expires_at dianggap
-         * kedaluwarsa pada tampilan meskipun scheduler belum
-         * memperbarui status database.
-         */
-        $isLocallyExpired =
-            $transaction->isPending()
-            && $transaction->expires_at?->isPast();
-
-        $effectiveStatus =
-            $isLocallyExpired
-                ? Transaction::STATUS_EXPIRED
-                : $transaction->status;
-
-        /**
-         * Customer hanya dapat membayar invoice yang masih pending
-         * dan belum melewati batas pembayaran.
-         */
-        $canPay =
-            $transaction->isPending()
-            && ! $isLocallyExpired;
-
-        /**
-         * Ambil konfigurasi Midtrans aktif.
-         *
-         * Client Key aman dipakai frontend untuk memuat Snap JS.
-         * Server Key tidak boleh dikirim menuju browser.
-         */
-        $midtrans = ApiIntegration::query()
+        /** @var Transaction $transaction */
+        $transaction = Transaction::query()
+            ->with([
+                'game.category',
+                'product',
+                'paymentMethod',
+                'payment',
+                'walletTransaction',
+                'voucher',
+                'logs',
+            ])
             ->where(
-                'service',
-                ApiIntegration::SERVICE_MIDTRANS
+                'invoice_code',
+                trim(
+                    $invoice
+                )
             )
-            ->where(
-                'is_active',
-                true
-            )
-            ->first();
+            ->firstOrFail();
 
-        $midtransClientKey = $midtrans
-            ? $midtrans->credential(
-                'client_key'
-            )
+        $this->ensureCanViewTransaction(
+            request:
+                $request,
+
+            transaction:
+                $transaction,
+        );
+
+        $status = $this->normalizedStatus(
+            $transaction
+        );
+
+        $payment = $transaction->payment instanceof Payment
+            ? $transaction->payment
             : null;
 
-        /**
-         * Development menggunakan sandbox.
-         * Production menggunakan endpoint Midtrans production.
-         */
-        $midtransSnapScriptUrl =
-            $midtrans?->is_sandbox
-                ? 'https://app.sandbox.midtrans.com/snap/snap.js'
-                : 'https://app.midtrans.com/snap/snap.js';
+        $paymentUrl = $this->firstFilledString([
+            $transaction->payment_url,
+            $payment?->payment_url,
+        ]);
+
+        $snapToken = $this->storedSnapToken(
+            $payment
+        );
+
+        $isWalletPayment = $this->isWalletPayment(
+            $transaction
+        );
+
+        $isExpired = $this->isExpired(
+            $transaction
+        );
+
+        $refreshUrl = $this->refreshUrl(
+            request:
+                $request,
+
+            transaction:
+                $transaction,
+        );
 
         return view(
             'pages.public.payment-status',
             [
                 'title' =>
-                    'Status Pembayaran - IBAYSTORE',
+                    'Status Pembayaran '
+                    .$transaction->invoice_code
+                    .' - IBAYSTORE',
 
+                /**
+                 * Model tetap tersedia jika view membutuhkan relasi untuk
+                 * tampilan lanjutan. Jangan pernah melakukan dump model ini
+                 * ke browser.
+                 */
                 'transaction' =>
                     $transaction,
 
-                'effectiveStatus' =>
-                    $effectiveStatus,
+                'payment' =>
+                    $payment,
 
-                'statusMeta' =>
-                    $this->statusMeta(
-                        $effectiveStatus
+                /**
+                 * Data invoice yang aman untuk ditampilkan pada Blade.
+                 */
+                'invoice' =>
+                    $this->invoiceViewData(
+                        transaction:
+                            $transaction,
+
+                        payment:
+                            $payment,
+
+                        status:
+                            $status,
+
+                        isWalletPayment:
+                            $isWalletPayment,
                     ),
 
-                'isLocallyExpired' =>
-                    $isLocallyExpired,
+                'statusPresentation' =>
+                    $this->statusPresentation(
+                        $status
+                    ),
 
-                'canPay' =>
-                    $canPay,
+                'timeline' =>
+                    $this->timelineViewData(
+                        $transaction
+                    ),
 
-                'midtransClientKey' =>
-                    $midtransClientKey,
+                /**
+                 * Snap Token memang ditujukan untuk frontend Snap JS.
+                 * Server Key tidak pernah dikirim ke view.
+                 */
+                'resumePayment' => [
+                    'can_resume' =>
+                        $status === 'pending'
+                        && ! $isExpired
+                        && ! $isWalletPayment
+                        && (
+                            $snapToken !== null
+                            || $paymentUrl !== null
+                        ),
 
-                'midtransSnapScriptUrl' =>
-                    $midtransSnapScriptUrl,
+                    'snap_token' =>
+                        $snapToken,
+
+                    'payment_url' =>
+                        $paymentUrl,
+
+                    'refresh_url' =>
+                        $refreshUrl,
+                ],
+
+                'remainingSeconds' =>
+                    $this->remainingSeconds(
+                        $transaction
+                    ),
+
+                'refreshUrl' =>
+                    $refreshUrl,
             ]
         );
     }
 
     /**
-     * Menyiapkan label, ikon, deskripsi, dan warna status.
+     * Memastikan invoice hanya dibuka oleh pihak yang berhak.
+     */
+    private function ensureCanViewTransaction(
+        Request $request,
+        Transaction $transaction
+    ): void {
+        $user = $request->user();
+
+        /**
+         * User login boleh membuka transaksi miliknya tanpa query token.
+         */
+        if (
+            $user
+            && $transaction->user_id !== null
+            && (int) $transaction->user_id === (int) $user->getKey()
+        ) {
+            return;
+        }
+
+        $storedToken = $this->nullableTrimmedString(
+            $transaction->guest_token
+        );
+
+        $providedToken = $this->nullableTrimmedString(
+            $request->query(
+                'token'
+            )
+        );
+
+        if (
+            $storedToken !== null
+            && $providedToken !== null
+            && hash_equals(
+                $storedToken,
+                $providedToken
+            )
+        ) {
+            return;
+        }
+
+        abort(
+            404
+        );
+    }
+
+    /**
+     * Menyiapkan data invoice aman untuk halaman publik.
+     *
+     * @return array<string, mixed>
+     */
+    private function invoiceViewData(
+        Transaction $transaction,
+        ?Payment $payment,
+        string $status,
+        bool $isWalletPayment
+    ): array {
+        return [
+            'invoice_code' =>
+                $transaction->invoice_code,
+
+            'status' =>
+                $status,
+
+            'status_label' =>
+                $this->statusLabel(
+                    $transaction,
+                    $status
+                ),
+
+            'game_name' =>
+                $transaction->game?->name
+                ??
+                'Game',
+
+            'product_name' =>
+                $transaction->product?->name
+                ??
+                'Produk Top Up',
+
+            'player_id' =>
+                $transaction->player_id,
+
+            'server_id' =>
+                $transaction->server_id,
+
+            'customer_email' =>
+                $this->maskEmail(
+                    $transaction->customer_email
+                ),
+
+            'payment_method_label' =>
+                $this->paymentMethodLabel(
+                    transaction:
+                        $transaction,
+
+                    isWalletPayment:
+                        $isWalletPayment,
+                ),
+
+            'payment_provider' =>
+                $payment?->provider,
+
+            'provider_transaction_id' =>
+                $payment?->provider_transaction_id,
+
+            'subtotal' =>
+                (float) $transaction->subtotal,
+
+            'discount_amount' =>
+                (float) $transaction->discount_amount,
+
+            'admin_fee' =>
+                (float) $transaction->admin_fee,
+
+            'total_price' =>
+                (float) $transaction->total_price,
+
+            'is_wallet_payment' =>
+                $isWalletPayment,
+
+            'created_at_label' =>
+                $transaction->created_at?->format(
+                    'd M Y, H:i'
+                ),
+
+            'expires_at_label' =>
+                $transaction->expires_at?->format(
+                    'd M Y, H:i'
+                ),
+
+            'paid_at_label' =>
+                $transaction->paid_at?->format(
+                    'd M Y, H:i'
+                ),
+        ];
+    }
+
+    /**
+     * Menyiapkan timeline transaksi.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function timelineViewData(
+        Transaction $transaction
+    ): array {
+        return $transaction
+            ->logs
+            ->sortByDesc(
+                'created_at'
+            )
+            ->map(
+                fn (
+                    mixed $log
+                ): array => [
+                    'event' =>
+                        $log->event,
+
+                    'from_status' =>
+                        $log->from_status,
+
+                    'to_status' =>
+                        $log->to_status,
+
+                    'message' =>
+                        $log->message,
+
+                    'created_at_label' =>
+                        $log->created_at?->format(
+                            'd M Y, H:i:s'
+                        ),
+                ]
+            )
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Normalisasi status transaksi untuk tampilan publik.
+     */
+    private function normalizedStatus(
+        Transaction $transaction
+    ): string {
+        $status = strtolower(
+            trim(
+                (string) $transaction->status
+            )
+        );
+
+        return in_array(
+            $status,
+            [
+                'pending',
+                'paid',
+                'processing',
+                'success',
+                'failed',
+                'expired',
+                'cancelled',
+                'refunded',
+            ],
+            true
+        )
+            ? $status
+            : 'pending';
+    }
+
+    /**
+     * Informasi visual berdasarkan status transaksi.
      *
      * @return array<string, string>
      */
-    private function statusMeta(
+    private function statusPresentation(
         string $status
     ): array {
         return match ($status) {
-            Transaction::STATUS_PAID => [
-                'label' =>
-                    'Pembayaran Diterima',
-
-                'description' =>
-                    'Pembayaran berhasil diterima dan pesanan akan segera diproses.',
-
+            'paid' => [
                 'icon' =>
                     '✅',
 
-                'class' =>
+                'badge' =>
+                    'Paid',
+
+                'title' =>
+                    'Pembayaran Berhasil Diterima',
+
+                'description' =>
+                    'Pembayaran sudah terverifikasi. Pesanan akan diteruskan untuk diproses.',
+
+                'badge_class' =>
                     'border-green-500/20 bg-green-500/10 text-green-300',
+
+                'icon_class' =>
+                    'bg-green-500/20',
             ],
 
-            Transaction::STATUS_PROCESSING => [
-                'label' =>
+            'processing' => [
+                'icon' =>
+                    '🔄',
+
+                'badge' =>
+                    'Processing',
+
+                'title' =>
                     'Top Up Sedang Diproses',
 
                 'description' =>
-                    'Pesanan sedang dikirim menuju provider. Mohon tunggu beberapa saat.',
+                    'Pembayaran telah diterima dan pesanan sedang dikirim ke akun game tujuan.',
 
-                'icon' =>
-                    '⚙️',
-
-                'class' =>
+                'badge_class' =>
                     'border-blue-500/20 bg-blue-500/10 text-blue-300',
+
+                'icon_class' =>
+                    'bg-blue-500/20',
             ],
 
-            Transaction::STATUS_SUCCESS => [
-                'label' =>
-                    'Top Up Berhasil',
-
-                'description' =>
-                    'Pesanan berhasil dikirim menuju akun game tujuan.',
-
+            'success' => [
                 'icon' =>
                     '🎉',
 
-                'class' =>
-                    'border-green-500/20 bg-green-500/10 text-green-300',
-            ],
+                'badge' =>
+                    'Success',
 
-            Transaction::STATUS_FAILED => [
-                'label' =>
-                    'Transaksi Gagal',
+                'title' =>
+                    'Top Up Berhasil',
 
                 'description' =>
-                    'Pesanan gagal diproses. Silakan hubungi customer support untuk memperoleh bantuan.',
+                    'Pesanan berhasil dikirim ke akun game tujuan.',
 
+                'badge_class' =>
+                    'border-green-500/20 bg-green-500/10 text-green-300',
+
+                'icon_class' =>
+                    'bg-green-500/20',
+            ],
+
+            'failed' => [
                 'icon' =>
                     '❌',
 
-                'class' =>
-                    'border-red-500/20 bg-red-500/10 text-red-300',
-            ],
+                'badge' =>
+                    'Failed',
 
-            Transaction::STATUS_EXPIRED => [
-                'label' =>
-                    'Invoice Kedaluwarsa',
+                'title' =>
+                    'Pembayaran atau Top Up Gagal',
 
                 'description' =>
-                    'Batas waktu pembayaran telah berakhir. Buat transaksi baru untuk melanjutkan top up.',
+                    'Transaksi belum berhasil diproses. Silakan membuat pesanan baru atau hubungi customer support.',
 
+                'badge_class' =>
+                    'border-red-500/20 bg-red-500/10 text-red-300',
+
+                'icon_class' =>
+                    'bg-red-500/20',
+            ],
+
+            'expired' => [
                 'icon' =>
                     '⌛',
 
-                'class' =>
-                    'border-orange-500/20 bg-orange-500/10 text-orange-300',
-            ],
+                'badge' =>
+                    'Expired',
 
-            Transaction::STATUS_CANCELLED => [
-                'label' =>
-                    'Transaksi Dibatalkan',
+                'title' =>
+                    'Batas Pembayaran Berakhir',
 
                 'description' =>
-                    'Transaksi telah dibatalkan dan tidak dapat dilanjutkan.',
+                    'Invoice telah kedaluwarsa. Silakan membuat transaksi baru untuk melanjutkan top up.',
 
+                'badge_class' =>
+                    'border-orange-500/20 bg-orange-500/10 text-orange-300',
+
+                'icon_class' =>
+                    'bg-orange-500/20',
+            ],
+
+            'cancelled' => [
                 'icon' =>
                     '🚫',
 
-                'class' =>
-                    'border-gray-500/20 bg-gray-500/10 text-gray-300',
-            ],
+                'badge' =>
+                    'Cancelled',
 
-            Transaction::STATUS_REFUNDED => [
-                'label' =>
-                    'Dana Dikembalikan',
+                'title' =>
+                    'Transaksi Dibatalkan',
 
                 'description' =>
-                    'Dana transaksi telah dikembalikan sesuai proses refund.',
+                    'Pembayaran dibatalkan. Silakan membuat transaksi baru jika masih ingin melanjutkan top up.',
 
+                'badge_class' =>
+                    'border-gray-500/20 bg-gray-500/10 text-gray-300',
+
+                'icon_class' =>
+                    'bg-gray-500/20',
+            ],
+
+            'refunded' => [
                 'icon' =>
-                    '💸',
+                    '↩️',
 
-                'class' =>
-                    'border-cyan-500/20 bg-cyan-500/10 text-cyan-300',
+                'badge' =>
+                    'Refunded',
+
+                'title' =>
+                    'Pembayaran Dikembalikan',
+
+                'description' =>
+                    'Transaksi berstatus refund. Hubungi customer support apabila memerlukan informasi tambahan.',
+
+                'badge_class' =>
+                    'border-purple-500/20 bg-purple-500/10 text-purple-300',
+
+                'icon_class' =>
+                    'bg-purple-500/20',
             ],
 
             default => [
-                'label' =>
-                    'Menunggu Pembayaran',
-
-                'description' =>
-                    'Invoice berhasil dibuat. Selesaikan pembayaran sebelum batas waktu berakhir.',
-
                 'icon' =>
                     '⏳',
 
-                'class' =>
+                'badge' =>
+                    'Pending',
+
+                'title' =>
+                    'Menunggu Pembayaran',
+
+                'description' =>
+                    'Silakan selesaikan pembayaran sebelum batas waktu invoice berakhir.',
+
+                'badge_class' =>
                     'border-yellow-500/20 bg-yellow-500/10 text-yellow-300',
+
+                'icon_class' =>
+                    'bg-yellow-500/20',
             ],
         };
+    }
+
+    /**
+     * Label status transaksi.
+     */
+    private function statusLabel(
+        Transaction $transaction,
+        string $fallback
+    ): string {
+        if (
+            method_exists(
+                $transaction,
+                'statusLabel'
+            )
+        ) {
+            return $transaction->statusLabel();
+        }
+
+        return ucfirst(
+            $fallback
+        );
+    }
+
+    /**
+     * Label metode pembayaran.
+     */
+    private function paymentMethodLabel(
+        Transaction $transaction,
+        bool $isWalletPayment
+    ): string {
+        if ($isWalletPayment) {
+            return 'Saldo Wallet';
+        }
+
+        if (
+            method_exists(
+                $transaction,
+                'paymentMethodLabel'
+            )
+        ) {
+            return $transaction->paymentMethodLabel();
+        }
+
+        return $transaction->paymentMethod?->name
+            ??
+            'Payment Gateway';
+    }
+
+    /**
+     * Menentukan apakah transaksi memakai saldo wallet internal.
+     */
+    private function isWalletPayment(
+        Transaction $transaction
+    ): bool {
+        if (
+            method_exists(
+                $transaction,
+                'isWalletPayment'
+            )
+        ) {
+            return $transaction->isWalletPayment();
+        }
+
+        return strtolower(
+            trim(
+                (string) $transaction->payment_method_code
+            )
+        )
+        ===
+        'wallet'
+        ||
+        $transaction->wallet_transaction_id !== null;
+    }
+
+    /**
+     * Menentukan apakah invoice sudah kedaluwarsa.
+     */
+    private function isExpired(
+        Transaction $transaction
+    ): bool {
+        if (
+            method_exists(
+                $transaction,
+                'isExpired'
+            )
+        ) {
+            return $transaction->isExpired();
+        }
+
+        return $transaction->expires_at !== null
+            && $transaction->expires_at->isPast();
+    }
+
+    /**
+     * Mengambil token Snap lama agar customer dapat melanjutkan invoice
+     * pending tanpa membuat invoice baru.
+     */
+    private function storedSnapToken(
+        ?Payment $payment
+    ): ?string {
+        if (! $payment) {
+            return null;
+        }
+
+        $metadata = is_array(
+            $payment->metadata_json
+        )
+            ? $payment->metadata_json
+            : [];
+
+        return $this->firstFilledString([
+            data_get(
+                $metadata,
+                'midtrans.snap_token'
+            ),
+
+            data_get(
+                $metadata,
+                'snap_token'
+            ),
+        ]);
+    }
+
+    /**
+     * Membuat URL refresh tanpa membocorkan guest token baru.
+     */
+    private function refreshUrl(
+        Request $request,
+        Transaction $transaction
+    ): string {
+        $parameters = [
+            'invoice' =>
+                $transaction->invoice_code,
+        ];
+
+        $providedToken = $this->nullableTrimmedString(
+            $request->query(
+                'token'
+            )
+        );
+
+        $storedToken = $this->nullableTrimmedString(
+            $transaction->guest_token
+        );
+
+        if (
+            $providedToken !== null
+            && $storedToken !== null
+            && hash_equals(
+                $storedToken,
+                $providedToken
+            )
+        ) {
+            $parameters[
+                'token'
+            ] =
+                $providedToken;
+        }
+
+        return route(
+            'payment.status',
+            $parameters
+        );
+    }
+
+    /**
+     * Menghitung sisa waktu pembayaran.
+     */
+    private function remainingSeconds(
+        Transaction $transaction
+    ): int {
+        if (
+            $transaction->expires_at === null
+            || $transaction->expires_at->isPast()
+        ) {
+            return 0;
+        }
+
+        return (int) now()->diffInSeconds(
+            $transaction->expires_at
+        );
+    }
+
+    /**
+     * Menyamarkan email customer pada halaman status publik.
+     */
+    private function maskEmail(
+        mixed $value
+    ): ?string {
+        $email = strtolower(
+            trim(
+                (string) $value
+            )
+        );
+
+        if (
+            $email === ''
+            || ! str_contains(
+                $email,
+                '@'
+            )
+        ) {
+            return null;
+        }
+
+        [
+            $localPart,
+            $domain,
+        ] = explode(
+            '@',
+            $email,
+            2
+        );
+
+        $visibleLocal = mb_substr(
+            $localPart,
+            0,
+            min(
+                2,
+                mb_strlen(
+                    $localPart
+                )
+            )
+        );
+
+        return $visibleLocal
+            .str_repeat(
+                '•',
+                max(
+                    mb_strlen(
+                        $localPart
+                    )
+                    -
+                    mb_strlen(
+                        $visibleLocal
+                    ),
+                    3
+                )
+            )
+            .'@'
+            .$domain;
+    }
+
+    /**
+     * Mengambil string pertama yang tidak kosong.
+     *
+     * @param array<int, mixed> $values
+     */
+    private function firstFilledString(
+        array $values
+    ): ?string {
+        foreach ($values as $value) {
+            $value = $this->nullableTrimmedString(
+                $value
+            );
+
+            if ($value !== null) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Menormalkan string opsional.
+     */
+    private function nullableTrimmedString(
+        mixed $value
+    ): ?string {
+        $value = trim(
+            (string) $value
+        );
+
+        return $value !== ''
+            ? $value
+            : null;
     }
 }

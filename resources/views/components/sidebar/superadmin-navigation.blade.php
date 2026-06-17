@@ -3,194 +3,563 @@
 ])
 
 @php
-    /**
-     * Sidebar super admin menggunakan accordion.
-     *
-     * Key group harus sama dengan openGroups pada layout:
-     * - business
-     * - content
-     * - security
-     * - configuration
-     * - operations
-     */
+    /*
+    |--------------------------------------------------------------------------
+    | SUPER ADMIN NAVIGATION
+    |--------------------------------------------------------------------------
+    |
+    | File ini menjadi sumber menu untuk:
+    |
+    | - sidebar desktop super admin
+    | - sidebar mobile super admin
+    |
+    | Menu hanya tampil jika:
+    |
+    | - route tersedia
+    | - user memiliki permission
+    |
+    */
+
     $superadminQuickLinks = [
         [
-            'label' => 'System Dashboard',
-            'icon' => '📊',
-            'route' => 'superadmin.dashboard',
-            'active' => 'superadmin.dashboard',
+            'label' =>
+                'System Dashboard',
+
+            'icon' =>
+                '📊',
+
+            'route' =>
+                'superadmin.dashboard',
+
+            'active' =>
+                'superadmin.dashboard',
+
+            'permission' =>
+                'superadmin.dashboard.view',
         ],
         [
-            'label' => 'Admin Panel',
-            'icon' => '🧰',
-            'route' => 'admin.dashboard',
-            'active' => 'admin.*',
+            'label' =>
+                'Admin Panel',
+
+            'icon' =>
+                '🧰',
+
+            'route' =>
+                'admin.dashboard',
+
+            'active' =>
+                'admin.*',
+
+            'permission' =>
+                'admin.dashboard.view',
         ],
         [
-            'label' => 'User Dashboard Preview',
-            'icon' => '👤',
-            'route' => 'dashboard.index',
-            'active' => 'dashboard.*',
+            'label' =>
+                'User Dashboard Preview',
+
+            'icon' =>
+                '👤',
+
+            'route' =>
+                'dashboard.index',
+
+            'active' =>
+                'dashboard.*',
+
+            'permission' =>
+                'customer.dashboard.view',
         ],
     ];
 
     $superadminMenuGroups = [
         [
-            'key' => 'business',
-            'label' => 'Business Management',
-            'icon' => '💼',
+            'key' =>
+                'business',
+
+            'label' =>
+                'Business Management',
+
+            'icon' =>
+                '💼',
+
             'items' => [
                 [
-                    'label' => 'Transactions',
-                    'icon' => '🧾',
-                    'route' => 'superadmin.transactions.index',
-                    'active' => 'superadmin.transactions.*',
+                    'label' =>
+                        'Transactions',
+
+                    'icon' =>
+                        '🧾',
+
+                    'route' =>
+                        'superadmin.transactions.index',
+
+                    'active' =>
+                        'superadmin.transactions.*',
+
+                    'permission' =>
+                        'transactions.view',
                 ],
                 [
-                    'label' => 'Customers',
-                    'icon' => '👥',
-                    'route' => 'superadmin.customers.index',
-                    'active' => 'superadmin.customers.*',
+                    'label' =>
+                        'Customers',
+
+                    'icon' =>
+                        '👥',
+
+                    'route' =>
+                        'superadmin.customers.index',
+
+                    'active' =>
+                        'superadmin.customers.*',
+
+                    'permission' =>
+                        'customers.view',
                 ],
                 [
-                    'label' => 'Products',
-                    'icon' => '📦',
-                    'route' => 'superadmin.products.index',
-                    'active' => 'superadmin.products.*',
+                    'label' =>
+                        'Customer Activity Logs',
+
+                    'icon' =>
+                        '📋',
+
+                    'route' =>
+                        'superadmin.customer-activity-logs.index',
+
+                    'active' =>
+                        'superadmin.customer-activity-logs.*',
+
+                    'permission' =>
+                        'activity-logs.view',
                 ],
                 [
-                    'label' => 'Games',
-                    'icon' => '🎮',
-                    'route' => 'superadmin.games.index',
-                    'active' => 'superadmin.games.*',
+                    'label' =>
+                        'Products',
+
+                    'icon' =>
+                        '📦',
+
+                    'route' =>
+                        'superadmin.products.index',
+
+                    'active' =>
+                        'superadmin.products.*',
+
+                    'permission' =>
+                        'products.view',
                 ],
                 [
-                    'label' => 'Promotions',
-                    'icon' => '🎁',
-                    'route' => 'superadmin.promos.index',
-                    'active' => 'superadmin.promos.*',
+                    'label' =>
+                        'Games',
+
+                    'icon' =>
+                        '🎮',
+
+                    'route' =>
+                        'superadmin.games.index',
+
+                    'active' =>
+                        'superadmin.games.*',
+
+                    'permission' =>
+                        'games.view',
                 ],
                 [
-                    'label' => 'Reports',
-                    'icon' => '📈',
-                    'route' => 'superadmin.reports.index',
-                    'active' => 'superadmin.reports.*',
+                    'label' =>
+                        'Promotions',
+
+                    'icon' =>
+                        '🎁',
+
+                    'route' =>
+                        'superadmin.promos.index',
+
+                    'active' =>
+                        'superadmin.promos.*',
+
+                    'permission' =>
+                        'promos.monitor',
+                ],
+                [
+                    'label' =>
+                        'Reports',
+
+                    'icon' =>
+                        '📈',
+
+                    'route' =>
+                        'superadmin.reports.index',
+
+                    'active' =>
+                        'superadmin.reports.*',
+
+                    'permission' =>
+                        'reports.view',
                 ],
             ],
         ],
+
         [
-            'key' => 'content',
-            'label' => 'Content & Experience',
-            'icon' => '🎨',
+            'key' =>
+                'content',
+
+            'label' =>
+                'Content & Experience',
+
+            'icon' =>
+                '🎨',
+
             'items' => [
                 [
-                    'label' => 'Themes',
-                    'icon' => '🎨',
-                    'route' => 'superadmin.themes.index',
-                    'active' => 'superadmin.themes.*',
+                    'label' =>
+                        'Themes',
+
+                    'icon' =>
+                        '🖌️',
+
+                    'route' =>
+                        'superadmin.themes.index',
+
+                    'active' =>
+                        'superadmin.themes.*',
+
+                    'permission' =>
+                        'themes.view',
                 ],
                 [
-                    'label' => 'SEO & Analytics',
-                    'icon' => '📊',
-                    'route' => 'superadmin.seo-analytics.index',
-                    'active' => 'superadmin.seo-analytics.*',
+                    'label' =>
+                        'Banners',
+
+                    'icon' =>
+                        '🖼️',
+
+                    'route' =>
+                        'superadmin.banners.index',
+
+                    'active' =>
+                        'superadmin.banners.*',
+
+                    'permission' =>
+                        'banners.view',
+                ],
+                [
+                    'label' =>
+                        'Pages',
+
+                    'icon' =>
+                        '📄',
+
+                    'route' =>
+                        'superadmin.pages.index',
+
+                    'active' =>
+                        'superadmin.pages.*',
+
+                    'permission' =>
+                        'pages.view',
+                ],
+                [
+                    'label' =>
+                        'News',
+
+                    'icon' =>
+                        '📰',
+
+                    'route' =>
+                        'superadmin.news.index',
+
+                    'active' =>
+                        'superadmin.news.*',
+
+                    'permission' =>
+                        'news.view',
                 ],
             ],
         ],
+
         [
-            'key' => 'security',
-            'label' => 'Monitoring & Security',
-            'icon' => '🛡️',
+            'key' =>
+                'security',
+
+            'label' =>
+                'Access & Security',
+
+            'icon' =>
+                '🛡️',
+
             'items' => [
                 [
-                    'label' => 'Monitoring',
-                    'icon' => '📡',
-                    'route' => 'superadmin.monitoring.index',
-                    'active' => 'superadmin.monitoring.*',
+                    'label' =>
+                        'Admin Accounts',
+
+                    'icon' =>
+                        '👑',
+
+                    'route' =>
+                        'superadmin.admins.index',
+
+                    'active' =>
+                        'superadmin.admins.*',
+
+                    'permission' =>
+                        'admins.view',
                 ],
                 [
-                    'label' => 'Activity Logs',
-                    'icon' => '📜',
-                    'route' => 'superadmin.activity-logs.index',
-                    'active' => 'superadmin.activity-logs.*',
+                    'label' =>
+                        'Roles & Permissions',
+
+                    'icon' =>
+                        '🔐',
+
+                    'route' =>
+                        'superadmin.roles.index',
+
+                    'active' =>
+                        'superadmin.roles.*',
+
+                    'permission' =>
+                        'roles.view',
                 ],
                 [
-                    'label' => 'Security Logs',
-                    'icon' => '🔐',
-                    'route' => 'superadmin.security-logs.index',
-                    'active' => 'superadmin.security-logs.*',
+                    'label' =>
+                        'Activity Logs',
+
+                    'icon' =>
+                        '📜',
+
+                    'route' =>
+                        'superadmin.activity-logs.index',
+
+                    'active' =>
+                        'superadmin.activity-logs.*',
+
+                    'permission' =>
+                        'activity-logs.view',
                 ],
                 [
-                    'label' => 'System Health',
-                    'icon' => '🩺',
-                    'route' => 'superadmin.system-health.index',
-                    'active' => 'superadmin.system-health.*',
+                    'label' =>
+                        'Security Logs',
+
+                    'icon' =>
+                        '🚨',
+
+                    'route' =>
+                        'superadmin.security-logs.index',
+
+                    'active' =>
+                        'superadmin.security-logs.*',
+
+                    'permission' =>
+                        'security-logs.view',
                 ],
             ],
         ],
+
         [
-            'key' => 'configuration',
-            'label' => 'System Configuration',
-            'icon' => '⚙️',
+            'key' =>
+                'configuration',
+
+            'label' =>
+                'Configuration',
+
+            'icon' =>
+                '⚙️',
+
             'items' => [
                 [
-                    'label' => 'Admin Accounts',
-                    'icon' => '🛡️',
-                    'route' => 'superadmin.admins.index',
-                    'active' => 'superadmin.admins.*',
+                    'label' =>
+                        'API Integrations',
+
+                    'icon' =>
+                        '🔌',
+
+                    'route' =>
+                        'superadmin.integrations.index',
+
+                    'active' =>
+                        'superadmin.integrations.*',
+
+                    'permission' =>
+                        'integrations.view',
                 ],
                 [
-                    'label' => 'Roles & Permissions',
-                    'icon' => '🔑',
-                    'route' => 'superadmin.roles.index',
-                    'active' => 'superadmin.roles.*',
+                    'label' =>
+                        'Payment Methods',
+
+                    'icon' =>
+                        '💳',
+
+                    'route' =>
+                        'superadmin.payment-methods.index',
+
+                    'active' =>
+                        'superadmin.payment-methods.*',
+
+                    'permission' =>
+                        'payment-methods.view',
                 ],
                 [
-                    'label' => 'Licenses',
-                    'icon' => '📄',
-                    'route' => 'superadmin.licenses.index',
-                    'active' => 'superadmin.licenses.*',
+                    'label' =>
+                        'Licenses',
+
+                    'icon' =>
+                        '📜',
+
+                    'route' =>
+                        'superadmin.licenses.index',
+
+                    'active' =>
+                        'superadmin.licenses.*',
+
+                    'permission' =>
+                        'licenses.view',
                 ],
                 [
-                    'label' => 'API Integrations',
-                    'icon' => '🔌',
-                    'route' => 'superadmin.integrations.index',
-                    'active' => 'superadmin.integrations.*',
+                    'label' =>
+                        'System Settings',
+
+                    'icon' =>
+                        '⚙️',
+
+                    'route' =>
+                        'superadmin.system-settings.index',
+
+                    'active' =>
+                        'superadmin.system-settings.*',
+
+                    'permission' =>
+                        'system-settings.view',
                 ],
                 [
-                    'label' => 'API Settings',
-                    'icon' => '🧩',
-                    'route' => 'superadmin.api-settings.index',
-                    'active' => 'superadmin.api-settings.*',
-                ],
-                [
-                    'label' => 'System Settings',
-                    'icon' => '⚙️',
-                    'route' => 'superadmin.system-settings.index',
-                    'active' => 'superadmin.system-settings.*',
-                ],
-                [
-                    'label' => 'Notification Settings',
-                    'icon' => '✉️',
-                    'route' => 'superadmin.notification-settings.index',
-                    'active' => 'superadmin.notification-settings.*',
+                    'label' =>
+                        'Notification Settings',
+
+                    'icon' =>
+                        '✉️',
+
+                    'route' =>
+                        'superadmin.notification-settings.index',
+
+                    'active' =>
+                        'superadmin.notification-settings.*',
+
+                    'permission' =>
+                        'notification-settings.view',
                 ],
             ],
         ],
+
         [
-            'key' => 'operations',
-            'label' => 'System Operations',
-            'icon' => '🧰',
+            'key' =>
+                'operations',
+
+            'label' =>
+                'System Operations',
+
+            'icon' =>
+                '🧰',
+
             'items' => [
                 [
-                    'label' => 'Backup & Maintenance',
-                    'icon' => '💾',
-                    'route' => 'superadmin.backups.index',
-                    'active' => 'superadmin.backups.*',
+                    'label' =>
+                        'System Health',
+
+                    'icon' =>
+                        '🟢',
+
+                    'route' =>
+                        'superadmin.system-health.index',
+
+                    'active' =>
+                        'superadmin.system-health.*',
+
+                    'permission' =>
+                        'system-health.view',
+                ],
+                [
+                    'label' =>
+                        'Queue Monitoring',
+
+                    'icon' =>
+                        '⚡',
+
+                    'route' =>
+                        'superadmin.queue-monitoring.index',
+
+                    'active' =>
+                        'superadmin.queue-monitoring.*',
+
+                    'permission' =>
+                        'queue-monitoring.view',
+                ],
+                [
+                    'label' =>
+                        'Backup & Maintenance',
+
+                    'icon' =>
+                        '💾',
+
+                    'route' =>
+                        'superadmin.backups.index',
+
+                    'active' =>
+                        'superadmin.backups.*',
+
+                    'permission' =>
+                        'backups.view',
                 ],
             ],
         ],
     ];
+
+    $canAccessSuperadminMenu =
+        static function (
+            array $item
+        ): bool {
+            $permission =
+                $item[
+                    'permission'
+                ]
+                ??
+                null;
+
+            if (
+                blank(
+                    $permission
+                )
+            ) {
+                return true;
+            }
+
+            return auth()
+                ->user()
+                ?->can(
+                    $permission
+                )
+                ??
+                false;
+        };
+
+    $routeUrl =
+        static function (
+            string $route
+        ): string {
+            return \Illuminate\Support\Facades\Route::has(
+                $route
+            )
+                ? route(
+                    $route
+                )
+                : '#';
+        };
+
+    $routeExists =
+        static function (
+            string $route
+        ): bool {
+            return \Illuminate\Support\Facades\Route::has(
+                $route
+            );
+        };
 @endphp
 
 <nav class="space-y-5">
@@ -203,9 +572,7 @@
         @if ($mobile)
 
             <p class="mb-3 px-3 text-xs font-bold uppercase tracking-widest text-gray-500">
-
                 Quick Access
-
             </p>
 
         @endif
@@ -213,22 +580,35 @@
         @foreach ($superadminQuickLinks as $item)
 
             @php
-                $routeExists =
-                    \Illuminate\Support\Facades\Route::has(
-                        $item['route']
+                $isAuthorized =
+                    $canAccessSuperadminMenu(
+                        $item
+                    );
+
+                $isRouteExists =
+                    $routeExists(
+                        $item[
+                            'route'
+                        ]
                     );
 
                 $isActive =
                     request()
                         ->routeIs(
-                            $item['active']
+                            $item[
+                                'active'
+                            ]
                         );
             @endphp
 
-            @if ($routeExists)
+            @if (
+                $isAuthorized
+                &&
+                $isRouteExists
+            )
 
                 <a
-                    href="{{ route($item['route']) }}"
+                    href="{{ $routeUrl($item['route']) }}"
                     @if ($mobile)
                         @click="closeMobileSidebar()"
                     @endif
@@ -242,17 +622,13 @@
                             : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 text-lg">
-
                         {{ $item['icon'] }}
-
                     </span>
 
                     @if ($mobile)
 
                         <span class="min-w-0 flex-1 truncate">
-
                             {{ $item['label'] }}
-
                         </span>
 
                     @else
@@ -261,9 +637,7 @@
                             x-show="! desktopSidebarCollapsed"
                             x-cloak
                             class="min-w-0 flex-1 truncate">
-
                             {{ $item['label'] }}
-
                         </span>
 
                     @endif
@@ -282,129 +656,141 @@
     @foreach ($superadminMenuGroups as $group)
 
         @php
-            $groupHasActiveItem =
+            $authorizedItems =
                 collect(
-                    $group['items']
-                )->contains(
-                    fn (array $item): bool =>
-                        request()
-                            ->routeIs(
-                                $item['active']
+                    $group[
+                        'items'
+                    ]
+                )
+                    ->filter(
+                        fn (
+                            array $item
+                        ): bool =>
+                            $canAccessSuperadminMenu(
+                                $item
                             )
-                );
-        @endphp
+                            &&
+                            $routeExists(
+                                $item[
+                                    'route'
+                                ]
+                            )
+                    )
+                    ->values();
 
-        <div class="space-y-2">
-
-            <button
-                type="button"
-                @if ($mobile)
-                    @click="toggleGroup('{{ $group['key'] }}')"
-                @else
-                    @click="
-                        if (desktopSidebarCollapsed) {
-                            desktopSidebarCollapsed = false;
-
-                            localStorage.setItem(
-                                'superadminSidebarCollapsed',
-                                'false'
-                            );
-
-                            openGroups['{{ $group['key'] }}'] = true;
-                        } else {
-                            toggleGroup('{{ $group['key'] }}');
-                        }
-                    "
-                @endif
-                title="{{ $group['label'] }}"
-                class="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-semibold transition
-                    {{ $groupHasActiveItem
-                        ? 'bg-white/10 text-white'
-                        : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
-
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 text-lg">
-
-                    {{ $group['icon'] }}
-
-                </span>
-
-                @if ($mobile)
-
-                    <span class="min-w-0 flex-1 truncate">
-
-                        {{ $group['label'] }}
-
-                    </span>
-
-                    <span
-                        :class="openGroups['{{ $group['key'] }}']
-                            ? 'rotate-180'
-                            : 'rotate-0'"
-                        class="shrink-0 text-[10px] transition-transform">
-
-                        ▼
-
-                    </span>
-
-                @else
-
-                    <span
-                        x-show="! desktopSidebarCollapsed"
-                        x-cloak
-                        class="min-w-0 flex-1 truncate">
-
-                        {{ $group['label'] }}
-
-                    </span>
-
-                    <span
-                        x-show="! desktopSidebarCollapsed"
-                        x-cloak
-                        :class="openGroups['{{ $group['key'] }}']
-                            ? 'rotate-180'
-                            : 'rotate-0'"
-                        class="shrink-0 text-[10px] transition-transform">
-
-                        ▼
-
-                    </span>
-
-                @endif
-
-            </button>
-
-            <div
-                @if ($mobile)
-                    x-show="openGroups['{{ $group['key'] }}']"
-                @else
-                    x-show="
-                        ! desktopSidebarCollapsed &&
-                        openGroups['{{ $group['key'] }}']
-                    "
-                @endif
-                x-collapse
-                x-cloak
-                class="space-y-1 pl-3">
-
-                @foreach ($group['items'] as $item)
-
-                    @php
-                        $routeExists =
-                            \Illuminate\Support\Facades\Route::has(
-                                $item['route']
-                            );
-
-                        $isActive =
+            $groupHasActiveItem =
+                $authorizedItems
+                    ->contains(
+                        fn (
+                            array $item
+                        ): bool =>
                             request()
                                 ->routeIs(
-                                    $item['active']
-                                );
-                    @endphp
+                                    $item[
+                                        'active'
+                                    ]
+                                )
+                    );
+        @endphp
 
-                    @if ($routeExists)
+        @if ($authorizedItems->isNotEmpty())
+
+            <div class="space-y-2">
+
+                <button
+                    type="button"
+                    @if ($mobile)
+                        @click="toggleGroup('{{ $group['key'] }}')"
+                    @else
+                        @click="
+                            if (
+                                desktopSidebarCollapsed
+                            ) {
+                                desktopSidebarCollapsed =
+                                    false;
+
+                                localStorage.setItem(
+                                    'superadminSidebarCollapsed',
+                                    'false'
+                                );
+
+                                openGroups[
+                                    '{{ $group['key'] }}'
+                                ] =
+                                    true;
+                            } else {
+                                toggleGroup(
+                                    '{{ $group['key'] }}'
+                                );
+                            }
+                        "
+                    @endif
+                    title="{{ $group['label'] }}"
+                    class="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-semibold transition
+                        {{ $groupHasActiveItem
+                            ? 'bg-white/10 text-white'
+                            : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
+
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 text-lg">
+                        {{ $group['icon'] }}
+                    </span>
+
+                    @if ($mobile)
+
+                        <span class="min-w-0 flex-1 truncate">
+                            {{ $group['label'] }}
+                        </span>
+
+                        <span
+                            class="text-xs text-gray-500 transition"
+                            :class="openGroups['{{ $group['key'] }}']
+                                ? 'rotate-180'
+                                : ''">
+                            ▼
+                        </span>
+
+                    @else
+
+                        <span
+                            x-show="! desktopSidebarCollapsed"
+                            x-cloak
+                            class="min-w-0 flex-1 truncate">
+                            {{ $group['label'] }}
+                        </span>
+
+                        <span
+                            x-show="! desktopSidebarCollapsed"
+                            x-cloak
+                            class="text-xs text-gray-500 transition"
+                            :class="openGroups['{{ $group['key'] }}']
+                                ? 'rotate-180'
+                                : ''">
+                            ▼
+                        </span>
+
+                    @endif
+
+                </button>
+
+                <div
+                    x-show="openGroups['{{ $group['key'] }}'] && {{ $mobile ? 'true' : '! desktopSidebarCollapsed' }}"
+                    x-collapse
+                    class="space-y-1 pl-3">
+
+                    @foreach ($authorizedItems as $item)
+
+                        @php
+                            $isActive =
+                                request()
+                                    ->routeIs(
+                                        $item[
+                                            'active'
+                                        ]
+                                    );
+                        @endphp
 
                         <a
-                            href="{{ route($item['route']) }}"
+                            href="{{ $routeUrl($item['route']) }}"
                             @if ($mobile)
                                 @click="closeMobileSidebar()"
                             @endif
@@ -412,59 +798,29 @@
                                 data-superadmin-active-menu="true"
                                 data-superadmin-group="{{ $group['key'] }}"
                             @endif
-                            class="flex items-center gap-3 rounded-2xl px-3 py-3 text-xs font-semibold transition
+                            title="{{ $item['label'] }}"
+                            class="flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-semibold transition
                                 {{ $isActive
-                                    ? 'bg-violet-600/20 text-violet-300'
-                                    : 'text-gray-500 hover:bg-white/5 hover:text-white' }}">
+                                    ? 'bg-violet-600 text-white shadow-lg shadow-violet-950/30'
+                                    : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
-                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/5 text-sm">
-
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/5 text-base">
                                 {{ $item['icon'] }}
-
                             </span>
 
                             <span class="min-w-0 flex-1 truncate">
-
                                 {{ $item['label'] }}
-
                             </span>
 
                         </a>
 
-                    @else
+                    @endforeach
 
-                        <button
-                            type="button"
-                            onclick="showToast('warning', 'Halaman {{ $item['label'] }} belum tersedia.')"
-                            class="flex w-full cursor-not-allowed items-center gap-3 rounded-2xl px-3 py-3 text-left text-xs font-semibold text-gray-700">
-
-                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/5 text-sm">
-
-                                {{ $item['icon'] }}
-
-                            </span>
-
-                            <span class="min-w-0 flex-1 truncate">
-
-                                {{ $item['label'] }}
-
-                            </span>
-
-                            <span class="rounded-full border border-yellow-500/20 bg-yellow-500/10 px-2 py-1 text-[8px] font-black text-yellow-300">
-
-                                SOON
-
-                            </span>
-
-                        </button>
-
-                    @endif
-
-                @endforeach
+                </div>
 
             </div>
 
-        </div>
+        @endif
 
     @endforeach
 

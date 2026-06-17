@@ -4,592 +4,737 @@ namespace App\Services;
 
 use App\Models\ApiIntegration;
 use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\Transaction;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Response;
+use App\Support\MidtransSnapChannel;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
-use RuntimeException;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Carbon;
+use Midtrans\Config;
+use Midtrans\Snap;
+use Midtrans\Transaction as MidtransSdkTransaction;
 use Throwable;
 
 class MidtransService
 {
     /**
-     * Menguji koneksi Midtrans.
-     *
-     * Pengujian memakai order ID acak tanpa membuat pembayaran.
-     *
-     * @return array{
-     *     success: bool,
-     *     message: string,
-     *     details: array<string, mixed>
-     * }
+     * Service integrasi API yang membaca credential terenkripsi
+     * dari database melalui panel super admin.
      */
-    public function testConnection(
-        ApiIntegration $integration
-    ): array {
-        $serverKey = $this->resolveServerKey(
-            $integration
-        );
-
-        $timeoutSeconds = $this->resolveTimeout(
-            $integration
-        );
-
-        $testOrderId = 'IBAYSTORE-CONNECTION-TEST-'
-            .Str::upper(
-                Str::random(12)
-            );
-
-        $url = $integration
-            ->midtransBaseUrl()
-            .'/v2/'
-            .$testOrderId
-            .'/status';
-
-        try {
-            $response = Http::acceptJson()
-                ->withBasicAuth(
-                    $serverKey,
-                    ''
-                )
-                ->timeout(
-                    $timeoutSeconds
-                )
-                ->get(
-                    $url
-                );
-        } catch (ConnectionException $exception) {
-            throw new RuntimeException(
-                'Tidak dapat terhubung ke server Midtrans: '
-                .$exception->getMessage()
-            );
-        }
-
-        if (
-            in_array(
-                $response->status(),
-                [
-                    401,
-                    403,
-                ],
-                true
-            )
-        ) {
-            return [
-                'success' => false,
-
-                'message' => 'Credential Midtrans ditolak. Periksa kembali Server Key dan mode environment.',
-
-                'details' => [
-                    'http_status' => $response->status(),
-                    'environment' => $integration->environmentLabel(),
-                ],
-            ];
-        }
-
-        return [
-            'success' => true,
-
-            'message' => 'Server Midtrans berhasil merespons. Credential server-side tidak ditolak.',
-
-            'details' => [
-                'http_status' => $response->status(),
-                'environment' => $integration->environmentLabel(),
-            ],
-        ];
+    public function __construct(
+        private readonly ApiIntegrationService $apiIntegrationService,
+    ) {
     }
 
     /**
-     * Membuat Snap Token dan redirect URL.
+     * Membuat Snap Token Midtrans untuk transaksi top up eksternal.
      *
-     * @throws Throwable
+     * Pembayaran menggunakan saldo wallet internal tidak boleh
+     * diteruskan menuju Midtrans.
+     *
+     * @throws ValidationException
      */
     public function createSnapTransaction(
         Transaction $transaction
     ): Transaction {
-        $transaction->loadMissing([
-            'game',
-            'product',
-            'paymentMethod',
-            'payment',
-        ]);
-
-        $integration = $this->resolveActiveIntegration();
-
-        $serverKey = $this->resolveServerKey(
-            $integration
-        );
-
-        $timeoutSeconds = $this->resolveTimeout(
-            $integration
-        );
-
-        if (! $transaction->payment) {
-            throw new RuntimeException(
-                'Payment record untuk invoice tidak ditemukan.'
-            );
-        }
-
-        if (
-            $transaction->paymentMethod?->provider
-            !== ApiIntegration::SERVICE_MIDTRANS
-        ) {
-            throw new RuntimeException(
-                'Metode pembayaran invoice ini tidak menggunakan Midtrans.'
-            );
-        }
-
-        /**
-         * Jangan membuat Snap Token baru apabila token lama masih tersedia.
-         */
-        if (
-            filled($transaction->payment_url) &&
-            filled($transaction->payment->payment_url) &&
-            filled($transaction->payment->provider_reference)
-        ) {
-            return $transaction;
-        }
-
-        $payload = $this->buildSnapPayload(
-            $transaction
-        );
-
-        try {
-            $response = Http::acceptJson()
-                ->asJson()
-                ->withBasicAuth(
-                    $serverKey,
-                    ''
-                )
-                ->timeout(
-                    $timeoutSeconds
-                )
-                ->post(
-                    $integration->midtransSnapTransactionUrl(),
-                    $payload
-                );
-        } catch (ConnectionException $exception) {
-            throw new RuntimeException(
-                'Tidak dapat menghubungi server Midtrans: '
-                .$exception->getMessage()
-            );
-        }
-
-        $this->ensureSnapResponseIsValid(
-            $response
-        );
-
-        $snapToken = trim(
-            (string) $response->json('token')
-        );
-
-        $redirectUrl = trim(
-            (string) $response->json('redirect_url')
-        );
-
-        if (
-            $snapToken === '' ||
-            $redirectUrl === ''
-        ) {
-            throw new RuntimeException(
-                'Respons Midtrans tidak memiliki Snap Token atau redirect URL.'
-            );
-        }
-
-        DB::transaction(
+        return DB::transaction(
             function () use (
-                $transaction,
-                $snapToken,
-                $redirectUrl,
-                $response
-            ): void {
-                $paymentMetadata = $transaction
-                    ->payment
-                    ->metadata_json
-                    ?? [];
-
-                $paymentMetadata['snap'] = [
-                    'token' => $snapToken,
-                    'redirect_url' => $redirectUrl,
-                    'created_at' => now()->toIso8601String(),
-                ];
-
-                $paymentMetadata['last_snap_response'] =
-                    $response->json();
-
                 $transaction
-                    ->payment
-                    ->update([
-                        'provider_reference' => $snapToken,
-                        'payment_url' => $redirectUrl,
-                        'metadata_json' => $paymentMetadata,
-                    ]);
+            ): Transaction {
+                /*
+                |--------------------------------------------------------------------------
+                | LOCK LOCAL TRANSACTION
+                |--------------------------------------------------------------------------
+                |
+                | Lock mencegah dua request checkout membuat dua Snap Token
+                | berbeda untuk invoice lokal yang sama.
+                |
+                */
 
-                $transaction->update([
-                    'payment_url' => $redirectUrl,
+                /** @var Transaction $lockedTransaction */
+                $lockedTransaction =
+                    Transaction::query()
+                        ->whereKey(
+                            $transaction->getKey()
+                        )
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                $lockedTransaction->load([
+                    'user',
+                    'game',
+                    'product',
+                    'paymentMethod',
                 ]);
 
-                $transaction
+                /*
+                |--------------------------------------------------------------------------
+                | VALIDATE TRANSACTION
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    $lockedTransaction->isWalletPayment()
+                ) {
+                    throw ValidationException::withMessages([
+                        'payment_method_code' =>
+                            'Pembayaran wallet internal tidak boleh diteruskan ke Midtrans.',
+                    ]);
+                }
+
+                if (
+                    ! $lockedTransaction->isPending()
+                ) {
+                    throw ValidationException::withMessages([
+                        'payment_method_id' =>
+                            'Invoice sudah tidak tersedia untuk pembuatan pembayaran Midtrans.',
+                    ]);
+                }
+
+                if (
+                    $lockedTransaction->isExpired()
+                ) {
+                    throw ValidationException::withMessages([
+                        'payment_method_id' =>
+                            'Invoice telah melewati batas pembayaran. Silakan membuat transaksi baru.',
+                    ]);
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | LOCK PAYMENT RECORD
+                |--------------------------------------------------------------------------
+                */
+
+                /** @var Payment|null $payment */
+                $payment =
+                    Payment::query()
+                        ->where(
+                            'transaction_id',
+                            $lockedTransaction->id
+                        )
+                        ->lockForUpdate()
+                        ->first();
+
+                if (
+                    ! $payment instanceof Payment
+                ) {
+                    throw ValidationException::withMessages([
+                        'payment_method_id' =>
+                            'Data Payment transaksi belum tersedia.',
+                    ]);
+                }
+
+                $lockedTransaction->setRelation(
+                    'payment',
+                    $payment
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | VALIDATE PAYMENT METHOD
+                |--------------------------------------------------------------------------
+                */
+
+                $paymentMethod =
+                    $lockedTransaction->paymentMethod;
+
+                if (
+                    ! $paymentMethod instanceof PaymentMethod
+                ) {
+                    throw ValidationException::withMessages([
+                        'payment_method_id' =>
+                            'Metode pembayaran transaksi belum tersedia.',
+                    ]);
+                }
+
+                if (
+                    ! $paymentMethod->is_active
+                ) {
+                    throw ValidationException::withMessages([
+                        'payment_method_id' =>
+                            'Metode pembayaran sedang tidak aktif.',
+                    ]);
+                }
+
+                if (
+                    ! $paymentMethod->isMidtrans()
+                ) {
+                    throw ValidationException::withMessages([
+                        'payment_method_id' =>
+                            'Metode pembayaran '
+                            .$paymentMethod->name
+                            .' bukan metode Midtrans.',
+                    ]);
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | RETURN EXISTING SNAP TOKEN
+                |--------------------------------------------------------------------------
+                |
+                | Apabila customer mengirim ulang request karena jaringan lambat,
+                | gunakan Snap Token yang sudah tersimpan.
+                |
+                */
+
+                if (
+                    $this->storedSnapToken(
+                        $payment
+                    ) !== null
+                ) {
+                    /** @var Transaction $freshTransaction */
+                    $freshTransaction =
+                        $lockedTransaction->fresh([
+                            'user',
+                            'game.category',
+                            'product',
+                            'payment',
+                            'paymentMethod',
+                            'logs',
+                        ]);
+
+                    return $freshTransaction;
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | LOAD ACTIVE MIDTRANS CONFIGURATION
+                |--------------------------------------------------------------------------
+                */
+
+                $integration =
+                    $this
+                        ->apiIntegrationService
+                        ->getActiveMidtrans();
+
+                /*
+                |--------------------------------------------------------------------------
+                | CONFIGURE MIDTRANS SDK
+                |--------------------------------------------------------------------------
+                */
+
+                $this->configureSdk(
+                    integration:
+                        $integration,
+
+                    idempotencyKey:
+                        'snap-'
+                        .$lockedTransaction->invoice_code,
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | RESOLVE DIRECT SNAP CHANNEL
+                |--------------------------------------------------------------------------
+                |
+                | Customer telah memilih metode pembayaran pada halaman website.
+                |
+                | Website hanya mengirim satu enabled_payments agar Snap tidak
+                | menampilkan daftar metode pembayaran umum lagi.
+                |
+                */
+
+                $enabledPayment =
+                    $this->resolveEnabledPayment(
+                        $paymentMethod
+                    );
+
+                /*
+                |--------------------------------------------------------------------------
+                | NORMALIZE GROSS AMOUNT
+                |--------------------------------------------------------------------------
+                */
+
+                $grossAmount =
+                    $this->normalizeGrossAmount(
+                        (float) $lockedTransaction->total_price
+                    );
+
+                /*
+                |--------------------------------------------------------------------------
+                | BUILD SNAP PAYLOAD
+                |--------------------------------------------------------------------------
+                */
+
+                $params = [
+                    'transaction_details' => [
+                        'order_id' =>
+                            $lockedTransaction->invoice_code,
+
+                        'gross_amount' =>
+                            $grossAmount,
+                    ],
+
+                    /**
+                     * Tepat satu channel pembayaran dikirim.
+                     */
+                    'enabled_payments' => [
+                        $enabledPayment,
+                    ],
+
+                    'customer_details' => [
+                        'first_name' =>
+                            $this->customerName(
+                                $lockedTransaction
+                            ),
+
+                        'email' =>
+                            $lockedTransaction->customer_email,
+                    ],
+
+                    /**
+                     * Satu item final digunakan agar jumlah item selalu sama
+                     * dengan gross_amount setelah voucher dan biaya admin.
+                     */
+                    'item_details' => [
+                        [
+                            'id' =>
+                                $lockedTransaction
+                                    ->product
+                                    ?->sku
+                                ??
+                                'TOPUP-'
+                                .$lockedTransaction->product_id,
+
+                            'price' =>
+                                $grossAmount,
+
+                            'quantity' =>
+                                1,
+
+                            'name' =>
+                                Str::limit(
+                                    'Top Up '
+                                    .(
+                                        $lockedTransaction
+                                            ->game
+                                            ?->name
+                                        ??
+                                        'Game'
+                                    )
+                                    .' - '
+                                    .(
+                                        $lockedTransaction
+                                            ->product
+                                            ?->name
+                                        ??
+                                        'Produk'
+                                    ),
+                                    50,
+                                    ''
+                                ),
+                        ],
+                    ],
+
+                    /**
+                     * Batas pembayaran Midtrans disamakan dengan invoice lokal.
+                     */
+                    'expiry' =>
+                        $this->expiryPayload(
+                            $lockedTransaction
+                        ),
+
+                    /**
+                     * Setelah popup selesai, customer diarahkan ke status invoice.
+                     */
+                    'callbacks' => [
+                        'finish' =>
+                            $this->paymentStatusUrl(
+                                $lockedTransaction
+                            ),
+                    ],
+
+                    /**
+                     * Custom field hanya digunakan untuk kebutuhan audit.
+                     */
+                    'custom_field1' =>
+                        $lockedTransaction->invoice_code,
+
+                    'custom_field2' =>
+                        $paymentMethod->code,
+
+                    'custom_field3' =>
+                        $enabledPayment,
+                ];
+
+                /**
+                 * Aktifkan transaksi aman untuk kartu kredit.
+                 */
+                if (
+                    $enabledPayment === 'credit_card'
+                ) {
+                    $params['credit_card'] = [
+                        'secure' =>
+                            true,
+                    ];
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | CALL MIDTRANS SNAP API
+                |--------------------------------------------------------------------------
+                */
+
+                $snapTransaction =
+                    Snap::createTransaction(
+                        $params
+                    );
+
+                $snapToken =
+                    $this->normalizeRequiredString(
+                        value:
+                            $snapTransaction->token
+                            ??
+                            null,
+
+                        errorMessage:
+                            'Midtrans tidak mengembalikan Snap Token.',
+                    );
+
+                $paymentUrl =
+                    $this->normalizeOptionalString(
+                        $snapTransaction->redirect_url
+                        ??
+                        null
+                    );
+
+                /*
+                |--------------------------------------------------------------------------
+                | SAVE PAYMENT METADATA
+                |--------------------------------------------------------------------------
+                */
+
+                $paymentMetadata =
+                    $this->paymentMetadata(
+                        $payment
+                    );
+
+                $existingMidtransMetadata =
+                    is_array(
+                        $paymentMetadata['midtrans']
+                        ??
+                        null
+                    )
+                        ? $paymentMetadata['midtrans']
+                        : [];
+
+                $paymentMetadata['midtrans'] =
+                    array_merge(
+                        $existingMidtransMetadata,
+                        [
+                            'snap_token' =>
+                                $snapToken,
+
+                            'payment_url' =>
+                                $paymentUrl,
+
+                            'enabled_payments' => [
+                                $enabledPayment,
+                            ],
+
+                            'selected_payment_method_id' =>
+                                $paymentMethod->id,
+
+                            'selected_payment_method_code' =>
+                                $paymentMethod->code,
+
+                            'selected_provider_code' =>
+                                $paymentMethod->provider_code,
+
+                            'resolved_snap_channel' =>
+                                $enabledPayment,
+
+                            /**
+                             * Credential rahasia tidak pernah disimpan
+                             * ke metadata transaksi.
+                             */
+                            'api_integration_id' =>
+                                $integration->id,
+
+                            'environment' =>
+                                $integration->environment,
+
+                            'created_at' =>
+                                now()->toIso8601String(),
+                        ]
+                    );
+
+                $payment
+                    ->forceFill([
+                        'payment_url' =>
+                            $paymentUrl,
+
+                        'metadata_json' =>
+                            $paymentMetadata,
+                    ])
+                    ->save();
+
+                /**
+                 * Simpan URL fallback pada transaksi utama.
+                 */
+                $lockedTransaction
+                    ->forceFill([
+                        'payment_url' =>
+                            $paymentUrl,
+                    ])
+                    ->save();
+
+                /*
+                |--------------------------------------------------------------------------
+                | CREATE TRANSACTION LOG
+                |--------------------------------------------------------------------------
+                */
+
+                $lockedTransaction
                     ->logs()
                     ->create([
-                        'event' => 'midtrans_snap_created',
-                        'from_status' => $transaction->status,
-                        'to_status' => $transaction->status,
-                        'message' => 'Snap Token Midtrans berhasil dibuat. Invoice siap dibayar.',
+                        'event' =>
+                            'midtrans_snap_created',
+
+                        'from_status' =>
+                            $lockedTransaction->status,
+
+                        'to_status' =>
+                            $lockedTransaction->status,
+
+                        'message' =>
+                            'Snap Token Midtrans berhasil dibuat untuk metode pembayaran '
+                            .$paymentMethod->name
+                            .'.',
+
                         'context_json' => [
-                            'provider' => 'midtrans',
-                            'has_payment_url' => true,
+                            'payment_method_id' =>
+                                $paymentMethod->id,
+
+                            'payment_method_code' =>
+                                $paymentMethod->code,
+
+                            'provider_code' =>
+                                $paymentMethod->provider_code,
+
+                            'enabled_payments' => [
+                                $enabledPayment,
+                            ],
+
+                            'api_integration_id' =>
+                                $integration->id,
+
+                            'environment' =>
+                                $integration->environment,
+
+                            'snap_token_available' =>
+                                true,
+
+                            'payment_url_available' =>
+                                $paymentUrl !== null,
                         ],
                     ]);
+
+                /** @var Transaction $freshTransaction */
+                $freshTransaction =
+                    $lockedTransaction->fresh([
+                        'user',
+                        'game.category',
+                        'product',
+                        'payment',
+                        'paymentMethod',
+                        'logs',
+                    ]);
+
+                return $freshTransaction;
             }
         );
-
-        return $transaction->fresh([
-            'game.category',
-            'product',
-            'paymentMethod',
-            'payment',
-            'logs',
-        ]);
     }
 
-    /**
-     * Memproses notification webhook Midtrans.
-     *
-     * Webhook memerlukan validasi signature karena request berasal
-     * dari luar aplikasi.
-     *
-     * @param array<string, mixed> $payload
-     *
-     * @throws Throwable
-     */
-    public function handleNotification(
-        array $payload
-    ): Transaction {
-        $integration = $this->resolveIntegration();
-
-        $serverKey = $this->resolveServerKey(
-            $integration
-        );
-
-        $orderId = trim(
-            (string) (
-                $payload['order_id']
-                ?? ''
-            )
-        );
-
-        $statusCode = trim(
-            (string) (
-                $payload['status_code']
-                ?? ''
-            )
-        );
-
-        $grossAmount = trim(
-            (string) (
-                $payload['gross_amount']
-                ?? ''
-            )
-        );
-
-        $signatureKey = trim(
-            (string) (
-                $payload['signature_key']
-                ?? ''
-            )
-        );
-
-        $midtransStatus = trim(
-            (string) (
-                $payload['transaction_status']
-                ?? ''
-            )
-        );
-
-        if (
-            $orderId === '' ||
-            $statusCode === '' ||
-            $grossAmount === '' ||
-            $signatureKey === '' ||
-            $midtransStatus === ''
-        ) {
-            throw new RuntimeException(
-                'Payload webhook Midtrans tidak lengkap.'
-            );
-        }
-
-        $this->verifySignature(
-            orderId: $orderId,
-            statusCode: $statusCode,
-            grossAmount: $grossAmount,
-            signatureKey: $signatureKey,
-            serverKey: $serverKey,
-        );
-
-        return $this->applyMidtransStatus(
-            payload: $payload,
-            source: 'webhook',
-        );
-    }
+    /*
+    |--------------------------------------------------------------------------
+    | SYNC MIDTRANS TRANSACTION STATUS
+    |--------------------------------------------------------------------------
+    */
 
     /**
-     * Sinkronisasi status transaksi secara manual melalui Midtrans Core API.
+     * Sinkronisasi status invoice lokal dengan status terbaru dari Midtrans.
      *
-     * GET Status API menggunakan komunikasi server-to-server dengan
-     * Basic Auth. Respons tidak memerlukan signature webhook karena
-     * data diambil langsung oleh backend dari endpoint resmi Midtrans.
+     * Method ini dipakai oleh:
      *
-     * @throws Throwable
+     * - Admin TransactionController
+     * - SuperAdminTransactionController
+     *
+     * @throws ValidationException
      */
     public function syncTransactionStatus(
         Transaction $transaction
     ): Transaction {
-        $transaction->loadMissing([
+        $transaction->load([
             'payment',
             'paymentMethod',
+            'logs',
         ]);
 
-        if (! $transaction->payment) {
-            throw new RuntimeException(
-                'Payment record lokal tidak ditemukan.'
-            );
+        $payment = $transaction->payment;
+
+        if (! $payment instanceof Payment) {
+            throw ValidationException::withMessages([
+                'midtrans' =>
+                    'Data payment transaksi belum tersedia.',
+            ]);
+        }
+
+        $paymentMethod = $transaction->paymentMethod;
+
+        if (! $paymentMethod instanceof PaymentMethod) {
+            throw ValidationException::withMessages([
+                'midtrans' =>
+                    'Metode pembayaran transaksi belum tersedia.',
+            ]);
         }
 
         if (
-            $transaction->paymentMethod?->provider
-            !== ApiIntegration::SERVICE_MIDTRANS
+            Str::lower(
+                trim(
+                    (string) $paymentMethod->provider
+                )
+            )
+            !==
+            'midtrans'
         ) {
-            throw new RuntimeException(
-                'Transaksi ini tidak menggunakan metode pembayaran Midtrans.'
-            );
+            throw ValidationException::withMessages([
+                'midtrans' =>
+                    'Transaksi ini bukan transaksi Midtrans.',
+            ]);
         }
 
-        $payload = $this->getTransactionStatus(
-            $transaction->invoice_code
+        $integration =
+            $this
+                ->apiIntegrationService
+                ->getActiveMidtrans();
+
+        $this->configureSdk(
+            integration:
+                $integration,
+
+            idempotencyKey:
+                'status-'
+                .$transaction->invoice_code,
         );
 
-        return $this->applyMidtransStatus(
-            payload: $payload,
-            source: 'admin_sync',
-        );
-    }
-
-    /**
-     * Mengambil status transaksi dari Core API Midtrans.
-     *
-     * @return array<string, mixed>
-     */
-    public function getTransactionStatus(
-        string $invoiceCode
-    ): array {
-        $integration = $this->resolveActiveIntegration();
-
-        $serverKey = $this->resolveServerKey(
-            $integration
-        );
-
-        $timeoutSeconds = $this->resolveTimeout(
-            $integration
-        );
-
-        $url = $integration
-            ->midtransBaseUrl()
-            .'/v2/'
-            .urlencode($invoiceCode)
-            .'/status';
-
-        try {
-            $response = Http::acceptJson()
-                ->withBasicAuth(
-                    $serverKey,
-                    ''
-                )
-                ->timeout(
-                    $timeoutSeconds
-                )
-                ->get(
-                    $url
-                );
-        } catch (ConnectionException $exception) {
-            throw new RuntimeException(
-                'Tidak dapat mengambil status Midtrans: '
-                .$exception->getMessage()
+        $response =
+            MidtransSdkTransaction::status(
+                $transaction->invoice_code
             );
-        }
 
-        if (! $response->successful()) {
-            throw new RuntimeException(
-                'Midtrans mengembalikan HTTP '
-                .$response->status()
-                .': '
-                .$this->extractResponseMessage(
-                    $response
-                )
-            );
-        }
-
-        $payload = $response->json();
+        $payload = json_decode(
+            json_encode($response),
+            true
+        );
 
         if (! is_array($payload)) {
-            throw new RuntimeException(
-                'Respons status Midtrans tidak valid.'
-            );
+            throw ValidationException::withMessages([
+                'midtrans' =>
+                    'Response status Midtrans tidak valid.',
+            ]);
         }
 
-        return $payload;
-    }
-
-    /**
-     * Memperbarui payment record, transaksi, dan timeline berdasarkan
-     * payload status Midtrans.
-     *
-     * Method ini digunakan oleh webhook dan sinkronisasi manual.
-     *
-     * @param array<string, mixed> $payload
-     *
-     * @throws Throwable
-     */
-    private function applyMidtransStatus(
-        array $payload,
-        string $source
-    ): Transaction {
-        $orderId = trim(
-            (string) (
-                $payload['order_id']
-                ?? ''
-            )
-        );
-
-        $grossAmount = trim(
-            (string) (
-                $payload['gross_amount']
-                ?? ''
-            )
-        );
-
-        $midtransStatus = trim(
-            (string) (
-                $payload['transaction_status']
-                ?? ''
-            )
-        );
-
-        if (
-            $orderId === '' ||
-            $grossAmount === '' ||
-            $midtransStatus === ''
-        ) {
-            throw new RuntimeException(
-                'Respons status Midtrans tidak lengkap.'
+        $midtransStatus =
+            Str::lower(
+                trim(
+                    (string) data_get(
+                        $payload,
+                        'transaction_status'
+                    )
+                )
             );
+
+        $fraudStatus =
+            Str::lower(
+                trim(
+                    (string) data_get(
+                        $payload,
+                        'fraud_status'
+                    )
+                )
+            );
+
+        if ($midtransStatus === '') {
+            throw ValidationException::withMessages([
+                'midtrans' =>
+                    'Midtrans tidak mengembalikan transaction_status.',
+            ]);
         }
+
+        $oldStatus =
+            $transaction->status;
+
+        $newStatus =
+            $this->resolveLocalTransactionStatusFromMidtrans(
+                midtransStatus:
+                    $midtransStatus,
+
+                fraudStatus:
+                    $fraudStatus,
+
+                currentStatus:
+                    $transaction->status,
+            );
+
+        $newPaymentStatus =
+            $this->resolveLocalPaymentStatusFromMidtrans(
+                midtransStatus:
+                    $midtransStatus,
+
+                fraudStatus:
+                    $fraudStatus,
+            );
 
         return DB::transaction(
             function () use (
+                $transaction,
+                $payment,
                 $payload,
-                $source,
-                $orderId,
-                $grossAmount,
-                $midtransStatus
+                $oldStatus,
+                $newStatus,
+                $newPaymentStatus,
+                $midtransStatus,
+                $fraudStatus
             ): Transaction {
-                $transaction = Transaction::query()
-                    ->with([
-                        'payment',
-                    ])
-                    ->where(
-                        'invoice_code',
-                        $orderId
-                    )
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $transaction) {
-                    throw new RuntimeException(
-                        'Invoice lokal tidak ditemukan.'
+                $paidAt =
+                    $this->midtransPaidAt(
+                        $payload
                     );
-                }
-
-                if (! $transaction->payment) {
-                    throw new RuntimeException(
-                        'Payment record lokal tidak ditemukan.'
-                    );
-                }
-
-                $this->verifyGrossAmount(
-                    transaction: $transaction,
-                    grossAmount: $grossAmount,
-                );
-
-                $oldTransactionStatus =
-                    $transaction->status;
-
-                $oldPaymentStatus =
-                    $transaction->payment->status;
-
-                $newPaymentStatus =
-                    $this->resolvePaymentStatus(
-                        $midtransStatus
-                    );
-
-                $newTransactionStatus =
-                    $this->resolveTransactionStatus(
-                        currentStatus: $oldTransactionStatus,
-                        paymentStatus: $newPaymentStatus,
-                    );
-
-                $paidAt = $this->shouldFillPaidAt(
-                    $newPaymentStatus
-                )
-                    ? (
-                        $transaction->payment->paid_at
-                        ?? now()
-                    )
-                    : $transaction->payment->paid_at;
-
-                $paymentMetadata = $transaction
-                    ->payment
-                    ->metadata_json
-                    ?? [];
-
-                $paymentMetadata['last_midtrans_status'] =
-                    $payload;
-
-                $paymentMetadata['last_midtrans_status_at'] =
-                    now()->toIso8601String();
-
-                $paymentMetadata['last_midtrans_status_source'] =
-                    $source;
-
-                $transaction
-                    ->payment
-                    ->update([
-                        'provider_transaction_id' =>
-                            $payload['transaction_id']
-                            ?? $transaction
-                                ->payment
-                                ->provider_transaction_id,
-
-                        'status' => $newPaymentStatus,
-
-                        'paid_at' => $paidAt,
-
-                        'metadata_json' => $paymentMetadata,
-                    ]);
 
                 $transactionPayload = [
-                    'status' => $newTransactionStatus,
+                    'status' =>
+                        $newStatus,
                 ];
 
                 if (
-                    $this->shouldFillPaidAt(
-                        $newPaymentStatus
-                    ) &&
+                    in_array(
+                        $newStatus,
+                        [
+                            Transaction::STATUS_PAID,
+                            Transaction::STATUS_PROCESSING,
+                            Transaction::STATUS_SUCCESS,
+                        ],
+                        true
+                    )
+                    &&
                     ! $transaction->paid_at
                 ) {
                     $transactionPayload['paid_at'] =
+                        $paidAt
+                        ??
+                        now();
+                }
+
+                if (
+                    $newStatus === Transaction::STATUS_SUCCESS
+                    &&
+                    ! $transaction->completed_at
+                ) {
+                    $transactionPayload['completed_at'] =
                         now();
                 }
 
@@ -597,63 +742,107 @@ class MidtransService
                     $transactionPayload
                 );
 
-                /**
-                 * Log tetap dicatat pada sync manual agar admin mengetahui
-                 * bahwa status sudah dicek langsung ke Midtrans.
-                 */
+                $paymentMetadata =
+                    is_array(
+                        $payment->metadata_json
+                    )
+                        ? $payment->metadata_json
+                        : [];
+
+                $paymentMetadata['midtrans_status_sync'] = [
+                    'synced_at' =>
+                        now()->toIso8601String(),
+
+                    'transaction_status' =>
+                        $midtransStatus,
+
+                    'fraud_status' =>
+                        $fraudStatus,
+
+                    'response' =>
+                        $payload,
+                ];
+
+                $paymentPayload = [
+                    'status' =>
+                        $newPaymentStatus,
+
+                    'provider_reference' =>
+                        data_get(
+                            $payload,
+                            'order_id',
+                            $payment->provider_reference
+                        ),
+
+                    'provider_transaction_id' =>
+                        data_get(
+                            $payload,
+                            'transaction_id',
+                            $payment->provider_transaction_id
+                        ),
+
+                    'metadata_json' =>
+                        $paymentMetadata,
+                ];
+
+                if (
+                    $newPaymentStatus === Payment::STATUS_PAID
+                    &&
+                    ! $payment->paid_at
+                ) {
+                    $paymentPayload['paid_at'] =
+                        $paidAt
+                        ??
+                        now();
+                }
+
+                $payment->update(
+                    $paymentPayload
+                );
+
                 $transaction
                     ->logs()
                     ->create([
-                        'event' => $source === 'webhook'
-                            ? 'midtrans_notification_received'
-                            : 'midtrans_status_synced',
+                        'event' =>
+                            'midtrans_status_synced',
 
                         'from_status' =>
-                            $oldTransactionStatus,
+                            $oldStatus,
 
                         'to_status' =>
-                            $newTransactionStatus,
+                            $newStatus,
 
                         'message' =>
-                            $this->buildStatusMessage(
-                                source: $source,
-                                midtransStatus: $midtransStatus,
-                                transactionStatus: $newTransactionStatus,
-                                changed:
-                                    $oldTransactionStatus
-                                        !== $newTransactionStatus ||
-                                    $oldPaymentStatus
-                                        !== $newPaymentStatus,
-                            ),
+                            'Status transaksi disinkronkan dari Midtrans. Midtrans status: '
+                            .$midtransStatus
+                            .(
+                                $fraudStatus !== ''
+                                    ? ', fraud status: '.$fraudStatus
+                                    : ''
+                            )
+                            .'.',
 
                         'context_json' => [
-                            'provider' => 'midtrans',
-                            'source' => $source,
+                            'source' =>
+                                'midtrans_status_api',
 
-                            'midtrans_transaction_status' =>
+                            'midtrans_status' =>
                                 $midtransStatus,
 
-                            'payment_status_before' =>
-                                $oldPaymentStatus,
-
-                            'payment_status_after' =>
-                                $newPaymentStatus,
-
-                            'payment_type' =>
-                                $payload['payment_type']
-                                ?? null,
-
                             'fraud_status' =>
-                                $payload['fraud_status']
-                                ?? null,
+                                $fraudStatus,
+
+                            'response' =>
+                                $payload,
                         ],
                     ]);
 
                 return $transaction->fresh([
+                    'user',
                     'game.category',
                     'product',
-                    'paymentMethod',
                     'payment',
+                    'paymentMethod',
                     'logs',
                 ]);
             }
@@ -661,202 +850,580 @@ class MidtransService
     }
 
     /**
-     * Menyiapkan payload Snap.
+     * Memverifikasi signature webhook Midtrans.
+     *
+     * Rumus:
+     *
+     * SHA512(
+     *     order_id
+     *     + status_code
+     *     + gross_amount
+     *     + server_key
+     * )
+     *
+     * @param array<string, mixed> $payload
+     */
+    public function verifySignature(
+        array $payload
+    ): bool {
+        $orderId =
+            trim(
+                (string) (
+                    $payload['order_id']
+                    ??
+                    ''
+                )
+            );
+
+        $statusCode =
+            trim(
+                (string) (
+                    $payload['status_code']
+                    ??
+                    ''
+                )
+            );
+
+        $grossAmount =
+            trim(
+                (string) (
+                    $payload['gross_amount']
+                    ??
+                    ''
+                )
+            );
+
+        $signatureKey =
+            trim(
+                (string) (
+                    $payload['signature_key']
+                    ??
+                    ''
+                )
+            );
+
+        if (
+            $orderId === ''
+            ||
+            $statusCode === ''
+            ||
+            $grossAmount === ''
+            ||
+            $signatureKey === ''
+        ) {
+            return false;
+        }
+
+        $serverKey =
+            $this->webhookServerKey();
+
+        if (
+            $serverKey === null
+        ) {
+            return false;
+        }
+
+        $expectedSignature =
+            hash(
+                'sha512',
+                $orderId
+                .$statusCode
+                .$grossAmount
+                .$serverKey
+            );
+
+        return hash_equals(
+            $expectedSignature,
+            $signatureKey
+        );
+    }
+
+    /**
+     * Menyiapkan konfigurasi Snap JS yang aman untuk Blade.
+     *
+     * Hanya Client Key yang boleh dikirim menuju browser.
+     *
+     * @return array{
+     *     is_available: bool,
+     *     environment: string|null,
+     *     client_key: string|null,
+     *     snap_script_url: string|null,
+     *     error: string|null
+     * }
+     */
+    public function frontendConfig(): array
+    {
+        return $this
+            ->apiIntegrationService
+            ->getMidtransFrontendConfig();
+    }
+
+    /**
+     * Mengambil Client Key Midtrans aktif.
+     *
+     * @throws ValidationException
+     */
+    public function clientKey(): string
+    {
+        $integration =
+            $this
+                ->apiIntegrationService
+                ->getActiveMidtrans();
+
+        return $this->normalizeRequiredString(
+            value:
+                $integration->midtransClientKey(),
+
+            errorMessage:
+                'Midtrans Client Key belum diatur melalui panel super admin.',
+        );
+    }
+
+    /**
+     * Mengambil URL Snap JS sesuai environment Midtrans.
+     *
+     * @throws ValidationException
+     */
+    public function snapScriptUrl(): string
+    {
+        $integration =
+            $this
+                ->apiIntegrationService
+                ->getActiveMidtrans();
+
+        return $this->normalizeRequiredString(
+            value:
+                $integration->midtransSnapScriptUrl(),
+
+            errorMessage:
+                'URL Snap JS Midtrans belum tersedia.',
+        );
+    }
+
+    /**
+     * Memeriksa apakah Midtrans memakai mode production.
+     *
+     * @throws ValidationException
+     */
+    public function isProduction(): bool
+    {
+        return $this
+            ->apiIntegrationService
+            ->getActiveMidtrans()
+            ->isProduction();
+    }
+
+    /**
+     * Mengatur SDK resmi Midtrans memakai credential database.
+     */
+    private function configureSdk(
+        ApiIntegration $integration,
+        string $idempotencyKey
+    ): void {
+        Config::$serverKey =
+            $this->normalizeRequiredString(
+                value:
+                    $integration->midtransServerKey(),
+
+                errorMessage:
+                    'Midtrans Server Key belum diatur melalui panel super admin.',
+            );
+
+        Config::$isProduction =
+            $integration->isProduction();
+
+        /**
+         * Membersihkan parameter sebelum dikirim.
+         */
+        Config::$isSanitized =
+            true;
+
+        /**
+         * Mengaktifkan 3DS untuk kartu kredit.
+         */
+        Config::$is3ds =
+            true;
+
+        /**
+         * Beberapa versi SDK Midtrans mendukung idempotency key.
+         *
+         * property_exists() menjaga kompatibilitas apabila package
+         * yang digunakan belum menyediakan property tersebut.
+         */
+        if (
+            property_exists(
+                Config::class,
+                'paymentIdempotencyKey'
+            )
+        ) {
+            Config::$paymentIdempotencyKey =
+                $idempotencyKey;
+        }
+    }
+
+    /**
+     * Mengubah provider_code database menjadi channel Snap spesifik.
+     *
+     * @throws ValidationException
+     */
+    private function resolveEnabledPayment(
+        PaymentMethod $paymentMethod
+    ): string {
+        $providerCode =
+            MidtransSnapChannel::normalize(
+                $paymentMethod->provider_code
+            );
+
+        if (
+            $providerCode === ''
+        ) {
+            throw ValidationException::withMessages([
+                'payment_method_id' =>
+                    'Provider code untuk metode pembayaran '
+                    .$paymentMethod->name
+                    .' belum diatur.',
+            ]);
+        }
+
+        /**
+         * Alias generik ditolak karena dapat menampilkan beberapa
+         * pilihan lagi pada popup Snap.
+         */
+        if (
+            MidtransSnapChannel::isGeneric(
+                $providerCode
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'payment_method_id' =>
+                    'Provider code '
+                    .$providerCode
+                    .' masih terlalu umum. Pilih channel spesifik seperti bca_va, bni_va, atau indomaret.',
+            ]);
+        }
+
+        $resolvedChannel =
+            MidtransSnapChannel::resolve(
+                $providerCode
+            );
+
+        if (
+            $resolvedChannel === null
+        ) {
+            throw ValidationException::withMessages([
+                'payment_method_id' =>
+                    'Provider code '
+                    .$providerCode
+                    .' belum didukung oleh konfigurasi Snap IBAYSTORE.',
+            ]);
+        }
+
+        return $resolvedChannel;
+    }
+
+    /**
+     * Mengambil Snap Token lama dari metadata Payment.
+     */
+    private function storedSnapToken(
+        Payment $payment
+    ): ?string {
+        return $this->normalizeOptionalString(
+            data_get(
+                $this->paymentMetadata(
+                    $payment
+                ),
+                'midtrans.snap_token'
+            )
+        );
+    }
+
+    /**
+     * Mengambil metadata payment secara aman.
      *
      * @return array<string, mixed>
      */
-    private function buildSnapPayload(
+    private function paymentMetadata(
+        Payment $payment
+    ): array {
+        return is_array(
+            $payment->metadata_json
+        )
+            ? $payment->metadata_json
+            : [];
+    }
+
+    /**
+     * Mengambil Server Key untuk verifikasi webhook.
+     *
+     * Berbeda dengan pembuatan Snap Token, webhook tetap perlu
+     * menerima notifikasi untuk invoice lama meskipun integrasi
+     * sedang dinonaktifkan sementara oleh super admin.
+     */
+    private function webhookServerKey(): ?string
+    {
+        $integration =
+            $this
+                ->apiIntegrationService
+                ->findByService(
+                    ApiIntegration::SERVICE_MIDTRANS
+                );
+
+        if (
+            ! $integration
+        ) {
+            return null;
+        }
+
+        return $this->normalizeOptionalString(
+            $integration->midtransServerKey()
+        );
+    }
+
+    /**
+     * Batas pembayaran Midtrans mengikuti expires_at invoice lokal.
+     *
+     * @return array{
+     *     start_time: string,
+     *     unit: string,
+     *     duration: int
+     * }
+     */
+    private function expiryPayload(
         Transaction $transaction
     ): array {
-        $subtotal = (int) round(
-            (float) $transaction->subtotal
-        );
+        $now =
+            now()
+                ->timezone(
+                    'Asia/Jakarta'
+                );
 
-        $adminFee = (int) round(
-            (float) $transaction->admin_fee
-        );
+        $expiresAt =
+            $transaction
+                ->expires_at
+                ?->copy()
+                ->timezone(
+                    'Asia/Jakarta'
+                )
+            ??
+            $now
+                ->copy()
+                ->addHours(
+                    24
+                );
 
-        $totalPrice = (int) round(
-            (float) $transaction->total_price
-        );
-
-        $itemDetails = [
-            [
-                'id' => $transaction->product?->sku
-                    ?? 'PRODUCT-'.$transaction->product_id,
-
-                'price' => $subtotal,
-                'quantity' => 1,
-
-                'name' => Str::limit(
-                    $transaction->product?->name
-                    ?? 'Top Up Game',
-                    50,
-                    ''
-                ),
-            ],
-        ];
-
-        if ($adminFee > 0) {
-            $itemDetails[] = [
-                'id' => 'ADMIN-FEE',
-                'price' => $adminFee,
-                'quantity' => 1,
-                'name' => 'Biaya Admin',
-            ];
-        }
-
-        $discountAmount = (int) round(
-            (float) $transaction->discount_amount
-        );
-
-        if ($discountAmount > 0) {
-            $itemDetails[] = [
-                'id' => 'DISCOUNT',
-                'price' => -$discountAmount,
-                'quantity' => 1,
-                'name' => 'Diskon',
-            ];
-        }
+        $durationInMinutes =
+            max(
+                1,
+                (int) ceil(
+                    $now->diffInSeconds(
+                        $expiresAt
+                    )
+                    /
+                    60
+                )
+            );
 
         return [
-            'transaction_details' => [
-                'order_id' => $transaction->invoice_code,
-                'gross_amount' => $totalPrice,
-            ],
+            'start_time' =>
+                $now->format(
+                    'Y-m-d H:i:s O'
+                ),
 
-            'item_details' => $itemDetails,
+            'unit' =>
+                'minutes',
 
-            'customer_details' => [
-                'email' => $transaction->customer_email,
-            ],
-
-            'expiry' => [
-                'unit' => 'hours',
-                'duration' => 24,
-            ],
+            'duration' =>
+                $durationInMinutes,
         ];
     }
 
     /**
-     * Memastikan respons Snap valid.
+     * Membuat URL status transaksi dengan guest token.
      */
-    private function ensureSnapResponseIsValid(
-        Response $response
-    ): void {
-        if ($response->successful()) {
-            return;
+    private function paymentStatusUrl(
+        Transaction $transaction
+    ): string {
+        if (
+            ! Route::has(
+                'payment.status'
+            )
+        ) {
+            throw ValidationException::withMessages([
+                'payment_status' =>
+                    'Route halaman status pembayaran belum tersedia.',
+            ]);
         }
 
-        throw new RuntimeException(
-            'Midtrans gagal membuat Snap Token. HTTP '
-            .$response->status()
-            .': '
-            .$this->extractResponseMessage(
-                $response
-            )
+        return route(
+            'payment.status',
+            [
+                'invoice' =>
+                    $transaction->invoice_code,
+
+                'token' =>
+                    $transaction->guest_token,
+            ]
         );
     }
 
     /**
-     * Memverifikasi signature webhook.
+     * Menentukan nama customer pada payload Midtrans.
+     */
+    private function customerName(
+        Transaction $transaction
+    ): string {
+        $name =
+            trim(
+                (string) (
+                    $transaction
+                        ->user
+                        ?->name
+                    ??
+                    ''
+                )
+            );
+
+        if (
+            $name === ''
+        ) {
+            return 'Guest Customer';
+        }
+
+        return Str::limit(
+            $name,
+            50,
+            ''
+        );
+    }
+
+    /**
+     * Midtrans menerima gross_amount dalam bentuk integer rupiah.
      *
-     * Formula:
-     * SHA512(order_id + status_code + gross_amount + Server Key)
+     * @throws ValidationException
      */
-    private function verifySignature(
-        string $orderId,
-        string $statusCode,
-        string $grossAmount,
-        string $signatureKey,
-        string $serverKey
-    ): void {
-        $expectedSignature = hash(
-            'sha512',
-            $orderId
-            .$statusCode
-            .$grossAmount
-            .$serverKey
-        );
+    private function normalizeGrossAmount(
+        float $amount
+    ): int {
+        $grossAmount =
+            (int) round(
+                $amount
+            );
 
         if (
-            ! hash_equals(
-                $expectedSignature,
-                $signatureKey
-            )
+            $grossAmount <= 0
         ) {
-            throw new RuntimeException(
-                'Signature webhook Midtrans tidak valid.'
-            );
+            throw ValidationException::withMessages([
+                'payment_method_id' =>
+                    'Nominal pembayaran Midtrans tidak valid.',
+            ]);
         }
+
+        return $grossAmount;
     }
 
     /**
-     * Memastikan nominal Midtrans sesuai dengan invoice lokal.
+     * Mengubah status Midtrans menjadi status transaksi lokal.
      */
-    private function verifyGrossAmount(
-        Transaction $transaction,
-        string $grossAmount
-    ): void {
-        $expectedAmount = number_format(
-            (float) $transaction->total_price,
-            2,
-            '.',
-            ''
-        );
-
-        $receivedAmount = number_format(
-            (float) $grossAmount,
-            2,
-            '.',
-            ''
-        );
-
-        if (
-            ! hash_equals(
-                $expectedAmount,
-                $receivedAmount
-            )
-        ) {
-            throw new RuntimeException(
-                'Nominal Midtrans tidak sesuai dengan total invoice.'
-            );
-        }
-    }
-
-    /**
-     * Mapping transaction_status Midtrans ke payment record lokal.
-     */
-    private function resolvePaymentStatus(
-        string $midtransStatus
+    private function resolveLocalTransactionStatusFromMidtrans(
+        string $midtransStatus,
+        string $fraudStatus,
+        string $currentStatus
     ): string {
         return match ($midtransStatus) {
-            'capture',
-            'settlement' => Payment::STATUS_PAID,
+            'capture' =>
+                $fraudStatus === 'challenge'
+                    ? Transaction::STATUS_PENDING
+                    : $this->keepAdvancedPaidStatus(
+                        $currentStatus
+                    ),
 
-            'pending' => Payment::STATUS_PENDING,
+            'settlement' =>
+                $this->keepAdvancedPaidStatus(
+                    $currentStatus
+                ),
 
-            'deny' => Payment::STATUS_FAILED,
+            'pending' =>
+                in_array(
+                    $currentStatus,
+                    [
+                        Transaction::STATUS_PAID,
+                        Transaction::STATUS_PROCESSING,
+                        Transaction::STATUS_SUCCESS,
+                    ],
+                    true
+                )
+                    ? $currentStatus
+                    : Transaction::STATUS_PENDING,
 
-            'expire' => Payment::STATUS_EXPIRED,
+            'deny',
+            'failure' =>
+                Transaction::STATUS_FAILED,
 
-            'cancel' => Payment::STATUS_CANCELLED,
+            'cancel' =>
+                Transaction::STATUS_CANCELLED,
+
+            'expire' =>
+                Transaction::STATUS_EXPIRED,
 
             'refund',
-            'partial_refund' => Payment::STATUS_REFUNDED,
+            'partial_refund' =>
+                Transaction::STATUS_REFUNDED,
 
-            default => Payment::STATUS_PENDING,
+            'authorize' =>
+                $this->keepAdvancedPaidStatus(
+                    $currentStatus
+                ),
+
+            default =>
+                $currentStatus,
         };
     }
 
     /**
-     * Mapping payment status ke status transaksi lokal.
-     *
-     * Status top up processing dan success tidak dikembalikan menjadi paid.
+     * Mengubah status Midtrans menjadi status payment lokal.
      */
-    private function resolveTransactionStatus(
-        string $currentStatus,
-        string $paymentStatus
+    private function resolveLocalPaymentStatusFromMidtrans(
+        string $midtransStatus,
+        string $fraudStatus
+    ): string {
+        return match ($midtransStatus) {
+            'capture' =>
+                $fraudStatus === 'challenge'
+                    ? Payment::STATUS_PENDING
+                    : Payment::STATUS_PAID,
+
+            'settlement',
+            'authorize' =>
+                Payment::STATUS_PAID,
+
+            'pending' =>
+                Payment::STATUS_PENDING,
+
+            'deny',
+            'failure' =>
+                Payment::STATUS_FAILED,
+
+            'cancel' =>
+                Payment::STATUS_CANCELLED,
+
+            'expire' =>
+                Payment::STATUS_EXPIRED,
+
+            'refund',
+            'partial_refund' =>
+                Payment::STATUS_REFUNDED,
+
+            default =>
+                Payment::STATUS_PENDING,
+        };
+    }
+
+    /**
+     * Jika transaksi lokal sudah processing atau success,
+     * jangan diturunkan lagi menjadi paid saat sync Midtrans.
+     */
+    private function keepAdvancedPaidStatus(
+        string $currentStatus
     ): string {
         if (
             in_array(
@@ -866,180 +1433,87 @@ class MidtransService
                     Transaction::STATUS_SUCCESS,
                 ],
                 true
-            ) &&
-            $paymentStatus === Payment::STATUS_PAID
+            )
         ) {
             return $currentStatus;
         }
 
-        return match ($paymentStatus) {
-            Payment::STATUS_PAID =>
-                Transaction::STATUS_PAID,
-
-            Payment::STATUS_FAILED =>
-                Transaction::STATUS_FAILED,
-
-            Payment::STATUS_EXPIRED =>
-                Transaction::STATUS_EXPIRED,
-
-            Payment::STATUS_CANCELLED =>
-                Transaction::STATUS_CANCELLED,
-
-            Payment::STATUS_REFUNDED =>
-                Transaction::STATUS_REFUNDED,
-
-            default =>
-                Transaction::STATUS_PENDING,
-        };
+        return Transaction::STATUS_PAID;
     }
 
     /**
-     * Memeriksa kebutuhan timestamp pembayaran.
+     * Mengambil waktu pembayaran dari response Midtrans.
      */
-    private function shouldFillPaidAt(
-        string $paymentStatus
-    ): bool {
-        return $paymentStatus
-            === Payment::STATUS_PAID;
-    }
-
-    /**
-     * Menyiapkan pesan timeline.
-     */
-    private function buildStatusMessage(
-        string $source,
-        string $midtransStatus,
-        string $transactionStatus,
-        bool $changed
-    ): string {
-        if (! $changed) {
-            return $source === 'admin_sync'
-                ? 'Sinkronisasi manual selesai. Status lokal sudah sesuai dengan status terbaru Midtrans.'
-                : 'Webhook Midtrans diterima tanpa perubahan status.';
-        }
-
-        $prefix = $source === 'admin_sync'
-            ? 'Sinkronisasi manual Midtrans selesai. '
-            : '';
-
-        return $prefix.match ($transactionStatus) {
-            Transaction::STATUS_PAID =>
-                'Pembayaran berhasil diverifikasi melalui Midtrans.',
-
-            Transaction::STATUS_FAILED =>
-                'Pembayaran ditolak atau gagal diproses oleh Midtrans.',
-
-            Transaction::STATUS_EXPIRED =>
-                'Batas waktu pembayaran Midtrans telah berakhir.',
-
-            Transaction::STATUS_CANCELLED =>
-                'Pembayaran dibatalkan pada Midtrans.',
-
-            Transaction::STATUS_REFUNDED =>
-                'Pembayaran berstatus refund pada Midtrans.',
-
-            default =>
-                'Midtrans mengembalikan status '
-                .$midtransStatus
-                .'.',
-        };
-    }
-
-    /**
-     * Mengambil konfigurasi Midtrans aktif.
-     */
-    private function resolveActiveIntegration(): ApiIntegration
-    {
-        $integration = ApiIntegration::query()
-            ->where(
-                'service',
-                ApiIntegration::SERVICE_MIDTRANS
+    private function midtransPaidAt(
+        array $payload
+    ): ?Carbon {
+        $paidAt =
+            data_get(
+                $payload,
+                'settlement_time'
             )
-            ->where(
-                'is_active',
-                true
-            )
-            ->first();
-
-        if (! $integration) {
-            throw new RuntimeException(
-                'Integrasi Midtrans belum diaktifkan oleh super admin.'
+            ?:
+            data_get(
+                $payload,
+                'transaction_time'
             );
+
+        if (
+            blank(
+                $paidAt
+            )
+        ) {
+            return null;
         }
 
-        return $integration;
+        try {
+            return Carbon::parse(
+                $paidAt
+            );
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**
-     * Mengambil konfigurasi Midtrans tanpa mensyaratkan status aktif.
+     * Menormalkan string wajib.
      *
-     * Webhook invoice lama tetap harus dapat diproses.
+     * @throws ValidationException
      */
-    private function resolveIntegration(): ApiIntegration
-    {
-        $integration = ApiIntegration::query()
-            ->where(
-                'service',
-                ApiIntegration::SERVICE_MIDTRANS
-            )
-            ->first();
-
-        if (! $integration) {
-            throw new RuntimeException(
-                'Konfigurasi Midtrans tidak ditemukan.'
+    private function normalizeRequiredString(
+        mixed $value,
+        string $errorMessage
+    ): string {
+        $normalizedValue =
+            trim(
+                (string) $value
             );
+
+        if (
+            $normalizedValue === ''
+        ) {
+            throw ValidationException::withMessages([
+                'midtrans' =>
+                    $errorMessage,
+            ]);
         }
 
-        return $integration;
+        return $normalizedValue;
     }
 
     /**
-     * Mengambil Server Key terenkripsi.
+     * Menormalkan string opsional.
      */
-    private function resolveServerKey(
-        ApiIntegration $integration
-    ): string {
-        $serverKey = trim(
-            (string) $integration->credential(
-                'server_key'
-            )
-        );
-
-        if ($serverKey === '') {
-            throw new RuntimeException(
-                'Midtrans Server Key belum diisi.'
+    private function normalizeOptionalString(
+        mixed $value
+    ): ?string {
+        $normalizedValue =
+            trim(
+                (string) $value
             );
-        }
 
-        return $serverKey;
-    }
-
-    /**
-     * Mengambil timeout API.
-     */
-    private function resolveTimeout(
-        ApiIntegration $integration
-    ): int {
-        return (int) (
-            $integration->options['timeout_seconds']
-            ?? 20
-        );
-    }
-
-    /**
-     * Mengambil pesan error Midtrans dengan aman.
-     */
-    private function extractResponseMessage(
-        Response $response
-    ): string {
-        $message =
-            $response->json('error_messages.0')
-            ?? $response->json('status_message')
-            ?? $response->body();
-
-        return Str::limit(
-            (string) $message,
-            500
-        );
+        return $normalizedValue !== ''
+            ? $normalizedValue
+            : null;
     }
 }

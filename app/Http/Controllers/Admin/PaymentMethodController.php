@@ -121,12 +121,50 @@ class PaymentMethodController extends Controller
 
     /**
      * Mengaktifkan atau menonaktifkan metode pembayaran.
+     *
+     * Metode Midtrans hanya boleh diaktifkan apabila provider_code
+     * dapat diarahkan menuju satu channel Snap spesifik.
+     *
+     * Contoh channel yang diperbolehkan:
+     *
+     * - qris
+     * - gopay
+     * - bank_transfer_bca
+     * - bank_transfer_bri
+     * - bank_transfer_bni
+     * - shopeepay
+     * - indomaret
+     * - alfamart
+     *
+     * Contoh yang ditolak:
+     *
+     * - dana
+     * - ovo
+     * - bank_transfer
+     * - store
      */
     public function toggle(
         PaymentMethod $paymentMethod
     ): RedirectResponse {
+        $willBeActivated = ! $paymentMethod
+            ->is_active;
+
+        if (
+            $willBeActivated
+            && $paymentMethod
+                ->isMidtrans()
+            && ! $paymentMethod
+                ->hasSupportedMidtransSnapChannel()
+        ) {
+            return back()->with(
+                'error',
+                'Metode pembayaran belum dapat diaktifkan karena provider code belum didukung oleh Snap Midtrans IBAYSTORE.'
+            );
+        }
+
         $paymentMethod->update([
-            'is_active' => ! $paymentMethod->is_active,
+            'is_active' =>
+                $willBeActivated,
         ]);
 
         return back()->with(

@@ -2,385 +2,432 @@
 
 @section('content')
 
-<section class="space-y-6">
+<section class="app-content-stack w-full max-w-full">
 
     {{-- =========================================================
         HEADER
     ========================================================== --}}
-    <div>
+    <div class="app-page-header">
 
-        <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-            Membership Program
-        </p>
+        <div>
 
-        <h1 class="mt-2 text-3xl font-black text-white sm:text-4xl">
-            Upgrade Member
-        </h1>
-
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-gray-400 sm:text-base">
-            Ajukan upgrade akun untuk memperoleh akses harga khusus member dan benefit tambahan pada tahap pengembangan berikutnya.
-        </p>
-
-    </div>
-
-    {{-- =========================================================
-        CURRENT STATUS
-    ========================================================== --}}
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-
-        <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-5 sm:p-6">
-
-            <p class="text-sm text-violet-200/70">
-                Status Akun
+            <p class="app-kicker">
+                Premium Membership
             </p>
 
-            <p class="mt-3 text-2xl font-black text-violet-200">
-                {{ $user->membershipLabel() }}
+            <h1 class="app-title mt-3">
+                Membership IBAYSTORE
+            </h1>
+
+            <p class="app-description mt-3">
+                Beli membership melalui Midtrans dan nikmati harga khusus member,
+                voucher eksklusif, serta promo pilihan.
             </p>
-
-            <p class="mt-3 text-sm leading-relaxed text-violet-100/70">
-
-                @if ($user->isMemberActive())
-
-                    Akun Anda sudah memiliki akses membership aktif.
-
-                @else
-
-                    Akun Anda masih menggunakan harga regular.
-
-                @endif
-
-            </p>
-
-        </article>
-
-        <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 sm:p-6">
-
-            <p class="text-sm text-gray-500">
-                Member Sejak
-            </p>
-
-            <p class="mt-3 text-xl font-black text-white">
-                {{ $user->member_since
-                    ? $user->member_since->format('d M Y')
-                    : '-' }}
-            </p>
-
-        </article>
-
-        <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 sm:p-6">
-
-            <p class="text-sm text-gray-500">
-                Masa Berlaku
-            </p>
-
-            <p class="mt-3 text-xl font-black text-white">
-
-                @if (
-                    $user->isMemberActive() &&
-                    $user->member_expires_at === null
-                )
-
-                    Lifetime
-
-                @elseif ($user->member_expires_at)
-
-                    {{ $user->member_expires_at->format('d M Y, H:i') }}
-
-                @else
-
-                    -
-
-                @endif
-
-            </p>
-
-        </article>
-
-    </div>
-
-    {{-- =========================================================
-        MEMBERSHIP BENEFITS
-    ========================================================== --}}
-    <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 sm:p-6">
-
-        <h2 class="text-xl font-black text-white">
-            Benefit Membership
-        </h2>
-
-        <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-
-            @foreach([
-                [
-                    'icon' => '💎',
-                    'title' => 'Harga Khusus Member',
-                    'description' => 'Produk tertentu dapat memiliki harga lebih rendah khusus untuk akun member.',
-                ],
-                [
-                    'icon' => '🎟️',
-                    'title' => 'Voucher Member',
-                    'description' => 'Gunakan voucher eksklusif yang hanya tersedia untuk akun member.',
-                ],
-                [
-                    'icon' => '⚡',
-                    'title' => 'Program Loyalitas',
-                    'description' => 'Membership disiapkan sebagai fondasi untuk benefit tambahan berikutnya.',
-                ],
-            ] as $benefit)
-
-                <div class="rounded-2xl border border-white/10 bg-white/5 p-4">
-
-                    <div class="text-2xl">
-                        {{ $benefit['icon'] }}
-                    </div>
-
-                    <h3 class="mt-4 font-black text-white">
-                        {{ $benefit['title'] }}
-                    </h3>
-
-                    <p class="mt-2 text-sm leading-relaxed text-gray-500">
-                        {{ $benefit['description'] }}
-                    </p>
-
-                </div>
-
-            @endforeach
 
         </div>
 
-    </article>
+        <div class="app-page-header-actions">
+
+            <a
+                href="{{ route('games.index') }}"
+                class="app-btn app-btn-secondary">
+
+                🎮 Lihat Game
+
+            </a>
+
+        </div>
+
+    </div>
 
     {{-- =========================================================
-        REQUEST FORM OR STATUS
+        CURRENT MEMBERSHIP
     ========================================================== --}}
     @if ($user->isMemberActive())
 
-        <article class="rounded-3xl border border-green-500/20 bg-green-500/10 p-5 sm:p-6">
+        <article class="relative overflow-hidden rounded-[30px] border border-yellow-500/20 bg-linear-to-r from-yellow-600/20 via-violet-950 to-slate-900 p-5 sm:p-7 lg:p-8">
 
-            <h2 class="text-xl font-black text-green-300">
-                ✅ Membership Aktif
-            </h2>
+            <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-yellow-400/10 blur-3xl">
+            </div>
 
-            <p class="mt-3 text-sm leading-relaxed text-green-100/80">
-                Selamat, akun Anda sudah menjadi member. Harga khusus member akan ditambahkan pada tahap berikutnya.
-            </p>
+            <div class="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 
-        </article>
+                <div>
 
-    @elseif ($pendingRequest)
+                    <span class="app-badge app-badge-yellow">
+                        💎 Membership Aktif
+                    </span>
 
-        <article class="rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5 sm:p-6">
+                    <h2 class="mt-4 text-3xl font-black text-white">
+                        Anda Sudah Menjadi Member
+                    </h2>
 
-            <h2 class="text-xl font-black text-yellow-300">
-                ⏳ Menunggu Review Admin
-            </h2>
-
-            <p class="mt-3 text-sm leading-relaxed text-yellow-100/80">
-                Pengajuan Anda telah dikirim pada
-                <strong>
-                    {{ $pendingRequest->created_at->format('d M Y, H:i') }}
-                </strong>.
-                Admin akan memeriksa pengajuan tersebut.
-            </p>
-
-            @if ($pendingRequest->request_note)
-
-                <div class="mt-4 rounded-2xl border border-yellow-500/20 bg-black/10 p-4">
-
-                    <p class="text-xs text-yellow-100/60">
-                        Catatan Pengajuan
+                    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-gray-300">
+                        Harga khusus member digunakan otomatis saat Anda login
+                        dan melakukan top up.
                     </p>
 
-                    <p class="mt-2 text-sm leading-relaxed text-yellow-100">
-                        {{ $pendingRequest->request_note }}
+                    <p class="mt-4 text-sm font-black text-yellow-300">
+                        Berlaku sampai:
+                        {{ $user->member_expires_at
+                            ? $user->member_expires_at->format('d M Y, H:i')
+                            : 'Tanpa batas waktu' }}
                     </p>
 
                 </div>
 
-            @endif
+                <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-[26px] border border-yellow-500/20 bg-yellow-500/10 text-4xl">
+                    💎
+                </div>
 
-            <form
-                action="{{ route('dashboard.membership.cancel', $pendingRequest) }}"
-                method="POST"
-                class="js-confirm-form mt-5"
-                data-confirm-title="Batalkan Pengajuan?"
-                data-confirm-text="Pengajuan upgrade member yang sedang menunggu review akan dibatalkan."
-                data-confirm-button="Ya, Batalkan"
-                data-cancel-button="Kembali"
-                data-confirm-icon="warning">
-
-                @csrf
-                @method('DELETE')
-
-                <button
-                    type="submit"
-                    class="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-3.5 text-sm font-black text-red-300 transition hover:bg-red-500/20">
-
-                    Batalkan Pengajuan
-
-                </button>
-
-            </form>
+            </div>
 
         </article>
 
     @else
 
-        <article class="rounded-3xl border border-white/10 bg-slate-900 p-5 sm:p-6">
+        <article class="relative overflow-hidden rounded-[30px] border border-violet-500/20 bg-linear-to-r from-violet-700 via-violet-950 to-slate-900 p-5 sm:p-7 lg:p-8">
 
-            <h2 class="text-xl font-black text-white">
-                Kirim Pengajuan Upgrade
-            </h2>
+            <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl">
+            </div>
 
-            <p class="mt-3 text-sm leading-relaxed text-gray-500">
-                Catatan bersifat opsional. Admin akan memeriksa akun Anda sebelum mengaktifkan membership.
-            </p>
+            <div class="relative">
 
-            <form
-                action="{{ route('dashboard.membership.store') }}"
-                method="POST"
-                class="mt-5">
+                <span class="app-badge app-badge-violet">
+                    ⭐ Upgrade Akun
+                </span>
 
-                @csrf
+                <h2 class="mt-4 text-3xl font-black text-white">
+                    Nikmati Benefit Member
+                </h2>
 
-                <div>
+                <p class="mt-3 max-w-3xl text-sm leading-relaxed text-gray-300">
+                    Pilih paket membership dan selesaikan pembayaran menggunakan
+                    popup Midtrans pada halaman website.
+                </p>
 
-                    <label class="text-sm font-semibold text-gray-300">
-                        Catatan Pengajuan
-                        <span class="font-normal text-gray-500">
-                            — Opsional
-                        </span>
-                    </label>
-
-                    <textarea
-                        name="request_note"
-                        rows="4"
-                        maxlength="1000"
-                        placeholder="Contoh: Saya ingin menggunakan harga khusus member untuk top up rutin."
-                        class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white placeholder:text-gray-500 focus:border-violet-500 focus:outline-none">{{ old('request_note') }}</textarea>
-
-                </div>
-
-                <button
-                    type="submit"
-                    class="mt-5 rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-black text-white transition hover:bg-violet-700">
-
-                    Ajukan Upgrade Member
-
-                </button>
-
-            </form>
+            </div>
 
         </article>
 
     @endif
 
     {{-- =========================================================
-        HISTORY
+        BENEFITS
     ========================================================== --}}
-    <article class="overflow-hidden rounded-3xl border border-white/10 bg-slate-900">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
 
-        <div class="border-b border-white/10 px-5 py-5 sm:px-6">
+        @foreach ([
+            [
+                'icon' => '💰',
+                'title' => 'Harga Member',
+                'description' => 'Nikmati harga top up khusus untuk akun member.',
+            ],
+            [
+                'icon' => '🎟️',
+                'title' => 'Voucher Eksklusif',
+                'description' => 'Gunakan voucher yang hanya tersedia untuk member.',
+            ],
+            [
+                'icon' => '🎁',
+                'title' => 'Promo Pilihan',
+                'description' => 'Dapatkan akses campaign khusus member.',
+            ],
+            [
+                'icon' => '⚡',
+                'title' => 'Aktivasi Otomatis',
+                'description' => 'Membership aktif setelah webhook pembayaran diterima.',
+            ],
+        ] as $benefit)
 
-            <h2 class="text-xl font-black text-white">
-                Riwayat Pengajuan
+            <article class="app-card app-card-hover p-5">
+
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-500/20 bg-violet-500/10 text-xl">
+                    {{ $benefit['icon'] }}
+                </div>
+
+                <h3 class="mt-4 font-black text-white">
+                    {{ $benefit['title'] }}
+                </h3>
+
+                <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                    {{ $benefit['description'] }}
+                </p>
+
+            </article>
+
+        @endforeach
+
+    </div>
+
+    {{-- =========================================================
+        PLANS
+    ========================================================== --}}
+    <div>
+
+        <div>
+
+            <p class="app-kicker">
+                Membership Packages
+            </p>
+
+            <h2 class="mt-3 text-2xl font-black text-white sm:text-3xl">
+                Pilih Paket Membership
             </h2>
 
+            <p class="mt-3 max-w-3xl text-sm leading-relaxed text-gray-400">
+                Pembelian ulang sebelum masa aktif berakhir akan memperpanjang
+                membership dari tanggal kedaluwarsa sebelumnya.
+            </p>
+
         </div>
 
-        <div class="responsive-scroll">
+        <div class="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
 
-            <table class="w-full min-w-212.5 text-left">
+            @forelse ($plans as $plan)
 
-                <thead class="border-b border-white/10 bg-white/5">
+                <article class="relative overflow-hidden rounded-3xl border p-5 sm:p-6 {{ $plan->is_featured
+                    ? 'border-yellow-500/35 bg-yellow-500/10'
+                    : 'border-white/10 bg-white/5' }}">
 
-                    <tr class="text-xs uppercase tracking-wider text-gray-500">
+                    @if ($plan->is_featured)
 
-                        <th class="px-5 py-4">
-                            Tanggal Pengajuan
-                        </th>
+                        <span class="absolute right-4 top-4 rounded-full border border-yellow-500/20 bg-yellow-500/10 px-3 py-1.5 text-[10px] font-black text-yellow-300">
+                            ⭐ REKOMENDASI
+                        </span>
 
-                        <th class="px-5 py-4">
-                            Status
-                        </th>
+                    @endif
 
-                        <th class="px-5 py-4">
-                            Catatan User
-                        </th>
+                    <div class="text-3xl">
+                        💎
+                    </div>
 
-                        <th class="px-5 py-4">
-                            Catatan Admin
-                        </th>
+                    @if ($plan->badge)
 
-                        <th class="px-5 py-4">
-                            Diproses Pada
-                        </th>
+                        <p class="mt-4 text-xs font-black uppercase tracking-widest text-violet-300">
+                            {{ $plan->badge }}
+                        </p>
 
-                    </tr>
+                    @endif
 
-                </thead>
+                    <h3 class="mt-3 text-2xl font-black text-white">
+                        {{ $plan->name }}
+                    </h3>
 
-                <tbody class="divide-y divide-white/10">
+                    <p class="mt-3 text-sm leading-relaxed text-gray-400">
+                        {{ $plan->description }}
+                    </p>
 
-                    @forelse ($history as $item)
+                    <p class="mt-6 text-3xl font-black text-green-400">
+                        {{ $plan->priceLabel() }}
+                    </p>
 
-                        <tr>
+                    <p class="mt-2 text-sm font-bold text-gray-400">
+                        Berlaku {{ $plan->durationLabel() }}
+                    </p>
 
-                            <td class="px-5 py-4 text-sm text-gray-300">
-                                {{ $item->created_at->format('d M Y, H:i') }}
-                            </td>
+                    <ul class="mt-6 space-y-3">
 
-                            <td class="px-5 py-4">
+                        @foreach ($plan->benefits ?? [] as $benefit)
 
-                                <span class="rounded-full border px-3 py-1 text-[11px] font-bold {{ $item->statusClass() }}">
-                                    {{ $item->statusLabel() }}
+                            <li class="flex items-start gap-3 text-sm leading-relaxed text-gray-300">
+
+                                <span class="text-green-400">
+                                    ✓
                                 </span>
 
-                            </td>
+                                <span>
+                                    {{ $benefit }}
+                                </span>
 
-                            <td class="max-w-65 px-5 py-4 text-sm text-gray-400">
-                                {{ $item->request_note ?: '-' }}
-                            </td>
+                            </li>
 
-                            <td class="max-w-65 px-5 py-4 text-sm text-gray-400">
-                                {{ $item->reviewer_note ?: '-' }}
-                            </td>
+                        @endforeach
 
-                            <td class="px-5 py-4 text-sm text-gray-400">
-                                {{ $item->reviewed_at
-                                    ? $item->reviewed_at->format('d M Y, H:i')
-                                    : '-' }}
-                            </td>
+                    </ul>
 
-                        </tr>
+                    <form
+                        action="{{ route('dashboard.membership.orders.store') }}"
+                        method="POST"
+                        class="mt-7">
 
-                    @empty
+                        @csrf
 
-                        <tr>
+                        <input
+                            type="hidden"
+                            name="membership_plan_id"
+                            value="{{ $plan->id }}">
 
-                            <td
-                                colspan="5"
-                                class="px-5 py-12 text-center text-sm text-gray-500">
+                        <button
+                            type="submit"
+                            class="app-btn w-full {{ $plan->is_featured
+                                ? 'bg-yellow-500 text-black hover:bg-yellow-600'
+                                : 'app-btn-primary' }}">
 
-                                Belum ada histori pengajuan membership.
+                            {{ $user->isMemberActive()
+                                ? 'Perpanjang Membership'
+                                : 'Beli Membership' }}
 
-                            </td>
+                        </button>
 
-                        </tr>
+                    </form>
 
-                    @endforelse
+                </article>
 
-                </tbody>
+            @empty
 
-            </table>
+                <article class="app-card col-span-full p-8 text-center">
+
+                    <div class="text-4xl">
+                        💎
+                    </div>
+
+                    <h3 class="mt-4 text-xl font-black text-white">
+                        Paket Membership Belum Tersedia
+                    </h3>
+
+                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                        Administrator belum mengaktifkan paket membership.
+                    </p>
+
+                </article>
+
+            @endforelse
 
         </div>
 
-    </article>
-
-    <div>
-        {{ $history->links() }}
     </div>
+
+    {{-- =========================================================
+        ORDER HISTORY
+    ========================================================== --}}
+    <article class="app-card overflow-hidden">
+
+        <header class="border-b border-white/10 px-5 py-5 sm:px-6">
+
+            <h2 class="text-xl font-black text-white">
+                Riwayat Pembelian Membership
+            </h2>
+
+            <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                Pantau invoice membership dan lanjutkan pembayaran yang masih aktif.
+            </p>
+
+        </header>
+
+        <div class="space-y-3 p-4 sm:p-5">
+
+            @forelse ($orders as $order)
+
+                @php
+                    $displayStatus =
+                        $order->isPending()
+                        &&
+                        $order->expires_at?->isPast()
+                            ? \App\Models\MembershipOrder::STATUS_EXPIRED
+                            : $order->status;
+                @endphp
+
+                <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
+
+                    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+
+                        <div class="min-w-0">
+
+                            <div class="flex flex-wrap items-center gap-2">
+
+                                <h3 class="font-black text-white">
+                                    {{ $order->plan?->name ?? '-' }}
+                                </h3>
+
+                                <x-badges.status-badge
+                                    :status="$displayStatus"
+                                />
+
+                            </div>
+
+                            <p class="mt-2 wrap-break-word text-xs font-black text-violet-300">
+                                {{ $order->invoice_code }}
+                            </p>
+
+                            <p class="mt-2 text-xs text-gray-500">
+                                {{ $order->created_at->format('d M Y, H:i') }}
+                            </p>
+
+                        </div>
+
+                        <div class="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-center">
+
+                            <p class="text-lg font-black text-green-400">
+                                {{ $order->amountLabel() }}
+                            </p>
+
+                            <a
+                                href="{{ route(
+                                    'dashboard.membership.orders.show',
+                                    $order
+                                ) }}"
+                                class="app-btn app-btn-secondary min-h-0 px-4 py-2.5 text-xs">
+
+                                Detail
+
+                            </a>
+
+                            @if ($order->canPay())
+
+                                <a
+                                    href="{{ route(
+                                        'dashboard.membership.orders.show',
+                                        [
+                                            'membershipOrder' => $order,
+                                            'pay' => 1,
+                                        ]
+                                    ) }}"
+                                    class="app-btn app-btn-primary min-h-0 px-4 py-2.5 text-xs">
+
+                                    Bayar
+
+                                </a>
+
+                            @endif
+
+                        </div>
+
+                    </div>
+
+                </article>
+
+            @empty
+
+                <article class="rounded-3xl border border-white/10 bg-white/5 p-8 text-center">
+
+                    <div class="text-4xl">
+                        🧾
+                    </div>
+
+                    <h3 class="mt-4 text-lg font-black text-white">
+                        Belum Ada Pembelian Membership
+                    </h3>
+
+                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
+                        Pilih salah satu paket membership untuk membuat invoice.
+                    </p>
+
+                </article>
+
+            @endforelse
+
+        </div>
+
+        @if ($orders->hasPages())
+
+            <x-paginations.pagination
+                :paginator="$orders"
+            />
+
+        @endif
+
+    </article>
 
 </section>
 

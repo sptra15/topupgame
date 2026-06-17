@@ -2,160 +2,149 @@
 
 @section('content')
 
-<section class="w-full max-w-full space-y-6 overflow-hidden lg:space-y-8">
+@php
+    $systemOverview = $systemOverview ?? [
+        'status' => 'operational',
+        'statusLabel' => 'All Systems Operational',
+        'headline' => 'Sistem Berjalan Normal',
+        'description' => 'Dashboard Super Admin aktif.',
+        'databaseOnline' => true,
+        'pendingJobs' => 0,
+        'failedJobs' => 0,
+        'inactiveIntegrations' => 0,
+        'securityScore' => 100,
+    ];
+
+    $mainStats = $mainStats ?? [];
+    $businessStats = $businessStats ?? [];
+    $serviceStatuses = $serviceStatuses ?? [];
+    $recentTransactions = $recentTransactions ?? [];
+    $recentUsers = $recentUsers ?? [];
+    $integrationStatuses = $integrationStatuses ?? [];
+    $dailyTransactionChart = $dailyTransactionChart ?? [];
+    $alerts = $alerts ?? [];
+
+    $maxTransactions = collect($dailyTransactionChart)
+        ->max('transactions') ?: 1;
+
+    $toneClasses = [
+        'violet' => 'border-violet-400/20 bg-violet-500/10 text-violet-200',
+        'emerald' => 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200',
+        'cyan' => 'border-cyan-400/20 bg-cyan-500/10 text-cyan-200',
+        'sky' => 'border-sky-400/20 bg-sky-500/10 text-sky-200',
+        'fuchsia' => 'border-fuchsia-400/20 bg-fuchsia-500/10 text-fuchsia-200',
+    ];
+
+    $alertClasses = [
+        'success' => 'border-emerald-400/20 bg-emerald-500/10 text-emerald-100',
+        'warning' => 'border-amber-400/20 bg-amber-500/10 text-amber-100',
+        'danger' => 'border-rose-400/20 bg-rose-500/10 text-rose-100',
+    ];
+
+    $statusBadge = function (string $status): string {
+        return match ($status) {
+            'paid',
+            'success',
+            'completed',
+            'processing' => 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200',
+
+            'pending',
+            'waiting_payment' => 'border-amber-400/20 bg-amber-500/10 text-amber-200',
+
+            'failed',
+            'expired',
+            'cancelled',
+            'canceled' => 'border-rose-400/20 bg-rose-500/10 text-rose-200',
+
+            default => 'border-slate-400/20 bg-slate-500/10 text-slate-200',
+        };
+    };
+@endphp
+
+<div class="space-y-6">
 
     {{-- =========================================================
-        PAGE HEADER
+        HEADER
     ========================================================== --}}
-    <x-ui.page-header
-        title="Super Admin Dashboard"
-        description="Pantau kondisi sistem, API provider, queue worker, keamanan, license, dan konfigurasi website dari satu halaman."
-        icon="🛡️">
+    <section class="overflow-hidden rounded-4xl border border-white/10 bg-slate-900/70 shadow-2xl shadow-black/20">
 
-        <x-slot name="action">
+        <div class="relative overflow-hidden p-6 sm:p-8">
 
-            <x-ui.secondary-button
-                type="button"
-                onclick="showToast('info','Status sistem berhasil diperbarui.')">
+            <div class="absolute inset-0 bg-linear-to-br from-violet-600/20 via-fuchsia-500/10 to-cyan-500/10"></div>
+            <div class="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl"></div>
+            <div class="absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl"></div>
 
-                🔄 Refresh Status
+            <div class="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
 
-            </x-ui.secondary-button>
+                <div class="max-w-3xl">
 
-            <x-ui.primary-button
-                href="{{ route('superadmin.system-settings.index') }}">
+                    <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-black uppercase tracking-[0.24em] text-violet-200">
+                        <span class="h-2 w-2 rounded-full {{ $systemOverview['status'] === 'operational' ? 'bg-emerald-400 shadow-emerald-400/40' : 'bg-amber-400 shadow-amber-400/40' }} shadow-lg"></span>
+                        {{ $systemOverview['statusLabel'] }}
+                    </div>
 
-                ⚙️ System Settings
+                    <h1 class="text-3xl font-black tracking-tight text-white sm:text-4xl">
+                        Super Admin Dashboard
+                    </h1>
 
-            </x-ui.primary-button>
+                    <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-300">
+                        {{ $systemOverview['description'] }}
+                    </p>
 
-        </x-slot>
+                    <div class="mt-5 flex flex-wrap gap-3">
 
-    </x-ui.page-header>
+                        <a
+                            href="{{ route('superadmin.admins.index') }}"
+                            class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-violet-500/20 transition hover:bg-violet-500">
+                            Admin Accounts
+                        </a>
 
-    {{-- =========================================================
-        SYSTEM STATUS HERO
-    ========================================================== --}}
-    <div class="relative overflow-hidden rounded-[30px] border border-green-500/20 bg-linear-to-r from-green-500/20 via-slate-900 to-violet-600/20 p-6 sm:rounded-[40px] sm:p-8 lg:p-10">
+                        <a
+                            href="{{ route('superadmin.roles.index') }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/4 px-5 py-3 text-sm font-black text-slate-200 transition hover:bg-white/8">
+                            Roles & Permissions
+                        </a>
 
-        <div class="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl"></div>
+                        <a
+                            href="{{ route('superadmin.integrations.index') }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/4 px-5 py-3 text-sm font-black text-slate-200 transition hover:bg-white/8">
+                            API Integrations
+                        </a>
 
-        <div class="absolute -bottom-24 left-24 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl"></div>
-
-        <div class="relative z-10 grid grid-cols-1 gap-8 xl:grid-cols-2 xl:items-center">
-
-            {{-- Left --}}
-            <div>
-
-                <span class="mb-5 inline-flex items-center gap-3 rounded-full border border-green-500/20 bg-green-500/10 px-4 py-2 text-sm font-semibold text-green-400">
-
-                    <span class="h-2.5 w-2.5 rounded-full bg-green-400"></span>
-
-                    All Systems Operational
-
-                </span>
-
-                <h2 class="text-3xl font-black leading-tight sm:text-4xl lg:text-5xl">
-
-                    Sistem Berjalan
-                    <span class="text-green-400">
-                        Normal
-                    </span>
-
-                </h2>
-
-                <p class="mt-5 max-w-2xl leading-relaxed text-gray-300">
-                    Website public, API provider, payment gateway, queue worker, dan layanan email
-                    berjalan tanpa gangguan. Pantau informasi lengkap melalui kartu status berikut.
-                </p>
-
-                <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-
-                    <a
-                        href="{{ route('home') }}"
-                        target="_blank"
-                        class="rounded-2xl bg-violet-600 px-6 py-4 text-center font-bold transition hover:bg-violet-700">
-
-                        Preview Website ↗
-
-                    </a>
-
-                    <a
-                        href="{{ route('superadmin.monitoring.index') }}"
-                        class="rounded-2xl border border-white/10 bg-white/5 px-6 py-4 text-center font-bold transition hover:bg-white/10">
-
-                        Open Queue Monitoring
-
-                    </a>
+                    </div>
 
                 </div>
 
-            </div>
+                <div class="w-full max-w-sm rounded-4xl border border-white/10 bg-slate-950/50 p-5">
 
-            {{-- Right --}}
-            <div class="grid grid-cols-2 gap-4">
+                    <div class="flex items-center justify-between gap-4">
 
-                <div class="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl">
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                                Security Score
+                            </p>
 
-                    <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-green-500/20 text-2xl">
-                        🌐
+                            <p class="mt-2 text-4xl font-black text-white">
+                                {{ $systemOverview['securityScore'] }}%
+                            </p>
+                        </div>
+
+                        <div class="flex h-16 w-16 items-center justify-center rounded-3xl {{ $systemOverview['securityScore'] >= 80 ? 'border border-emerald-400/20 bg-emerald-500/10 text-emerald-200' : 'border border-amber-400/20 bg-amber-500/10 text-amber-200' }} text-3xl">
+                            🛡️
+                        </div>
+
                     </div>
 
-                    <p class="text-sm text-gray-400">
-                        Website Status
-                    </p>
-
-                    <h3 class="mt-2 text-xl font-black text-green-400">
-                        Online
-                    </h3>
-
-                </div>
-
-                <div class="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl">
-
-                    <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/20 text-2xl">
-                        ⏱️
+                    <div class="mt-5 h-3 overflow-hidden rounded-full bg-white/10">
+                        <div
+                            class="h-full rounded-full {{ $systemOverview['securityScore'] >= 80 ? 'bg-emerald-400' : 'bg-amber-400' }}"
+                            style="width: {{ $systemOverview['securityScore'] }}%">
+                        </div>
                     </div>
 
-                    <p class="text-sm text-gray-400">
-                        Uptime
+                    <p class="mt-3 text-xs leading-5 text-slate-400">
+                        Score dihitung dari status database, failed jobs, dan integrasi yang nonaktif.
                     </p>
-
-                    <h3 class="mt-2 text-xl font-black">
-                        99.98%
-                    </h3>
-
-                </div>
-
-                <div class="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl">
-
-                    <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/20 text-2xl">
-                        ⚡
-                    </div>
-
-                    <p class="text-sm text-gray-400">
-                        Avg. Response
-                    </p>
-
-                    <h3 class="mt-2 text-xl font-black">
-                        142 ms
-                    </h3>
-
-                </div>
-
-                <div class="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur-xl">
-
-                    <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-500/20 text-2xl">
-                        🛡️
-                    </div>
-
-                    <p class="text-sm text-gray-400">
-                        Security Score
-                    </p>
-
-                    <h3 class="mt-2 text-xl font-black text-green-400">
-                        96 / 100
-                    </h3>
 
                 </div>
 
@@ -163,167 +152,270 @@
 
         </div>
 
-    </div>
+    </section>
 
     {{-- =========================================================
-        MAIN STATISTICS
+        ALERTS
     ========================================================== --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 sm:gap-6">
+    <section class="grid gap-4 lg:grid-cols-2">
 
-        @include('components.cards.statistic-card',[
-            'title' => 'Total Transactions',
-            'value' => '12.840',
-            'growth' => '18',
-            'icon' => '💳'
-        ])
+        @foreach ($alerts as $alert)
 
-        @include('components.cards.statistic-card',[
-            'title' => 'Total Revenue',
-            'value' => 'Rp 482M',
-            'growth' => '24',
-            'icon' => '💰'
-        ])
+            <article class="rounded-3xl border p-5 {{ $alertClasses[$alert['type']] ?? $alertClasses['warning'] }}">
 
-        @include('components.cards.statistic-card',[
-            'title' => 'Registered Users',
-            'value' => '8.420',
-            'growth' => '15',
-            'icon' => '👥'
-        ])
+                <p class="font-black">
+                    {{ $alert['title'] }}
+                </p>
 
-        @include('components.cards.statistic-card',[
-            'title' => 'Active Licenses',
-            'value' => '48',
-            'growth' => '12',
-            'icon' => '🔑'
-        ])
+                <p class="mt-2 text-sm leading-6 opacity-80">
+                    {{ $alert['message'] }}
+                </p>
 
-    </div>
+            </article>
+
+        @endforeach
+
+    </section>
+
+    {{-- =========================================================
+        MAIN STATS
+    ========================================================== --}}
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+
+        @foreach ($mainStats as $stat)
+
+            @php
+                $tone = $toneClasses[$stat['tone']] ?? $toneClasses['violet'];
+            @endphp
+
+            <article class="rounded-3xl border border-white/10 bg-slate-900/70 p-5 shadow-xl shadow-black/10">
+
+                <div class="flex items-start justify-between gap-4">
+
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                            {{ $stat['title'] }}
+                        </p>
+
+                        <p class="mt-4 text-3xl font-black text-white">
+                            {{ $stat['value'] }}
+                        </p>
+
+                        <p class="mt-2 text-xs text-slate-400">
+                            {{ $stat['subtitle'] }}
+                        </p>
+                    </div>
+
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-2xl {{ $tone }}">
+                        {{ $stat['icon'] }}
+                    </div>
+
+                </div>
+
+            </article>
+
+        @endforeach
+
+    </section>
+
+    {{-- =========================================================
+        BUSINESS OVERVIEW + CHART
+    ========================================================== --}}
+    <section class="grid gap-6 xl:grid-cols-3">
+
+        <div class="rounded-4xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-black/10 xl:col-span-2 sm:p-6">
+
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+                <div>
+                    <h2 class="text-xl font-black text-white">
+                        Transaksi 7 Hari Terakhir
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-400">
+                        Grafik sederhana jumlah transaksi harian.
+                    </p>
+                </div>
+
+                <a
+                    href="{{ route('superadmin.transactions.index') }}"
+                    class="text-sm font-black text-violet-300 transition hover:text-violet-200">
+                    Lihat Transaksi →
+                </a>
+
+            </div>
+
+            <div class="mt-6 flex h-72 items-end gap-3 overflow-x-auto rounded-3xl border border-white/10 bg-slate-950/50 p-5">
+
+                @foreach ($dailyTransactionChart as $day)
+
+                    @php
+                        $height = max(8, round(($day['transactions'] / $maxTransactions) * 100));
+                    @endphp
+
+                    <div class="flex min-w-20 flex-1 flex-col items-center justify-end gap-3">
+
+                        <div class="text-center">
+                            <p class="text-xs font-black text-white">
+                                {{ $day['transactions'] }}
+                            </p>
+
+                            <p class="mt-1 text-[0.68rem] font-bold text-slate-500">
+                                {{ $day['revenueLabel'] }}
+                            </p>
+                        </div>
+
+                        <div class="flex h-40 w-full items-end justify-center">
+                            <div
+                                class="w-8 rounded-t-2xl bg-linear-to-t from-violet-600 to-fuchsia-400 shadow-lg shadow-violet-500/20"
+                                style="height: {{ $height }}%">
+                            </div>
+                        </div>
+
+                        <p class="text-xs font-bold text-slate-400">
+                            {{ $day['label'] }}
+                        </p>
+
+                    </div>
+
+                @endforeach
+
+            </div>
+
+        </div>
+
+        <div class="rounded-4xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-black/10 sm:p-6">
+
+            <h2 class="text-xl font-black text-white">
+                Business Snapshot
+            </h2>
+
+            <p class="mt-1 text-sm text-slate-400">
+                Ringkasan performa operasional.
+            </p>
+
+            <div class="mt-6 space-y-3">
+
+                @foreach ([
+                    ['label' => 'Pending Transactions', 'value' => $businessStats['pendingTransactions'] ?? 0, 'tone' => 'text-amber-300'],
+                    ['label' => 'Processing Transactions', 'value' => $businessStats['processingTransactions'] ?? 0, 'tone' => 'text-cyan-300'],
+                    ['label' => 'Failed Transactions', 'value' => $businessStats['failedTransactions'] ?? 0, 'tone' => 'text-rose-300'],
+                    ['label' => 'Active Products', 'value' => $businessStats['activeProducts'] ?? 0, 'tone' => 'text-emerald-300'],
+                    ['label' => 'Inactive Products', 'value' => $businessStats['inactiveProducts'] ?? 0, 'tone' => 'text-slate-300'],
+                    ['label' => 'Active Promos', 'value' => $businessStats['activePromos'] ?? 0, 'tone' => 'text-fuchsia-300'],
+                    ['label' => 'Active Payment Methods', 'value' => $businessStats['activePaymentMethods'] ?? 0, 'tone' => 'text-violet-300'],
+                    ['label' => 'Paid Wallet Deposits', 'value' => $businessStats['paidWalletDeposits'] ?? 0, 'tone' => 'text-sky-300'],
+                    ['label' => 'Paid Membership Orders', 'value' => $businessStats['paidMembershipOrders'] ?? 0, 'tone' => 'text-emerald-300'],
+                ] as $item)
+
+                    <div class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950/50 px-4 py-3">
+
+                        <p class="text-sm font-bold text-slate-300">
+                            {{ $item['label'] }}
+                        </p>
+
+                        <p class="text-sm font-black {{ $item['tone'] }}">
+                            {{ number_format((int) $item['value'], 0, ',', '.') }}
+                        </p>
+
+                    </div>
+
+                @endforeach
+
+                <div class="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-4">
+
+                    <p class="text-xs font-black uppercase tracking-[0.18em] text-emerald-300">
+                        Wallet Deposit Amount
+                    </p>
+
+                    <p class="mt-2 text-lg font-black text-white">
+                        {{ $businessStats['walletDepositAmount'] ?? 'Rp 0' }}
+                    </p>
+
+                </div>
+
+                <div class="rounded-2xl border border-violet-400/20 bg-violet-500/10 px-4 py-4">
+
+                    <p class="text-xs font-black uppercase tracking-[0.18em] text-violet-300">
+                        Membership Revenue
+                    </p>
+
+                    <p class="mt-2 text-lg font-black text-white">
+                        {{ $businessStats['membershipRevenue'] ?? 'Rp 0' }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
 
     {{-- =========================================================
         SERVICE STATUS
     ========================================================== --}}
-    <x-ui.card>
+    <section class="rounded-4xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-black/10 sm:p-6">
 
-        <x-ui.section-header
-            title="Service Health"
-            description="Pantau koneksi layanan utama dan kondisi sistem operasional.">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
-            <x-slot name="action">
+            <div>
+                <h2 class="text-xl font-black text-white">
+                    Service Status
+                </h2>
 
-                <button
-                    type="button"
-                    onclick="showToast('info','Pengecekan layanan sedang dijalankan.')"
-                    class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-bold transition hover:bg-white/10">
+                <p class="mt-1 text-sm text-slate-400">
+                    Status layanan utama aplikasi.
+                </p>
+            </div>
 
-                    🔄 Check Services
+            <a
+                href="{{ route('superadmin.system-health.index') }}"
+                class="text-sm font-black text-violet-300 transition hover:text-violet-200">
+                System Health →
+            </a>
 
-                </button>
+        </div>
 
-            </x-slot>
+        <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 
-        </x-ui.section-header>
+            @foreach ($serviceStatuses as $service)
 
-        @php
-            $services = [
-                [
-                    'name' => 'Website Frontend',
-                    'description' => 'Halaman public, checkout, promo, dan transaction checker.',
-                    'icon' => '🌐',
-                    'status' => 'Operational',
-                    'statusClass' => 'border-green-500/20 bg-green-500/10 text-green-400',
-                    'iconClass' => 'bg-green-500/20',
-                    'latency' => '98 ms',
-                    'updated' => '1 menit lalu',
-                ],
-                [
-                    'name' => 'Digiflazz API',
-                    'description' => 'Sinkronisasi produk dan pemrosesan top up otomatis.',
-                    'icon' => '🔗',
-                    'status' => 'Connected',
-                    'statusClass' => 'border-green-500/20 bg-green-500/10 text-green-400',
-                    'iconClass' => 'bg-violet-500/20',
-                    'latency' => '184 ms',
-                    'updated' => '2 menit lalu',
-                ],
-                [
-                    'name' => 'Midtrans Gateway',
-                    'description' => 'Pembayaran QRIS, e-wallet, dan virtual account.',
-                    'icon' => '💳',
-                    'status' => 'Connected',
-                    'statusClass' => 'border-green-500/20 bg-green-500/10 text-green-400',
-                    'iconClass' => 'bg-cyan-500/20',
-                    'latency' => '156 ms',
-                    'updated' => '2 menit lalu',
-                ],
-                [
-                    'name' => 'Email SMTP',
-                    'description' => 'Invoice, notifikasi transaksi, dan verifikasi email.',
-                    'icon' => '✉️',
-                    'status' => 'Operational',
-                    'statusClass' => 'border-green-500/20 bg-green-500/10 text-green-400',
-                    'iconClass' => 'bg-yellow-500/20',
-                    'latency' => '212 ms',
-                    'updated' => '4 menit lalu',
-                ],
-                [
-                    'name' => 'Queue Worker',
-                    'description' => 'Worker pemrosesan transaksi dan pengecekan status.',
-                    'icon' => '⚡',
-                    'status' => 'Running',
-                    'statusClass' => 'border-green-500/20 bg-green-500/10 text-green-400',
-                    'iconClass' => 'bg-green-500/20',
-                    'latency' => 'Normal',
-                    'updated' => '30 detik lalu',
-                ],
-                [
-                    'name' => 'Scheduler',
-                    'description' => 'Cron job sinkronisasi produk, backup, dan monitoring.',
-                    'icon' => '🕒',
-                    'status' => 'Running',
-                    'statusClass' => 'border-green-500/20 bg-green-500/10 text-green-400',
-                    'iconClass' => 'bg-blue-500/20',
-                    'latency' => 'Normal',
-                    'updated' => '1 menit lalu',
-                ],
-            ];
-        @endphp
+                <article class="rounded-3xl border border-white/10 bg-slate-950/50 p-5">
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <div class="flex items-start justify-between gap-4">
 
-            @foreach($services as $service)
+                        <div class="flex items-start gap-4">
 
-                <article class="rounded-3xl border border-white/10 bg-white/5 p-5 transition hover:border-violet-500/40 hover:bg-white/10">
+                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/4 text-2xl">
+                                {{ $service['icon'] }}
+                            </div>
 
-                    <div class="mb-5 flex items-start justify-between gap-4">
+                            <div>
+                                <h3 class="font-black text-white">
+                                    {{ $service['name'] }}
+                                </h3>
 
-                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl {{ $service['iconClass'] }}">
-                            {{ $service['icon'] }}
+                                <p class="mt-1 text-sm leading-6 text-slate-400">
+                                    {{ $service['description'] }}
+                                </p>
+                            </div>
+
                         </div>
 
-                        <span class="inline-flex rounded-full border px-3 py-2 text-xs font-bold {{ $service['statusClass'] }}">
-                            {{ $service['status'] }}
-                        </span>
+                        <span class="h-3 w-3 shrink-0 rounded-full {{ $service['healthy'] ? 'bg-emerald-400 shadow-emerald-400/40' : 'bg-rose-400 shadow-rose-400/40' }} shadow-lg"></span>
 
                     </div>
 
-                    <h3 class="text-xl font-black">
-                        {{ $service['name'] }}
-                    </h3>
+                    <div class="mt-5 flex items-center justify-between gap-4">
 
-                    <p class="mt-2 min-h-12 text-sm leading-relaxed text-gray-400">
-                        {{ $service['description'] }}
-                    </p>
-
-                    <div class="mt-5 flex items-center justify-between gap-4 border-t border-white/10 pt-4 text-sm">
-
-                        <span class="text-gray-500">
-                            {{ $service['updated'] }}
+                        <span class="rounded-full border px-3 py-1.5 text-xs font-black {{ $service['healthy'] ? 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200' : 'border-rose-400/20 bg-rose-500/10 text-rose-200' }}">
+                            {{ $service['status'] }}
                         </span>
 
-                        <span class="font-bold text-violet-400">
-                            {{ $service['latency'] }}
-                        </span>
+                        <p class="text-xs font-bold text-slate-500">
+                            {{ $service['meta'] }}
+                        </p>
 
                     </div>
 
@@ -333,637 +425,261 @@
 
         </div>
 
-    </x-ui.card>
+    </section>
 
     {{-- =========================================================
-        OPERATIONS GRID
+        RECENT TRANSACTIONS + USERS
     ========================================================== --}}
-    <div class="grid grid-cols-1 gap-6 lg:gap-8 2xl:grid-cols-3">
+    <section class="grid gap-6 xl:grid-cols-2">
 
-        {{-- Queue Monitoring --}}
-        <div class="min-w-0">
+        <div class="overflow-hidden rounded-4xl border border-white/10 bg-slate-900/70 shadow-2xl shadow-black/10">
 
-            <x-ui.card>
+            <div class="flex items-center justify-between border-b border-white/10 px-5 py-5">
 
-                <x-ui.section-header
-                    title="Queue Status"
-                    description="Ringkasan pemrosesan background job.">
+                <div>
+                    <h2 class="text-xl font-black text-white">
+                        Recent Transactions
+                    </h2>
 
-                    <x-slot name="action">
-
-                        <a
-                            href="{{ route('superadmin.monitoring.index') }}"
-                            class="font-semibold text-violet-400 transition hover:text-violet-300">
-
-                            Detail →
-
-                        </a>
-
-                    </x-slot>
-
-                </x-ui.section-header>
-
-                <div class="space-y-4">
-
-                    <div class="rounded-3xl border border-green-500/20 bg-green-500/10 p-5">
-
-                        <div class="flex items-center justify-between gap-4">
-
-                            <div>
-
-                                <p class="text-sm text-gray-300">
-                                    Worker Status
-                                </p>
-
-                                <h3 class="mt-2 text-2xl font-black text-green-400">
-                                    Running
-                                </h3>
-
-                            </div>
-
-                            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-green-500/20 text-2xl">
-                                ⚡
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-4">
-
-                        <div class="rounded-3xl bg-white/5 p-5">
-
-                            <p class="text-sm text-gray-400">
-                                Pending Jobs
-                            </p>
-
-                            <h3 class="mt-2 text-3xl font-black">
-                                14
-                            </h3>
-
-                        </div>
-
-                        <div class="rounded-3xl bg-white/5 p-5">
-
-                            <p class="text-sm text-gray-400">
-                                Failed Jobs
-                            </p>
-
-                            <h3 class="mt-2 text-3xl font-black text-red-400">
-                                2
-                            </h3>
-
-                        </div>
-
-                        <div class="rounded-3xl bg-white/5 p-5">
-
-                            <p class="text-sm text-gray-400">
-                                Processed Today
-                            </p>
-
-                            <h3 class="mt-2 text-3xl font-black">
-                                1.240
-                            </h3>
-
-                        </div>
-
-                        <div class="rounded-3xl bg-white/5 p-5">
-
-                            <p class="text-sm text-gray-400">
-                                Avg. Process
-                            </p>
-
-                            <h3 class="mt-2 text-3xl font-black">
-                                1.8s
-                            </h3>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </x-ui.card>
-
-        </div>
-
-        {{-- License Summary --}}
-        <div class="min-w-0">
-
-            <x-ui.card>
-
-                <x-ui.section-header
-                    title="License Summary"
-                    description="Status distribusi license client.">
-
-                    <x-slot name="action">
-
-                        <a
-                            href="{{ route('superadmin.licenses.index') }}"
-                            class="font-semibold text-violet-400 transition hover:text-violet-300">
-
-                            Detail →
-
-                        </a>
-
-                    </x-slot>
-
-                </x-ui.section-header>
-
-                <div class="space-y-4">
-
-                    <div class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-5">
-
-                        <div class="flex items-center justify-between gap-4">
-
-                            <div>
-
-                                <p class="text-sm text-gray-300">
-                                    Total Licenses
-                                </p>
-
-                                <h3 class="mt-2 text-4xl font-black">
-                                    54
-                                </h3>
-
-                            </div>
-
-                            <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/20 text-2xl">
-                                🔑
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="space-y-4">
-
-                        <div>
-
-                            <div class="mb-2 flex items-center justify-between gap-4 text-sm">
-
-                                <span class="text-gray-400">
-                                    Active
-                                </span>
-
-                                <span class="font-bold text-green-400">
-                                    48
-                                </span>
-
-                            </div>
-
-                            <div class="h-3 overflow-hidden rounded-full bg-white/10">
-
-                                <div class="h-full w-[88%] rounded-full bg-green-500"></div>
-
-                            </div>
-
-                        </div>
-
-                        <div>
-
-                            <div class="mb-2 flex items-center justify-between gap-4 text-sm">
-
-                                <span class="text-gray-400">
-                                    Expired
-                                </span>
-
-                                <span class="font-bold text-yellow-400">
-                                    4
-                                </span>
-
-                            </div>
-
-                            <div class="h-3 overflow-hidden rounded-full bg-white/10">
-
-                                <div class="h-full w-[8%] rounded-full bg-yellow-500"></div>
-
-                            </div>
-
-                        </div>
-
-                        <div>
-
-                            <div class="mb-2 flex items-center justify-between gap-4 text-sm">
-
-                                <span class="text-gray-400">
-                                    Suspended
-                                </span>
-
-                                <span class="font-bold text-red-400">
-                                    2
-                                </span>
-
-                            </div>
-
-                            <div class="h-3 overflow-hidden rounded-full bg-white/10">
-
-                                <div class="h-full w-[4%] rounded-full bg-red-500"></div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </x-ui.card>
-
-        </div>
-
-        {{-- Server Resource --}}
-        <div class="min-w-0">
-
-            <x-ui.card>
-
-                <x-ui.section-header
-                    title="Server Resource"
-                    description="Penggunaan resource server aplikasi."/>
-
-                <div class="space-y-6">
-
-                    @php
-                        $resources = [
-                            [
-                                'label' => 'CPU Usage',
-                                'value' => '38%',
-                                'width' => '38%',
-                                'class' => 'bg-green-500',
-                            ],
-                            [
-                                'label' => 'Memory Usage',
-                                'value' => '54%',
-                                'width' => '54%',
-                                'class' => 'bg-cyan-500',
-                            ],
-                            [
-                                'label' => 'Storage Usage',
-                                'value' => '66%',
-                                'width' => '66%',
-                                'class' => 'bg-yellow-500',
-                            ],
-                            [
-                                'label' => 'Database Load',
-                                'value' => '42%',
-                                'width' => '42%',
-                                'class' => 'bg-violet-500',
-                            ],
-                        ];
-                    @endphp
-
-                    @foreach($resources as $resource)
-
-                        <div>
-
-                            <div class="mb-3 flex items-center justify-between gap-4">
-
-                                <span class="text-gray-400">
-                                    {{ $resource['label'] }}
-                                </span>
-
-                                <span class="font-black">
-                                    {{ $resource['value'] }}
-                                </span>
-
-                            </div>
-
-                            <div class="h-3 overflow-hidden rounded-full bg-white/10">
-
-                                <div
-                                    class="h-full rounded-full {{ $resource['class'] }}"
-                                    style="width: {{ $resource['width'] }}">
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    @endforeach
-
-                </div>
-
-                <div class="mt-8 rounded-3xl border border-cyan-500/20 bg-cyan-500/10 p-5">
-
-                    <p class="text-sm leading-relaxed text-gray-300">
-                        Resource server berada dalam batas normal. Monitoring real-time akan terhubung pada tahap backend.
+                    <p class="mt-1 text-sm text-slate-400">
+                        Transaksi terbaru dari database.
                     </p>
-
                 </div>
 
-            </x-ui.card>
+                <a
+                    href="{{ url('/superadmin/transactions') }}"
+                    class="text-sm font-black text-violet-300 transition hover:text-violet-200">
+                    Lihat →
+                </a>
+
+            </div>
+
+            <div class="divide-y divide-white/10">
+
+                @forelse ($recentTransactions as $transaction)
+
+                    <div class="p-5 transition hover:bg-white/3">
+
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+
+                            <div>
+                                <p class="font-black text-white">
+                                    {{ $transaction['invoice'] }}
+                                </p>
+
+                                <p class="mt-1 text-sm text-slate-400">
+                                    {{ $transaction['customer'] }} • {{ $transaction['game'] }}
+                                </p>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    {{ $transaction['product'] }}
+                                </p>
+                            </div>
+
+                            <div class="sm:text-right">
+
+                                <p class="font-black text-white">
+                                    {{ $transaction['amount'] }}
+                                </p>
+
+                                <span class="mt-2 inline-flex rounded-full border px-3 py-1.5 text-xs font-black {{ $statusBadge($transaction['status']) }}">
+                                    {{ $transaction['statusLabel'] }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <p class="mt-3 text-xs text-slate-500">
+                            {{ $transaction['createdAt'] }}
+                        </p>
+
+                    </div>
+
+                @empty
+
+                    <div class="p-8 text-center text-sm text-slate-400">
+                        Belum ada transaksi.
+                    </div>
+
+                @endforelse
+
+            </div>
 
         </div>
 
-    </div>
+        <div class="overflow-hidden rounded-4xl border border-white/10 bg-slate-900/70 shadow-2xl shadow-black/10">
+
+            <div class="flex items-center justify-between border-b border-white/10 px-5 py-5">
+
+                <div>
+                    <h2 class="text-xl font-black text-white">
+                        Recent Users
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-400">
+                        User dan admin terbaru.
+                    </p>
+                </div>
+
+                <a
+                    href="{{ route('superadmin.customers.index') }}"
+                    class="text-sm font-black text-violet-300 transition hover:text-violet-200">
+                    Customers →
+                </a>
+
+            </div>
+
+            <div class="divide-y divide-white/10">
+
+                @forelse ($recentUsers as $user)
+
+                    <div class="flex items-center justify-between gap-4 p-5 transition hover:bg-white/3">
+
+                        <div class="flex min-w-0 items-center gap-4">
+
+                            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-violet-500 to-fuchsia-500 text-sm font-black text-white">
+                                {{ $user['initial'] }}
+                            </div>
+
+                            <div class="min-w-0">
+                                <p class="truncate font-black text-white">
+                                    {{ $user['name'] }}
+                                </p>
+
+                                <p class="mt-1 truncate text-sm text-slate-400">
+                                    {{ $user['email'] }}
+                                </p>
+
+                                <p class="mt-1 text-xs text-slate-500">
+                                    {{ $user['createdAt'] }}
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <div class="text-right">
+
+                            <span class="rounded-full border border-white/10 bg-white/4 px-3 py-1.5 text-xs font-black text-slate-300">
+                                {{ $user['role'] }}
+                            </span>
+
+                            <p class="mt-2 text-xs font-bold {{ $user['status'] === 'active' ? 'text-emerald-300' : 'text-rose-300' }}">
+                                {{ Str::headline($user['status']) }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                @empty
+
+                    <div class="p-8 text-center text-sm text-slate-400">
+                        Belum ada user.
+                    </div>
+
+                @endforelse
+
+            </div>
+
+        </div>
+
+    </section>
 
     {{-- =========================================================
-        SECURITY ALERTS & RECENT ACTIVITY
+        INTEGRATION STATUS
     ========================================================== --}}
-    <div class="grid grid-cols-1 gap-6 lg:gap-8 xl:grid-cols-3">
+    <section class="rounded-4xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-black/10 sm:p-6">
 
-        {{-- Security Alerts --}}
-        <div class="min-w-0">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
-            <x-ui.card>
+            <div>
+                <h2 class="text-xl font-black text-white">
+                    API Integrations
+                </h2>
 
-                <x-ui.section-header
-                    title="Security Alerts"
-                    description="Peringatan keamanan terbaru.">
-
-                    <x-slot name="action">
-
-                        <a
-                            href="{{ route('superadmin.security-logs.index') }}"
-                            class="font-semibold text-violet-400 transition hover:text-violet-300">
-
-                            Detail →
-
-                        </a>
-
-                    </x-slot>
-
-                </x-ui.section-header>
-
-                <div class="space-y-4">
-
-                    @php
-                        $securityAlerts = [
-                            [
-                                'title' => 'Failed Login Attempts',
-                                'description' => '5 percobaan login gagal dari alamat IP yang sama.',
-                                'time' => '10 menit lalu',
-                                'icon' => '⚠️',
-                                'class' => 'border-yellow-500/20 bg-yellow-500/10',
-                                'iconClass' => 'bg-yellow-500/20',
-                            ],
-                            [
-                                'title' => 'API Credentials Checked',
-                                'description' => 'Kredensial Digiflazz berhasil diverifikasi.',
-                                'time' => '1 jam lalu',
-                                'icon' => '✅',
-                                'class' => 'border-green-500/20 bg-green-500/10',
-                                'iconClass' => 'bg-green-500/20',
-                            ],
-                            [
-                                'title' => 'Backup Completed',
-                                'description' => 'Backup database otomatis berhasil dibuat.',
-                                'time' => '3 jam lalu',
-                                'icon' => '💾',
-                                'class' => 'border-cyan-500/20 bg-cyan-500/10',
-                                'iconClass' => 'bg-cyan-500/20',
-                            ],
-                        ];
-                    @endphp
-
-                    @foreach($securityAlerts as $alert)
-
-                        <article class="rounded-3xl border p-5 {{ $alert['class'] }}">
-
-                            <div class="flex items-start gap-4">
-
-                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl {{ $alert['iconClass'] }}">
-                                    {{ $alert['icon'] }}
-                                </div>
-
-                                <div class="min-w-0">
-
-                                    <h3 class="font-black">
-                                        {{ $alert['title'] }}
-                                    </h3>
-
-                                    <p class="mt-2 text-sm leading-relaxed text-gray-300">
-                                        {{ $alert['description'] }}
-                                    </p>
-
-                                    <p class="mt-3 text-xs text-gray-500">
-                                        {{ $alert['time'] }}
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                        </article>
-
-                    @endforeach
-
-                </div>
-
-            </x-ui.card>
-
-        </div>
-
-        {{-- Recent Activity --}}
-        <div class="min-w-0 xl:col-span-2">
-
-            <x-ui.card>
-
-                <x-ui.section-header
-                    title="Recent System Activity"
-                    description="Aktivitas penting yang terjadi pada sistem.">
-
-                    <x-slot name="action">
-
-                        <a
-                            href="{{ route('superadmin.activity-logs.index') }}"
-                            class="font-semibold text-violet-400 transition hover:text-violet-300">
-
-                            Lihat Semua Logs →
-
-                        </a>
-
-                    </x-slot>
-
-                </x-ui.section-header>
-
-                @php
-                    $activities = [
-                        [
-                            'title' => 'Product synchronization completed',
-                            'description' => '248 produk Digiflazz berhasil diperbarui.',
-                            'actor' => 'Scheduler',
-                            'time' => '2 menit lalu',
-                            'icon' => '🔄',
-                            'iconClass' => 'bg-violet-500/20',
-                            'status' => 'success',
-                        ],
-                        [
-                            'title' => 'New admin account created',
-                            'description' => 'Akun admin baru ditambahkan ke dalam sistem.',
-                            'actor' => 'Super Admin',
-                            'time' => '25 menit lalu',
-                            'icon' => '🛡️',
-                            'iconClass' => 'bg-cyan-500/20',
-                            'status' => 'active',
-                        ],
-                        [
-                            'title' => 'Payment gateway configuration updated',
-                            'description' => 'Konfigurasi Midtrans sandbox diperbarui.',
-                            'actor' => 'Super Admin',
-                            'time' => '1 jam lalu',
-                            'icon' => '💳',
-                            'iconClass' => 'bg-green-500/20',
-                            'status' => 'success',
-                        ],
-                        [
-                            'title' => 'Failed transaction requires review',
-                            'description' => 'Transaksi INV-2026-0102 memerlukan pengecekan manual.',
-                            'actor' => 'Queue Worker',
-                            'time' => '2 jam lalu',
-                            'icon' => '⚠️',
-                            'iconClass' => 'bg-yellow-500/20',
-                            'status' => 'warning',
-                        ],
-                        [
-                            'title' => 'Database backup completed',
-                            'description' => 'Backup otomatis berhasil dibuat dan disimpan.',
-                            'actor' => 'Scheduler',
-                            'time' => '3 jam lalu',
-                            'icon' => '💾',
-                            'iconClass' => 'bg-blue-500/20',
-                            'status' => 'success',
-                        ],
-                    ];
-                @endphp
-
-                <div class="space-y-4">
-
-                    @foreach($activities as $activity)
-
-                        <article class="flex flex-col gap-5 rounded-3xl border border-white/10 bg-white/5 p-5 transition hover:border-violet-500/40 hover:bg-white/10 sm:flex-row sm:items-center sm:justify-between">
-
-                            <div class="flex min-w-0 items-start gap-4">
-
-                                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl {{ $activity['iconClass'] }}">
-                                    {{ $activity['icon'] }}
-                                </div>
-
-                                <div class="min-w-0">
-
-                                    <h3 class="font-black">
-                                        {{ $activity['title'] }}
-                                    </h3>
-
-                                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                                        {{ $activity['description'] }}
-                                    </p>
-
-                                    <p class="mt-3 text-xs text-gray-500">
-                                        {{ $activity['actor'] }} • {{ $activity['time'] }}
-                                    </p>
-
-                                </div>
-
-                            </div>
-
-                            <div class="shrink-0">
-
-                                @include('components.badges.status-badge',[
-                                    'status' => $activity['status']
-                                ])
-
-                            </div>
-
-                        </article>
-
-                    @endforeach
-
-                </div>
-
-            </x-ui.card>
-
-        </div>
-
-    </div>
-
-    {{-- =========================================================
-        QUICK ACTIONS
-    ========================================================== --}}
-    <x-ui.card>
-
-        <x-ui.section-header
-            title="Quick Actions"
-            description="Akses cepat untuk kebutuhan pengelolaan sistem."/>
-
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <p class="mt-1 text-sm text-slate-400">
+                    Status koneksi provider payment dan supplier.
+                </p>
+            </div>
 
             <a
-                href="{{ route('superadmin.system-settings.index') }}"
-                class="rounded-3xl border border-white/10 bg-white/5 p-5 transition hover:-translate-y-1 hover:border-violet-500/50 hover:bg-white/10">
-
-                <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/20 text-2xl">
-                    ⚙️
-                </div>
-
-                <h3 class="text-xl font-black">
-                    System Settings
-                </h3>
-
-                <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                    Kelola branding, API, payment, SMTP, SEO, dan maintenance.
-                </p>
-
-            </a>
-
-            <a
-                href="{{ route('superadmin.admins.index') }}"
-                class="rounded-3xl border border-white/10 bg-white/5 p-5 transition hover:-translate-y-1 hover:border-violet-500/50 hover:bg-white/10">
-
-                <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/20 text-2xl">
-                    🛡️
-                </div>
-
-                <h3 class="text-xl font-black">
-                    Admin Management
-                </h3>
-
-                <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                    Tambahkan akun admin dan kelola role operasional.
-                </p>
-
-            </a>
-
-            <a
-                href="{{ route('superadmin.themes.index') }}"
-                class="rounded-3xl border border-white/10 bg-white/5 p-5 transition hover:-translate-y-1 hover:border-violet-500/50 hover:bg-white/10">
-
-                <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-yellow-500/20 text-2xl">
-                    🎨
-                </div>
-
-                <h3 class="text-xl font-black">
-                    Theme Marketplace
-                </h3>
-
-                <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                    Ubah template frontend dan branding website tanpa coding.
-                </p>
-
-            </a>
-
-            <a
-                href="{{ route('superadmin.backups.index') }}"
-                class="rounded-3xl border border-white/10 bg-white/5 p-5 transition hover:-translate-y-1 hover:border-violet-500/50 hover:bg-white/10">
-
-                <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-green-500/20 text-2xl">
-                    💾
-                </div>
-
-                <h3 class="text-xl font-black">
-                    Backup System
-                </h3>
-
-                <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                    Buat dan pantau backup database serta file aplikasi.
-                </p>
-
+                href="{{ url('/superadmin/api-integrations') }}"
+                class="text-sm font-black text-violet-300 transition hover:text-violet-200">
+                Kelola Integrasi →
             </a>
 
         </div>
 
-    </x-ui.card>
+        <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 
-</section>
+            @forelse ($integrationStatuses as $integration)
+
+                <article class="rounded-3xl border border-white/10 bg-slate-950/50 p-5">
+
+                    <div class="flex items-start justify-between gap-4">
+
+                        <div>
+                            <h3 class="font-black text-white">
+                                {{ $integration['label'] }}
+                            </h3>
+
+                            <p class="mt-1 text-sm text-slate-400">
+                                Service: {{ $integration['service'] }}
+                            </p>
+                        </div>
+
+                        <span class="rounded-full border px-3 py-1.5 text-xs font-black {{ $integration['isActive'] ? 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200' : 'border-rose-400/20 bg-rose-500/10 text-rose-200' }}">
+                            {{ $integration['isActive'] ? 'Active' : 'Inactive' }}
+                        </span>
+
+                    </div>
+
+                    <div class="mt-5 space-y-2 text-sm">
+
+                        <div class="flex items-center justify-between gap-4">
+                            <span class="text-slate-500">
+                                Environment
+                            </span>
+                            <span class="font-bold text-slate-200">
+                                {{ $integration['environment'] }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-4">
+                            <span class="text-slate-500">
+                                Last Test
+                            </span>
+                            <span class="font-bold text-slate-200">
+                                {{ $integration['lastTestStatus'] }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-4">
+                            <span class="text-slate-500">
+                                Tested At
+                            </span>
+                            <span class="font-bold text-slate-200">
+                                {{ $integration['lastTestedAt'] }}
+                            </span>
+                        </div>
+
+                    </div>
+
+                </article>
+
+            @empty
+
+                <div class="rounded-3xl border border-white/10 bg-slate-950/50 p-8 text-center text-sm text-slate-400 md:col-span-2 xl:col-span-3">
+                    Belum ada konfigurasi integrasi.
+                </div>
+
+            @endforelse
+
+        </div>
+
+    </section>
+
+</div>
 
 @endsection

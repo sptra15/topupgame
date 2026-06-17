@@ -7,11 +7,11 @@ use App\Models\Game;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductPrice;
+use App\Models\User;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
 use App\Repositories\Contracts\GameRepositoryInterface;
-use Illuminate\Support\Collection;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class CatalogService
 {
@@ -36,16 +36,22 @@ class CatalogService
             ->categoryRepository
             ->getActiveForCatalog()
             ->map(
-                fn (Category $category): array => [
+                fn (
+                    Category $category
+                ): array => [
                     'key' =>
-                        $category->slug,
+                        $category
+                            ->slug,
 
                     'label' =>
-                        $category->name,
+                        $category
+                            ->name,
 
                     'icon' =>
-                        $category->icon
-                        ?? '🎮',
+                        $category
+                            ->icon
+                        ??
+                        '🎮',
                 ]
             )
             ->values()
@@ -55,7 +61,9 @@ class CatalogService
             ->gameRepository
             ->getActiveForCatalog()
             ->map(
-                fn (Game $game): array =>
+                fn (
+                    Game $game
+                ): array =>
                     $this->mapCatalogGame(
                         $game
                     )
@@ -73,8 +81,12 @@ class CatalogService
             $games
         )
             ->filter(
-                fn (array $game): bool =>
-                    $game['isFeatured']
+                fn (
+                    array $game
+                ): bool =>
+                    $game[
+                        'isFeatured'
+                    ]
             )
             ->take(
                 4
@@ -85,7 +97,9 @@ class CatalogService
         if (
             count(
                 $featuredGames
-            ) < 4
+            )
+            <
+            4
         ) {
             $featuredGames = collect(
                 $games
@@ -115,12 +129,19 @@ class CatalogService
     /**
      * Menyiapkan data halaman detail game.
      *
-     * Harga yang dikirim ke tampilan sudah menyesuaikan customer:
+     * Harga yang dikirim ke tampilan menyesuaikan customer:
      *
      * - guest         → harga regular
      * - user biasa    → harga regular
      * - member aktif  → harga member jika tersedia
      * - super admin   → harga regular karena hanya mode preview
+     *
+     * Halaman juga menerima data saldo wallet:
+     *
+     * - status login
+     * - saldo tersedia
+     * - hak penggunaan wallet
+     * - mode preview super admin
      *
      * @return array<string, mixed>
      */
@@ -128,7 +149,8 @@ class CatalogService
         Game $game
     ): array {
         abort_unless(
-            $game->is_active,
+            $game
+                ->is_active,
             404
         );
 
@@ -139,12 +161,17 @@ class CatalogService
             );
 
         abort_unless(
-            $game->category?->is_active,
+            $game
+                ->category
+                ?->is_active,
             404
         );
 
-        /** @var \App\Models\User|null $user */
-        $user = Auth::guard('web')->user();
+        /** @var User|null $user */
+        $user = Auth::guard(
+            'web'
+        )
+            ->user();
 
         $products = $game
             ->products
@@ -174,9 +201,10 @@ class CatalogService
                     }
 
                     /** @var ProductPrice $selectedPrice */
-                    $selectedPrice = $resolvedPrice[
-                        'price'
-                    ];
+                    $selectedPrice =
+                        $resolvedPrice[
+                            'price'
+                        ];
 
                     $regularPrice = $product
                         ->prices
@@ -185,17 +213,20 @@ class CatalogService
                             ProductPricingService::PRICE_TYPE_REGULAR
                         );
 
-                    $selectedSellingPrice = (float) $selectedPrice
-                        ->selling_price;
+                    $selectedSellingPrice =
+                        (float) $selectedPrice
+                            ->selling_price;
 
-                    $regularSellingPrice = $regularPrice
-                        ? (float) $regularPrice
-                            ->selling_price
-                        : $selectedSellingPrice;
+                    $regularSellingPrice =
+                        $regularPrice
+                            ? (float) $regularPrice
+                                ->selling_price
+                            : $selectedSellingPrice;
 
-                    $isMemberPrice = (bool) $resolvedPrice[
-                        'is_member_price'
-                    ];
+                    $isMemberPrice =
+                        (bool) $resolvedPrice[
+                            'is_member_price'
+                        ];
 
                     /**
                      * Jika memakai harga member, harga regular digunakan
@@ -204,33 +235,39 @@ class CatalogService
                      * Jika bukan harga member, gunakan original_price
                      * apabila tersedia.
                      */
-                    $displayOriginalPrice = $isMemberPrice
-                        ? $regularSellingPrice
-                        : (
-                            $selectedPrice->original_price
-                                ? (float) $selectedPrice
+                    $displayOriginalPrice =
+                        $isMemberPrice
+                            ? $regularSellingPrice
+                            : (
+                                $selectedPrice
                                     ->original_price
-                                : null
-                        );
+                                    ? (float) $selectedPrice
+                                        ->original_price
+                                    : null
+                            );
 
                     return [
                         /**
                          * Primary key database untuk checkout.
                          */
                         'id' =>
-                            $product->id,
+                            $product
+                                ->id,
 
                         /**
                          * SKU tetap tersedia untuk tampilan.
                          */
                         'sku' =>
-                            $product->sku,
+                            $product
+                                ->sku,
 
                         'name' =>
-                            $product->name,
+                            $product
+                                ->name,
 
                         'description' =>
-                            $product->description,
+                            $product
+                                ->description,
 
                         'price' =>
                             $selectedSellingPrice,
@@ -253,17 +290,21 @@ class CatalogService
                             $isMemberPrice
                                 ? max(
                                     $regularSellingPrice
-                                    - $selectedSellingPrice,
+                                    -
+                                    $selectedSellingPrice,
                                     0
                                 )
                                 : 0,
 
                         'badge' =>
-                            $product->badge,
+                            $product
+                                ->badge,
 
                         'icon' =>
-                            $product->icon
-                            ?? '💎',
+                            $product
+                                ->icon
+                            ??
+                            '💎',
                     ];
                 }
             )
@@ -274,67 +315,123 @@ class CatalogService
         return [
             'title' =>
                 'Top Up '
-                .$game->name
+                .$game
+                    ->name
                 .' - IBAYSTORE',
+
+            /*
+            |--------------------------------------------------------------------------
+            | GAME INFORMATION
+            |--------------------------------------------------------------------------
+            */
 
             'game' => [
                 'id' =>
-                    $game->id,
+                    $game
+                        ->id,
 
                 'slug' =>
-                    $game->slug,
+                    $game
+                        ->slug,
 
                 'name' =>
-                    $game->name,
+                    $game
+                        ->name,
 
                 'shortName' =>
-                    $game->short_name,
+                    $game
+                        ->short_name,
 
                 'category' =>
-                    $game->category->name,
+                    $game
+                        ->category
+                        ->name,
 
                 'publisher' =>
-                    $game->publisher,
+                    $game
+                        ->publisher,
 
                 'description' =>
-                    $game->description,
+                    $game
+                        ->description,
 
                 'icon' =>
-                    $game->icon
-                    ?? '🎮',
+                    $game
+                        ->icon
+                    ??
+                    '🎮',
 
                 'gradient' =>
-                    $game->gradient
-                    ?? 'from-violet-600 via-indigo-800 to-slate-950',
+                    $game
+                        ->gradient
+                    ??
+                    'from-violet-600 via-indigo-800 to-slate-950',
 
                 'accent' =>
-                    $game->accent
-                    ?? 'violet',
+                    $game
+                        ->accent
+                    ??
+                    'violet',
 
                 'requiresServer' =>
-                    $game->requires_server,
+                    $game
+                        ->requires_server,
 
                 'idLabel' =>
-                    $game->id_label,
+                    $game
+                        ->id_label,
 
                 'idPlaceholder' =>
-                    $game->id_placeholder,
+                    $game
+                        ->id_placeholder,
 
                 'serverLabel' =>
-                    $game->server_label,
+                    $game
+                        ->server_label,
 
                 'serverPlaceholder' =>
-                    $game->server_placeholder,
+                    $game
+                        ->server_placeholder,
             ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | PRODUCT INFORMATION
+            |--------------------------------------------------------------------------
+            */
 
             'products' =>
                 $products,
 
-            /**
-             * Metode pembayaran berasal dari PostgreSQL.
-             */
+            /*
+            |--------------------------------------------------------------------------
+            | EXTERNAL PAYMENT METHODS
+            |--------------------------------------------------------------------------
+            |
+            | Metode pembayaran berikut berasal dari PostgreSQL.
+            |
+            | Wallet internal tidak dimasukkan ke payment_methods karena:
+            |
+            | - wallet hanya tersedia bagi akun login
+            | - biaya admin wallet selalu Rp0
+            | - wallet tidak memanggil Midtrans
+            | - saldo dipotong langsung melalui WalletCheckoutService
+            |
+            */
+
             'payments' =>
                 $this->getActivePayments(),
+
+            /*
+            |--------------------------------------------------------------------------
+            | WALLET CHECKOUT INFORMATION
+            |--------------------------------------------------------------------------
+            */
+
+            'wallet' =>
+                $this->getWalletCheckoutData(
+                    $user
+                ),
         ];
     }
 
@@ -348,48 +445,66 @@ class CatalogService
     ): array {
         return [
             'slug' =>
-                $game->slug,
+                $game
+                    ->slug,
 
             'url' =>
                 route(
                     'games.show',
-                    $game->slug
+                    $game
+                        ->slug
                 ),
 
             'name' =>
-                $game->name,
+                $game
+                    ->name,
 
             'category' =>
-                $game->category->name,
+                $game
+                    ->category
+                    ->name,
 
             'categoryKey' =>
-                $game->category->slug,
+                $game
+                    ->category
+                    ->slug,
 
             'description' =>
-                $game->description,
+                $game
+                    ->description,
 
             'icon' =>
-                $game->icon
-                ?? '🎮',
+                $game
+                    ->icon
+                ??
+                '🎮',
 
             'gradient' =>
-                $game->gradient
-                ?? 'from-violet-600 to-indigo-950',
+                $game
+                    ->gradient
+                ??
+                'from-violet-600 to-indigo-950',
 
             'badge' =>
-                $game->badge,
+                $game
+                    ->badge,
 
             'badgeClass' =>
-                $game->badge_class
-                ?? 'bg-violet-500/20 text-violet-200',
+                $game
+                    ->badge_class
+                ??
+                'bg-violet-500/20 text-violet-200',
 
             'isFeatured' =>
-                $game->is_featured,
+                $game
+                    ->is_featured,
         ];
     }
 
     /**
-     * Mengambil payment method aktif.
+     * Mengambil payment method gateway eksternal yang aktif.
+     *
+     * Wallet internal sengaja tidak dimasukkan pada hasil method ini.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -407,43 +522,216 @@ class CatalogService
                 'name'
             )
             ->get()
+            ->filter(
+                fn (
+                    PaymentMethod $paymentMethod
+                ): bool =>
+                    $paymentMethod
+                        ->hasSupportedMidtransSnapChannel()
+            )
             ->map(
                 fn (
                     PaymentMethod $paymentMethod
                 ): array => [
                     /**
-                     * Primary key database untuk checkout.
+                     * Primary key database untuk checkout gateway.
                      */
                     'id' =>
-                        $paymentMethod->id,
+                        $paymentMethod
+                            ->id,
 
                     'code' =>
-                        $paymentMethod->code,
+                        $paymentMethod
+                            ->code,
 
                     'name' =>
-                        $paymentMethod->name,
+                        $paymentMethod
+                            ->name,
 
                     'description' =>
-                        $paymentMethod->description,
+                        $paymentMethod
+                            ->description,
 
                     'icon' =>
-                        $paymentMethod->icon
-                        ?? '💳',
+                        $paymentMethod
+                            ->icon
+                        ??
+                        '💳',
 
                     'feeType' =>
-                        $paymentMethod->fee_type,
+                        $paymentMethod
+                            ->fee_type,
 
                     'feeAmount' =>
                         (float) $paymentMethod
                             ->fee_amount,
 
                     'badge' =>
-                        $paymentMethod->is_recommended
+                        $paymentMethod
+                            ->is_recommended
                             ? 'Recommended'
                             : null,
                 ]
             )
             ->values()
             ->all();
+    }
+
+    /**
+     * Menyiapkan data wallet internal untuk halaman detail game.
+     *
+     * @return array<string, mixed>
+     */
+    private function getWalletCheckoutData(
+        ?User $user
+    ): array {
+        /**
+         * Guest belum mempunyai saldo wallet.
+         */
+        if (! $user) {
+            return [
+                'isAuthenticated' =>
+                    false,
+
+                'canUse' =>
+                    false,
+
+                'isSuperAdminPreview' =>
+                    false,
+
+                'isAdminAccount' =>
+                    false,
+
+                'balance' =>
+                    0,
+
+                'balanceLabel' =>
+                    'Rp 0',
+
+                'loginUrl' =>
+                    route(
+                        'login'
+                    ),
+
+                'walletUrl' =>
+                    null,
+
+                'message' =>
+                    'Login terlebih dahulu untuk membayar menggunakan saldo wallet.',
+            ];
+        }
+
+        $isSuperAdminPreview =
+            $user->hasRole(
+                'super_admin'
+            );
+
+        /**
+         * Admin operasional tidak memakai wallet customer.
+         */
+        $isAdminAccount =
+            $user->hasRole(
+                'admin'
+            );
+
+        /**
+         * Wallet hanya boleh digunakan oleh customer biasa atau member.
+         *
+         * Akun juga wajib aktif.
+         */
+        $canUseWallet =
+            $user->isActive()
+            &&
+            $user->hasAnyRole([
+                'user',
+                'member',
+            ])
+            &&
+            ! $isSuperAdminPreview
+            &&
+            ! $isAdminAccount;
+
+        $balance =
+            (float) $user
+                ->wallet_balance;
+
+        return [
+            'isAuthenticated' =>
+                true,
+
+            'canUse' =>
+                $canUseWallet,
+
+            'isSuperAdminPreview' =>
+                $isSuperAdminPreview,
+
+            'isAdminAccount' =>
+                $isAdminAccount,
+
+            'balance' =>
+                $balance,
+
+            'balanceLabel' =>
+                'Rp '
+                .number_format(
+                    $balance,
+                    0,
+                    ',',
+                    '.'
+                ),
+
+            'loginUrl' =>
+                route(
+                    'login'
+                ),
+
+            'walletUrl' =>
+                route(
+                    'dashboard.wallet'
+                ),
+
+            'message' =>
+                $this->walletMessage(
+                    user:
+                        $user,
+
+                    canUseWallet:
+                        $canUseWallet,
+
+                    isSuperAdminPreview:
+                        $isSuperAdminPreview,
+
+                    isAdminAccount:
+                        $isAdminAccount,
+                ),
+        ];
+    }
+
+    /**
+     * Menentukan pesan wallet untuk tampilan detail game.
+     */
+    private function walletMessage(
+        User $user,
+        bool $canUseWallet,
+        bool $isSuperAdminPreview,
+        bool $isAdminAccount
+    ): string {
+        if ($isSuperAdminPreview) {
+            return 'Pembayaran wallet dinonaktifkan dalam mode preview super admin.';
+        }
+
+        if ($isAdminAccount) {
+            return 'Pembayaran wallet hanya tersedia untuk akun customer.';
+        }
+
+        if (! $user->isActive()) {
+            return 'Akun sedang tidak aktif. Hubungi customer support untuk menggunakan wallet.';
+        }
+
+        if (! $canUseWallet) {
+            return 'Akun belum dapat menggunakan pembayaran saldo wallet.';
+        }
+
+        return 'Bayar langsung menggunakan saldo akun tanpa membuka popup Midtrans.';
     }
 }

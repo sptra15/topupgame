@@ -23,6 +23,8 @@ class DatabaseSeeder extends Seeder
             VoucherPermissionSeeder::class,
             PromoPermissionSeeder::class,
             MemberUpgradePermissionSeeder::class,
+            MembershipPlanSeeder::class,
+            
         ]);
     }
 }

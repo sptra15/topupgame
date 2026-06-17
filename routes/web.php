@@ -2,13 +2,15 @@
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\GameController;
+use App\Http\Controllers\Admin\MembershipOrderController;
+use App\Http\Controllers\Admin\MembershipPlanController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PromoController as AdminPromoController;
 use App\Http\Controllers\Admin\SupplierProductController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\VoucherController;
-use App\Http\Controllers\Admin\MemberUpgradeController as AdminMemberUpgradeController;
+use App\Http\Controllers\Admin\WalletDepositController as AdminWalletDepositController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -16,23 +18,37 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
-use App\Http\Controllers\Dashboard\MembershipController;
 use App\Http\Controllers\Dashboard\DashboardController as CustomerDashboardController;
-use App\Http\Controllers\Dashboard\TransactionController as CustomerTransactionController;
+use App\Http\Controllers\Dashboard\MembershipController;
+use App\Http\Controllers\Dashboard\NotificationController as CustomerNotificationController;
 use App\Http\Controllers\Dashboard\ProfileController as CustomerProfileController;
 use App\Http\Controllers\Dashboard\SettingsController as CustomerSettingsController;
-use App\Http\Controllers\DashboardRedirectController;
-use App\Http\Controllers\Dashboard\NotificationController as CustomerNotificationController;
+use App\Http\Controllers\Dashboard\TransactionController as CustomerTransactionController;
+use App\Http\Controllers\Dashboard\VoucherController as CustomerVoucherController;
 use App\Http\Controllers\Dashboard\WalletController as CustomerWalletController;
+use App\Http\Controllers\Dashboard\WalletDepositController as CustomerWalletDepositController;
+use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Frontend\GuestCheckoutController;
 use App\Http\Controllers\Frontend\PaymentStatusController;
 use App\Http\Controllers\Frontend\PromoController as FrontendPromoController;
 use App\Http\Controllers\Frontend\TransactionCheckController;
 use App\Http\Controllers\Frontend\VoucherPreviewController;
 use App\Http\Controllers\Public\GameCatalogController;
+use App\Http\Controllers\SuperAdmin\ActivityLogController;
+use App\Http\Controllers\SuperAdmin\AdminAccountController;
 use App\Http\Controllers\SuperAdmin\ApiIntegrationController;
 use App\Http\Controllers\SuperAdmin\PromoMonitoringController;
-use App\Http\Controllers\Webhook\MidtransNotificationController;
+use App\Http\Controllers\SuperAdmin\RolePermissionController;
+use App\Http\Controllers\SuperAdmin\SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\SuperAdminTransactionController;
+use App\Http\Controllers\SuperAdmin\SuperAdminCustomerController;
+use App\Http\Controllers\SuperAdmin\CustomerActivityLogController;
+use App\Http\Controllers\SuperAdmin\SystemHealthController;
+use App\Http\Controllers\SuperAdmin\QueueMonitoringController;
+use App\Http\Controllers\SuperAdmin\BackupMaintenanceController;
+use App\Http\Controllers\Webhooks\MidtransMembershipWebhookController;
+use App\Http\Controllers\Webhooks\MidtransNotificationController;
+use App\Http\Controllers\Webhooks\MidtransWalletDepositWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,9 +56,15 @@ use Illuminate\Support\Facades\Route;
 | PUBLIC WEBHOOK ROUTES
 |--------------------------------------------------------------------------
 |
-| Endpoint ini dipanggil langsung oleh server payment gateway.
-| Route tidak boleh dimasukkan ke group auth.
+| Route webhook tidak menggunakan auth karena dipanggil langsung
+| oleh server Midtrans.
 |
+*/
+
+/*
+|--------------------------------------------------------------------------
+| MIDTRANS TOP UP WEBHOOK
+|--------------------------------------------------------------------------
 */
 
 Route::post('/payments/midtrans/notification', [
@@ -53,16 +75,56 @@ Route::post('/payments/midtrans/notification', [
 
 /*
 |--------------------------------------------------------------------------
+| MIDTRANS MEMBERSHIP WEBHOOK
+|--------------------------------------------------------------------------
+*/
+
+Route::post(
+    '/webhooks/midtrans/membership',
+    MidtransMembershipWebhookController::class
+)
+    ->name('webhooks.midtrans.membership');
+
+/*
+|--------------------------------------------------------------------------
+| MIDTRANS WALLET DEPOSIT WEBHOOK
+|--------------------------------------------------------------------------
+|
+| Endpoint ini dipanggil langsung oleh server Midtrans ketika status
+| pembayaran deposit wallet berubah.
+|
+| Route tidak memakai auth karena bukan dipanggil oleh browser user.
+| Keamanan diperiksa melalui signature_key Midtrans pada controller.
+|
+*/
+
+Route::post(
+    '/webhooks/midtrans/wallet-deposit',
+    MidtransWalletDepositWebhookController::class
+)
+    ->name('webhooks.midtrans.wallet-deposit');
+
+/*
+|--------------------------------------------------------------------------
 | PUBLIC FRONTEND ROUTES
 |--------------------------------------------------------------------------
 |
 | Guest tetap dapat membuka homepage, melihat game, checkout,
-| melihat promo, dan mengecek status transaksi tanpa membuat akun.
+| memakai voucher, dan mengecek status transaksi tanpa membuat akun.
 |
 */
 
-Route::view('/', 'pages.public.home')
+Route::view(
+    '/',
+    'pages.public.home'
+)
     ->name('home');
+
+/*
+|--------------------------------------------------------------------------
+| GAME CATALOG
+|--------------------------------------------------------------------------
+*/
 
 Route::get('/games', [
     GameCatalogController::class,
@@ -76,16 +138,40 @@ Route::get('/games/{game:slug}', [
 ])
     ->name('games.show');
 
+/*
+|--------------------------------------------------------------------------
+| PROMO PUBLIC
+|--------------------------------------------------------------------------
+*/
+
 Route::get('/promo', [
     FrontendPromoController::class,
     'index',
 ])
     ->name('promo.index');
 
-Route::view('/news', 'pages.public.news')
+/*
+|--------------------------------------------------------------------------
+| NEWS PUBLIC
+|--------------------------------------------------------------------------
+*/
+
+Route::view(
+    '/news',
+    'pages.public.news'
+)
     ->name('news');
 
-Route::view('/checkout', 'pages.public.checkout')
+/*
+|--------------------------------------------------------------------------
+| CHECKOUT PUBLIC
+|--------------------------------------------------------------------------
+*/
+
+Route::view(
+    '/checkout',
+    'pages.public.checkout'
+)
     ->name('checkout');
 
 Route::post('/checkout/order', [
@@ -97,11 +183,43 @@ Route::post('/checkout/order', [
     ])
     ->name('checkout.store');
 
+/*
+|--------------------------------------------------------------------------
+| VOUCHER PREVIEW
+|--------------------------------------------------------------------------
+|
+| VoucherPreviewController merupakan invokable controller.
+| Karena controller memakai method __invoke(), class dipanggil
+| secara langsung tanpa menuliskan nama method.
+|
+*/
+
+Route::post(
+    '/voucher/preview',
+    VoucherPreviewController::class
+)
+    ->middleware([
+        'throttle:20,1',
+    ])
+    ->name('voucher.preview');
+
+/*
+|--------------------------------------------------------------------------
+| PAYMENT STATUS PUBLIC
+|--------------------------------------------------------------------------
+*/
+
 Route::get('/payment-status/{invoice}', [
     PaymentStatusController::class,
     'show',
 ])
     ->name('payment.status');
+
+/*
+|--------------------------------------------------------------------------
+| TRANSACTION CHECKER PUBLIC
+|--------------------------------------------------------------------------
+*/
 
 Route::get('/cek-transaksi', [
     TransactionCheckController::class,
@@ -118,48 +236,43 @@ Route::post('/cek-transaksi', [
     ])
     ->name('transaction.search');
 
-Route::view('/maintenance-preview', 'pages.public.maintenance-preview')
-    ->name('maintenance.preview');
-
-Route::view('/ui-test/states', 'pages.public.ui-state-test')
-    ->name('ui.states.test');
-
-Route::view('/ui-test/components', 'pages.public.ui-component-test')
-    ->name('ui.components.test');
-
 /*
 |--------------------------------------------------------------------------
-| PUBLIC VOUCHER PREVIEW ROUTE
+| PREVIEW AND UI TEST ROUTES
 |--------------------------------------------------------------------------
-|
-| Digunakan oleh halaman detail game untuk memeriksa voucher secara live.
-| Route tetap publik agar dapat digunakan oleh guest maupun user login.
-|
 */
 
-Route::post('/voucher/preview', [
-    VoucherPreviewController::class,
-    '__invoke',
-])
-    ->middleware([
-        'throttle:20,1',
-    ])
-    ->name('voucher.preview');
+Route::view(
+    '/maintenance-preview',
+    'pages.public.maintenance-preview'
+)
+    ->name('maintenance.preview');
+
+Route::view(
+    '/ui-test/states',
+    'pages.public.ui-state-test'
+)
+    ->name('ui.states.test');
+
+Route::view(
+    '/ui-test/components',
+    'pages.public.ui-component-test'
+)
+    ->name('ui.components.test');
 
 /*
 |--------------------------------------------------------------------------
 | GUEST AUTHENTICATION ROUTES
 |--------------------------------------------------------------------------
-|
-| Route berikut hanya dapat dibuka oleh customer yang belum login.
-|
 */
 
-Route::middleware('guest')
+Route::middleware([
+    'guest',
+])
     ->group(function (): void {
         /*
         |--------------------------------------------------------------------------
-        | Login
+        | LOGIN
         |--------------------------------------------------------------------------
         */
 
@@ -177,7 +290,7 @@ Route::middleware('guest')
 
         /*
         |--------------------------------------------------------------------------
-        | Register
+        | REGISTER
         |--------------------------------------------------------------------------
         */
 
@@ -195,7 +308,7 @@ Route::middleware('guest')
 
         /*
         |--------------------------------------------------------------------------
-        | Forgot Password
+        | FORGOT PASSWORD
         |--------------------------------------------------------------------------
         */
 
@@ -213,7 +326,7 @@ Route::middleware('guest')
 
         /*
         |--------------------------------------------------------------------------
-        | Reset Password
+        | RESET PASSWORD
         |--------------------------------------------------------------------------
         */
 
@@ -231,14 +344,17 @@ Route::middleware('guest')
 
         /*
         |--------------------------------------------------------------------------
-        | OTP Preview
+        | OTP PREVIEW
         |--------------------------------------------------------------------------
         |
-        | Backend OTP dibuat pada tahap keamanan lanjutan.
+        | Backend OTP dapat ditambahkan pada tahap keamanan lanjutan.
         |
         */
 
-        Route::view('/otp', 'pages.auth.otp')
+        Route::view(
+            '/otp',
+            'pages.auth.otp'
+        )
             ->name('otp');
     });
 
@@ -247,8 +363,8 @@ Route::middleware('guest')
 | AUTHENTICATED ROUTES WITHOUT VERIFIED MIDDLEWARE
 |--------------------------------------------------------------------------
 |
-| Logout dan verifikasi email tetap dapat digunakan oleh user yang
-| emailnya belum diverifikasi.
+| Logout dan proses verifikasi email harus tetap dapat digunakan
+| meskipun email user belum diverifikasi.
 |
 */
 
@@ -260,7 +376,7 @@ Route::middleware([
     ->group(function (): void {
         /*
         |--------------------------------------------------------------------------
-        | Logout
+        | LOGOUT
         |--------------------------------------------------------------------------
         */
 
@@ -272,7 +388,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Email Verification Notice
+        | EMAIL VERIFICATION NOTICE
         |--------------------------------------------------------------------------
         */
 
@@ -284,7 +400,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Email Verification Handler
+        | EMAIL VERIFICATION HANDLER
         |--------------------------------------------------------------------------
         */
 
@@ -300,7 +416,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Resend Email Verification
+        | RESEND EMAIL VERIFICATION
         |--------------------------------------------------------------------------
         */
 
@@ -319,7 +435,11 @@ Route::middleware([
 | VERIFIED PANEL REDIRECT
 |--------------------------------------------------------------------------
 |
-| Setelah login, user diarahkan menuju panel yang sesuai dengan role.
+| Setelah login user diarahkan menuju panel sesuai role:
+|
+| - super_admin → superadmin.dashboard
+| - admin       → admin.dashboard
+| - user/member → dashboard.index
 |
 */
 
@@ -330,7 +450,10 @@ Route::middleware([
     'verified',
 ])
     ->group(function (): void {
-        Route::get('/panel', DashboardRedirectController::class)
+        Route::get(
+            '/panel',
+            DashboardRedirectController::class
+        )
             ->name('panel');
     });
 
@@ -339,13 +462,10 @@ Route::middleware([
 | USER, MEMBER, AND SUPER ADMIN CUSTOMER DASHBOARD ROUTES
 |--------------------------------------------------------------------------
 |
-| Dashboard customer dapat dibuka oleh:
-| - user
-| - member
-| - super_admin
+| User dan member menggunakan dashboard customer.
 |
-| Super admin diberi akses agar dapat melihat tampilan customer
-| tanpa harus memiliki role user.
+| Super admin juga diperbolehkan membuka dashboard customer
+| sebagai mode preview tanpa kehilangan akses superadmin panel.
 |
 */
 
@@ -361,7 +481,7 @@ Route::middleware([
     ->group(function (): void {
         /*
         |--------------------------------------------------------------------------
-        | Customer Dashboard
+        | DASHBOARD OVERVIEW
         |--------------------------------------------------------------------------
         */
 
@@ -373,7 +493,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Transactions
+        | CUSTOMER TRANSACTIONS
         |--------------------------------------------------------------------------
         */
 
@@ -406,8 +526,89 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
+        | CUSTOMER WALLET DEPOSITS
+        |--------------------------------------------------------------------------
+        |
+        | Deposit wallet hanya dapat dilakukan oleh customer yang sudah
+        | login dan memiliki email terverifikasi.
+        |
+        | Customer membuat invoice deposit melalui halaman wallet,
+        | kemudian menyelesaikan pembayaran menggunakan popup Midtrans.
+        |
+        */
+
+        Route::post('/wallet/deposits', [
+            CustomerWalletDepositController::class,
+            'store',
+        ])
+            ->middleware([
+                'throttle:5,1',
+            ])
+            ->name('wallet.deposits.store');
+
+        Route::get('/wallet/deposits/{walletDeposit}', [
+            CustomerWalletDepositController::class,
+            'show',
+        ])
+            ->whereNumber(
+                'walletDeposit'
+            )
+            ->name('wallet.deposits.show');
+
+        /*
+        |--------------------------------------------------------------------------
+        | CUSTOMER VOUCHERS
+        |--------------------------------------------------------------------------
+        |
+        | Voucher guest tidak ditampilkan pada dashboard akun login.
+        | Voucher member hanya tampil setelah membership aktif.
+        |
+        */
+
+        Route::get('/vouchers', [
+            CustomerVoucherController::class,
+            'index',
+        ])
+            ->name('vouchers');
+
+        /*
+        |--------------------------------------------------------------------------
+        | CUSTOMER MEMBERSHIP THROUGH MIDTRANS
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get('/membership', [
+            MembershipController::class,
+            'index',
+        ])
+            ->name('membership');
+
+        Route::post('/membership/orders', [
+            MembershipController::class,
+            'store',
+        ])
+            ->middleware([
+                'throttle:5,1',
+            ])
+            ->name('membership.orders.store');
+
+        Route::get('/membership/orders/{membershipOrder}', [
+            MembershipController::class,
+            'showOrder',
+        ])
+            ->whereNumber(
+                'membershipOrder'
+            )
+            ->name('membership.orders.show');
+
+        /*
+        |--------------------------------------------------------------------------
         | CUSTOMER NOTIFICATIONS
         |--------------------------------------------------------------------------
+        |
+        | Route read-all harus ditempatkan sebelum route dinamis
+        | /notifications/{notification}/read.
+        |
         */
 
         Route::get('/notifications', [
@@ -436,59 +637,27 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Vouchers
+        | CUSTOMER ACCOUNT SETTINGS
         |--------------------------------------------------------------------------
         */
 
-        Route::view(
-            '/vouchers',
-            'pages.dashboard.vouchers'
-        )
-            ->name('vouchers');
-
-        /*
-        |--------------------------------------------------------------------------
-        | Membership Preview
-        |--------------------------------------------------------------------------
-        |
-        | Super admin boleh membuka halaman membership untuk melihat UI.
-        |
-        */
-
-        Route::get('/membership', [
-            MembershipController::class,
-            'index',
+        Route::get('/settings', [
+            CustomerSettingsController::class,
+            'show',
         ])
-            ->name('membership');
+            ->name('settings');
 
-        /*
-        |--------------------------------------------------------------------------
-        | Membership Write Actions
-        |--------------------------------------------------------------------------
-        |
-        | Hanya user dan member yang boleh membuat atau membatalkan
-        | pengajuan membership.
-        |
-        | Super admin hanya mendapatkan akses preview.
-        |
-        */
-
-        Route::middleware([
-            'role:user|member',
+        Route::put('/settings', [
+            CustomerSettingsController::class,
+            'update',
         ])
-            ->group(function (): void {
-                Route::post('/membership', [
-                    MembershipController::class,
-                    'store',
-                ])
-                    ->name('membership.store');
+            ->name('settings.update');
 
-                Route::delete('/membership/{memberUpgradeRequest}', [
-                    MembershipController::class,
-                    'cancel',
-                ])
-                    ->name('membership.cancel');
-            });
+        Route::delete('/settings/reset', [
+            CustomerSettingsController::class,
+            'reset',
+        ])
+            ->name('settings.reset');
 
         /*
         |--------------------------------------------------------------------------
@@ -531,40 +700,12 @@ Route::middleware([
             'logoutOtherDevices',
         ])
             ->name('profile.logout-other-devices');
-
-        /*
-        |--------------------------------------------------------------------------
-        | CUSTOMER SETTINGS
-        |--------------------------------------------------------------------------
-        */
-
-        Route::get('/settings', [
-            CustomerSettingsController::class,
-            'show',
-        ])
-            ->name('settings');
-
-        Route::put('/settings', [
-            CustomerSettingsController::class,
-            'update',
-        ])
-            ->name('settings.update');
-
-        Route::delete('/settings/reset', [
-            CustomerSettingsController::class,
-            'reset',
-        ])
-            ->name('settings.reset');
     });
 
 /*
 |--------------------------------------------------------------------------
 | ADMIN PANEL ROUTES
 |--------------------------------------------------------------------------
-|
-| Super admin juga dapat membuka route admin karena memiliki akses
-| operasional yang sama dengan admin.
-|
 */
 
 Route::middleware([
@@ -579,20 +720,25 @@ Route::middleware([
     ->group(function (): void {
         /*
         |--------------------------------------------------------------------------
-        | Dashboard
+        | ADMIN DASHBOARD
         |--------------------------------------------------------------------------
         */
 
-        Route::view('/dashboard', 'pages.admin.dashboard')
+        Route::view(
+            '/dashboard',
+            'pages.admin.dashboard'
+        )
             ->name('dashboard');
 
         /*
         |--------------------------------------------------------------------------
-        | Supplier Products
+        | SUPPLIER PRODUCTS
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:supplier-products.view')
+        Route::middleware(
+            'permission:supplier-products.view'
+        )
             ->group(function (): void {
                 Route::get('/supplier-products', [
                     SupplierProductController::class,
@@ -601,7 +747,9 @@ Route::middleware([
                     ->name('supplier-products.index');
             });
 
-        Route::middleware('permission:supplier-products.create')
+        Route::middleware(
+            'permission:supplier-products.create'
+        )
             ->group(function (): void {
                 Route::post('/supplier-products', [
                     SupplierProductController::class,
@@ -610,7 +758,9 @@ Route::middleware([
                     ->name('supplier-products.store');
             });
 
-        Route::middleware('permission:supplier-products.update')
+        Route::middleware(
+            'permission:supplier-products.update'
+        )
             ->group(function (): void {
                 Route::put('/supplier-products/{supplierProduct}', [
                     SupplierProductController::class,
@@ -619,7 +769,9 @@ Route::middleware([
                     ->name('supplier-products.update');
             });
 
-        Route::middleware('permission:supplier-products.delete')
+        Route::middleware(
+            'permission:supplier-products.delete'
+        )
             ->group(function (): void {
                 Route::delete('/supplier-products/{supplierProduct}', [
                     SupplierProductController::class,
@@ -628,7 +780,9 @@ Route::middleware([
                     ->name('supplier-products.destroy');
             });
 
-        Route::middleware('permission:supplier-products.map')
+        Route::middleware(
+            'permission:supplier-products.map'
+        )
             ->group(function (): void {
                 Route::put('/supplier-products/{supplierProduct}/mapping', [
                     SupplierProductController::class,
@@ -645,11 +799,13 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Products
+        | PRODUCTS
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:products.view')
+        Route::middleware(
+            'permission:products.view'
+        )
             ->group(function (): void {
                 Route::get('/products', [
                     ProductController::class,
@@ -658,7 +814,9 @@ Route::middleware([
                     ->name('products.index');
             });
 
-        Route::middleware('permission:products.create')
+        Route::middleware(
+            'permission:products.create'
+        )
             ->group(function (): void {
                 Route::post('/products', [
                     ProductController::class,
@@ -667,7 +825,9 @@ Route::middleware([
                     ->name('products.store');
             });
 
-        Route::middleware('permission:products.update')
+        Route::middleware(
+            'permission:products.update'
+        )
             ->group(function (): void {
                 Route::put('/products/{product}', [
                     ProductController::class,
@@ -682,7 +842,9 @@ Route::middleware([
                     ->name('products.toggle');
             });
 
-        Route::middleware('permission:products.delete')
+        Route::middleware(
+            'permission:products.delete'
+        )
             ->group(function (): void {
                 Route::delete('/products/{product}', [
                     ProductController::class,
@@ -693,11 +855,13 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Categories
+        | CATEGORIES
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:categories.view')
+        Route::middleware(
+            'permission:categories.view'
+        )
             ->group(function (): void {
                 Route::get('/categories', [
                     CategoryController::class,
@@ -706,7 +870,9 @@ Route::middleware([
                     ->name('categories.index');
             });
 
-        Route::middleware('permission:categories.create')
+        Route::middleware(
+            'permission:categories.create'
+        )
             ->group(function (): void {
                 Route::post('/categories', [
                     CategoryController::class,
@@ -715,7 +881,9 @@ Route::middleware([
                     ->name('categories.store');
             });
 
-        Route::middleware('permission:categories.update')
+        Route::middleware(
+            'permission:categories.update'
+        )
             ->group(function (): void {
                 Route::put('/categories/{category}', [
                     CategoryController::class,
@@ -730,7 +898,9 @@ Route::middleware([
                     ->name('categories.toggle');
             });
 
-        Route::middleware('permission:categories.delete')
+        Route::middleware(
+            'permission:categories.delete'
+        )
             ->group(function (): void {
                 Route::delete('/categories/{category}', [
                     CategoryController::class,
@@ -741,11 +911,13 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Games
+        | GAMES
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:games.view')
+        Route::middleware(
+            'permission:games.view'
+        )
             ->group(function (): void {
                 Route::get('/games', [
                     GameController::class,
@@ -754,7 +926,9 @@ Route::middleware([
                     ->name('games.index');
             });
 
-        Route::middleware('permission:games.create')
+        Route::middleware(
+            'permission:games.create'
+        )
             ->group(function (): void {
                 Route::post('/games', [
                     GameController::class,
@@ -763,7 +937,9 @@ Route::middleware([
                     ->name('games.store');
             });
 
-        Route::middleware('permission:games.update')
+        Route::middleware(
+            'permission:games.update'
+        )
             ->group(function (): void {
                 Route::put('/games/{game}', [
                     GameController::class,
@@ -778,7 +954,9 @@ Route::middleware([
                     ->name('games.toggle');
             });
 
-        Route::middleware('permission:games.delete')
+        Route::middleware(
+            'permission:games.delete'
+        )
             ->group(function (): void {
                 Route::delete('/games/{game}', [
                     GameController::class,
@@ -789,11 +967,13 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Transactions
+        | TRANSACTIONS
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:transactions.view')
+        Route::middleware(
+            'permission:transactions.view'
+        )
             ->group(function (): void {
                 Route::get('/transactions', [
                     TransactionController::class,
@@ -802,7 +982,9 @@ Route::middleware([
                     ->name('transactions.index');
             });
 
-        Route::middleware('permission:transactions.update')
+        Route::middleware(
+            'permission:transactions.update'
+        )
             ->group(function (): void {
                 Route::put('/transactions/{transaction}/status', [
                     TransactionController::class,
@@ -811,7 +993,9 @@ Route::middleware([
                     ->name('transactions.update-status');
             });
 
-        Route::middleware('permission:transactions.sync-midtrans')
+        Route::middleware(
+            'permission:transactions.sync-midtrans'
+        )
             ->group(function (): void {
                 Route::post('/transactions/{transaction}/sync-midtrans', [
                     TransactionController::class,
@@ -822,11 +1006,13 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Payment Methods
+        | PAYMENT METHODS
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:payments.view')
+        Route::middleware(
+            'permission:payments.view'
+        )
             ->group(function (): void {
                 Route::get('/payments', [
                     PaymentMethodController::class,
@@ -835,7 +1021,9 @@ Route::middleware([
                     ->name('payments.index');
             });
 
-        Route::middleware('permission:payments.create')
+        Route::middleware(
+            'permission:payments.create'
+        )
             ->group(function (): void {
                 Route::post('/payments', [
                     PaymentMethodController::class,
@@ -844,7 +1032,9 @@ Route::middleware([
                     ->name('payments.store');
             });
 
-        Route::middleware('permission:payments.update')
+        Route::middleware(
+            'permission:payments.update'
+        )
             ->group(function (): void {
                 Route::put('/payments/{paymentMethod}', [
                     PaymentMethodController::class,
@@ -859,7 +1049,9 @@ Route::middleware([
                     ->name('payments.toggle');
             });
 
-        Route::middleware('permission:payments.delete')
+        Route::middleware(
+            'permission:payments.delete'
+        )
             ->group(function (): void {
                 Route::delete('/payments/{paymentMethod}', [
                     PaymentMethodController::class,
@@ -870,11 +1062,13 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Vouchers
+        | VOUCHERS
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:vouchers.view')
+        Route::middleware(
+            'permission:vouchers.view'
+        )
             ->group(function (): void {
                 Route::get('/vouchers', [
                     VoucherController::class,
@@ -883,7 +1077,9 @@ Route::middleware([
                     ->name('vouchers.index');
             });
 
-        Route::middleware('permission:vouchers.create')
+        Route::middleware(
+            'permission:vouchers.create'
+        )
             ->group(function (): void {
                 Route::post('/vouchers', [
                     VoucherController::class,
@@ -892,7 +1088,9 @@ Route::middleware([
                     ->name('vouchers.store');
             });
 
-        Route::middleware('permission:vouchers.update')
+        Route::middleware(
+            'permission:vouchers.update'
+        )
             ->group(function (): void {
                 Route::put('/vouchers/{voucher}', [
                     VoucherController::class,
@@ -901,7 +1099,9 @@ Route::middleware([
                     ->name('vouchers.update');
             });
 
-        Route::middleware('permission:vouchers.toggle')
+        Route::middleware(
+            'permission:vouchers.toggle'
+        )
             ->group(function (): void {
                 Route::patch('/vouchers/{voucher}/toggle', [
                     VoucherController::class,
@@ -910,7 +1110,9 @@ Route::middleware([
                     ->name('vouchers.toggle');
             });
 
-        Route::middleware('permission:vouchers.delete')
+        Route::middleware(
+            'permission:vouchers.delete'
+        )
             ->group(function (): void {
                 Route::delete('/vouchers/{voucher}', [
                     VoucherController::class,
@@ -921,11 +1123,13 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Promo Campaigns
+        | PROMOS
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:promos.view')
+        Route::middleware(
+            'permission:promos.view'
+        )
             ->group(function (): void {
                 Route::get('/promos', [
                     AdminPromoController::class,
@@ -934,7 +1138,9 @@ Route::middleware([
                     ->name('promos.index');
             });
 
-        Route::middleware('permission:promos.create')
+        Route::middleware(
+            'permission:promos.create'
+        )
             ->group(function (): void {
                 Route::post('/promos', [
                     AdminPromoController::class,
@@ -943,7 +1149,9 @@ Route::middleware([
                     ->name('promos.store');
             });
 
-        Route::middleware('permission:promos.update')
+        Route::middleware(
+            'permission:promos.update'
+        )
             ->group(function (): void {
                 Route::put('/promos/{promo}', [
                     AdminPromoController::class,
@@ -952,7 +1160,9 @@ Route::middleware([
                     ->name('promos.update');
             });
 
-        Route::middleware('permission:promos.toggle')
+        Route::middleware(
+            'permission:promos.toggle'
+        )
             ->group(function (): void {
                 Route::patch('/promos/{promo}/toggle', [
                     AdminPromoController::class,
@@ -961,7 +1171,9 @@ Route::middleware([
                     ->name('promos.toggle');
             });
 
-        Route::middleware('permission:promos.delete')
+        Route::middleware(
+            'permission:promos.delete'
+        )
             ->group(function (): void {
                 Route::delete('/promos/{promo}', [
                     AdminPromoController::class,
@@ -972,65 +1184,214 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | UI Preview Routes
+        | MEMBERSHIP PLANS
         |--------------------------------------------------------------------------
         |
-        | Route berikut masih menggunakan view statis.
-        | Backend-nya dapat dikembangkan bertahap.
+        | Paket membership dibeli customer melalui Midtrans.
+        |
+        | Admin dapat mengatur:
+        |
+        | - nama paket
+        | - harga
+        | - durasi membership
+        | - benefit
+        | - badge
+        | - urutan tampilan
+        | - paket unggulan
+        | - status aktif
         |
         */
 
-        Route::view('/cms', 'pages.admin.cms.index')
-            ->name('cms.index');
+        Route::middleware(
+            'permission:membership-plans.view'
+        )
+            ->group(function (): void {
+                Route::get('/membership-plans', [
+                    MembershipPlanController::class,
+                    'index',
+                ])
+                    ->name('membership-plans.index');
+            });
 
-        Route::view('/media', 'pages.admin.media.index')
-            ->name('media.index');
+        Route::middleware(
+            'permission:membership-plans.create'
+        )
+            ->group(function (): void {
+                Route::post('/membership-plans', [
+                    MembershipPlanController::class,
+                    'store',
+                ])
+                    ->name('membership-plans.store');
+            });
 
-        Route::view('/reports', 'pages.admin.reports.index')
-            ->name('reports.index');
+        Route::middleware(
+            'permission:membership-plans.update'
+        )
+            ->group(function (): void {
+                Route::put('/membership-plans/{membershipPlan}', [
+                    MembershipPlanController::class,
+                    'update',
+                ])
+                    ->name('membership-plans.update');
+            });
 
-        Route::view('/customers', 'pages.admin.customers.index')
-            ->name('customers.index');
+        Route::middleware(
+            'permission:membership-plans.toggle'
+        )
+            ->group(function (): void {
+                Route::patch('/membership-plans/{membershipPlan}/toggle', [
+                    MembershipPlanController::class,
+                    'toggle',
+                ])
+                    ->name('membership-plans.toggle');
+            });
 
-        Route::view('/blogs', 'pages.admin.blogs.index')
-            ->name('blogs.index');
-
-        Route::view('/settings', 'pages.admin.settings.index')
-            ->name('settings.index');
-
+        Route::middleware(
+            'permission:membership-plans.delete'
+        )
+            ->group(function (): void {
+                Route::delete('/membership-plans/{membershipPlan}', [
+                    MembershipPlanController::class,
+                    'destroy',
+                ])
+                    ->name('membership-plans.destroy');
+            });
 
         /*
         |--------------------------------------------------------------------------
-        | Member Upgrade Requests
+        | MEMBERSHIP ORDERS
         |--------------------------------------------------------------------------
+        |
+        | Halaman monitoring pembelian membership melalui Midtrans.
+        |
+        | Admin dapat melihat:
+        |
+        | - invoice membership
+        | - akun pembeli
+        | - paket yang dibeli
+        | - nominal transaksi
+        | - payment type Midtrans
+        | - status pembayaran
+        | - waktu pembayaran
+        | - waktu aktivasi
+        | - masa berlaku membership hasil pembelian
+        |
         */
 
-        Route::middleware('permission:member-upgrades.view')
+        Route::middleware(
+            'permission:membership-orders.view'
+        )
             ->group(function (): void {
-                Route::get('/member-upgrades', [
-                    AdminMemberUpgradeController::class,
+                Route::get('/membership-orders', [
+                    MembershipOrderController::class,
                     'index',
                 ])
-                    ->name('member-upgrades.index');
+                    ->name('membership-orders.index');
             });
 
-        Route::middleware('permission:member-upgrades.review')
+        /*
+        |--------------------------------------------------------------------------
+        | WALLET DEPOSITS
+        |--------------------------------------------------------------------------
+        |
+        | Halaman monitoring invoice deposit wallet melalui Midtrans.
+        |
+        | Admin dapat melihat:
+        |
+        | - invoice deposit
+        | - customer pemilik invoice
+        | - nominal deposit
+        | - status pembayaran
+        | - payment type Midtrans
+        | - Midtrans transaction ID
+        | - status saldo sudah masuk atau belum
+        | - mutasi wallet hasil deposit
+        | - kasus refund untuk audit manual
+        |
+        */
+
+        Route::middleware(
+            'permission:wallet-deposits.view'
+        )
             ->group(function (): void {
-                Route::put('/member-upgrades/{memberUpgradeRequest}/review', [
-                    AdminMemberUpgradeController::class,
-                    'review',
+                Route::get('/wallet-deposits', [
+                    AdminWalletDepositController::class,
+                    'index',
                 ])
-                    ->name('member-upgrades.review');
+                    ->name('wallet-deposits.index');
             });
+
+        /*
+        |--------------------------------------------------------------------------
+        | ADMIN UI PREVIEW ROUTES
+        |--------------------------------------------------------------------------
+        |
+        | Halaman berikut masih dapat tetap memakai Route::view()
+        | sampai controller CRUD masing-masing dibuat.
+        |
+        */
+
+        Route::view(
+            '/cms',
+            'pages.admin.cms.index'
+        )
+            ->name('cms.index');
+
+        Route::view(
+            '/media',
+            'pages.admin.media.index'
+        )
+            ->name('media.index');
+
+        Route::view(
+            '/reports',
+            'pages.admin.reports.index'
+        )
+            ->name('reports.index');
+
+        /*
+        |--------------------------------------------------------------------------
+        | SUPER ADMIN CUSTOMERS MANAGEMENT
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk memantau customer:
+        |
+        | - user biasa
+        | - member
+        | - status akun
+        | - status membership
+        | - saldo wallet
+        | - total transaksi
+        | - total spending
+        | - riwayat transaksi
+        | - riwayat mutasi wallet
+        |
+        */
+
+        Route::get('/customers', [
+            SuperAdminCustomerController::class,
+            'index',
+        ])
+            ->middleware('permission:customers.view')
+            ->name('customers.index');
+
+        Route::view(
+            '/blogs',
+            'pages.admin.blogs.index'
+        )
+            ->name('blogs.index');
+
+        Route::view(
+            '/settings',
+            'pages.admin.settings.index'
+        )
+            ->name('settings.index');
     });
 
 /*
 |--------------------------------------------------------------------------
 | SUPER ADMIN PANEL ROUTES
 |--------------------------------------------------------------------------
-|
-| Route berikut hanya dapat dibuka oleh super admin.
-|
 */
 
 Route::middleware([
@@ -1045,39 +1406,422 @@ Route::middleware([
     ->group(function (): void {
         /*
         |--------------------------------------------------------------------------
-        | Dashboard
+        | SUPER ADMIN DASHBOARD
         |--------------------------------------------------------------------------
+        |
+        | Dashboard utama Super Admin sekarang membaca data asli dari database:
+        |
+        | - transaksi
+        | - revenue
+        | - user
+        | - game
+        | - produk
+        | - promo
+        | - wallet deposit
+        | - membership order
+        | - payment method
+        | - API integration
+        | - queue jobs
+        |
         */
 
-        Route::view('/dashboard', 'pages.superadmin.dashboard')
+        Route::get('/dashboard', SuperAdminDashboardController::class)
+            ->middleware('permission:superadmin.dashboard.view')
             ->name('dashboard');
 
         /*
         |--------------------------------------------------------------------------
-        | UI Preview Routes
+        | SUPER ADMIN UI PREVIEW ROUTES
         |--------------------------------------------------------------------------
-        |
-        | Sebagian halaman berikut masih menggunakan view statis.
-        | Backend dapat dikembangkan bertahap.
-        |
         */
-
-        Route::view('/transactions', 'pages.superadmin.transactions.index')
-            ->name('transactions.index');
-
-        Route::view('/customers', 'pages.superadmin.customers.index')
-            ->name('customers.index');
-
-        Route::view('/products', 'pages.superadmin.products.index')
-            ->name('products.index');
 
         /*
         |--------------------------------------------------------------------------
-        | Promo Monitoring
+        | SUPER ADMIN TRANSACTIONS MONITORING
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk memantau seluruh transaksi:
+        |
+        | - guest checkout
+        | - user checkout
+        | - member checkout
+        | - payment Midtrans
+        | - payment wallet
+        | - transaction logs
+        | - status transaksi
+        | - sinkronisasi Midtrans
+        |
+        */
+
+        Route::middleware(
+            'permission:transactions.view'
+        )
+            ->group(function (): void {
+                Route::get('/transactions', [
+                    SuperAdminTransactionController::class,
+                    'index',
+                ])
+                    ->name('transactions.index');
+            });
+
+        Route::middleware(
+            'permission:transactions.update-status'
+        )
+            ->group(function (): void {
+                Route::patch('/transactions/{transaction}/status', [
+                    SuperAdminTransactionController::class,
+                    'updateStatus',
+                ])
+                    ->name('transactions.update-status');
+            });
+
+        Route::middleware(
+            'permission:transactions.sync-midtrans'
+        )
+            ->group(function (): void {
+                Route::post('/transactions/{transaction}/sync-midtrans', [
+                    SuperAdminTransactionController::class,
+                    'syncMidtrans',
+                ])
+                    ->name('transactions.sync-midtrans');
+            });
+
+        Route::view(
+            '/customers',
+            'pages.superadmin.customers.index'
+        )
+            ->name('customers.index');
+
+        Route::patch('/customers/{customer}/status', [
+            SuperAdminCustomerController::class,
+            'updateStatus',
+        ])
+            ->middleware('permission:customers.update')
+            ->name('customers.update-status');
+
+        /*
+        |--------------------------------------------------------------------------
+        | SUPER ADMIN CUSTOMER ACTIVITY LOGS
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk memantau semua aktivitas customer:
+        |
+        | - perubahan status customer
+        | - suspend customer
+        | - activate customer
+        | - inactive customer
+        | - actor / admin yang melakukan perubahan
+        | - IP address
+        | - user agent
+        | - audit trail
+        |
+        */
+
+        Route::get('/customer-activity-logs', [
+            CustomerActivityLogController::class,
+            'index',
+        ])
+            ->middleware('permission:activity-logs.view')
+            ->name('customer-activity-logs.index');
+
+        Route::view(
+            '/products',
+            'pages.superadmin.products.index'
+        )
+            ->name('products.index');
+
+        Route::view(
+            '/reports',
+            'pages.superadmin.reports.index'
+        )
+            ->name('reports.index');
+
+        Route::view(
+            '/games',
+            'pages.superadmin.games.index'
+        )
+            ->name('games.index');
+
+        /*
+        |--------------------------------------------------------------------------
+        | ADMIN ACCOUNTS
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan oleh Super Admin untuk mengelola akun:
+        |
+        | - admin operasional
+        | - super admin tambahan
+        |
+        | Customer biasa tidak dikelola melalui menu ini.
+        | Customer akan dikelola melalui menu Customer Management.
+        |
+        */
+
+        Route::middleware(
+            'permission:admins.view'
+        )
+            ->group(function (): void {
+                Route::get('/admins', [
+                    AdminAccountController::class,
+                    'index',
+                ])
+                    ->name('admins.index');
+            });
+
+        Route::middleware(
+            'permission:admins.create'
+        )
+            ->group(function (): void {
+                Route::post('/admins', [
+                    AdminAccountController::class,
+                    'store',
+                ])
+                    ->name('admins.store');
+            });
+
+        Route::middleware(
+            'permission:admins.update'
+        )
+            ->group(function (): void {
+                Route::put('/admins/{adminAccount}', [
+                    AdminAccountController::class,
+                    'update',
+                ])
+                    ->name('admins.update');
+
+                Route::put('/admins/{adminAccount}/password', [
+                    AdminAccountController::class,
+                    'resetPassword',
+                ])
+                    ->name('admins.reset-password');
+
+                Route::patch('/admins/{adminAccount}/toggle-status', [
+                    AdminAccountController::class,
+                    'toggleStatus',
+                ])
+                    ->name('admins.toggle-status');
+            });
+
+        Route::middleware(
+            'permission:admins.delete'
+        )
+            ->group(function (): void {
+                Route::delete('/admins/{adminAccount}', [
+                    AdminAccountController::class,
+                    'destroy',
+                ])
+                    ->name('admins.destroy');
+            });
+
+        Route::view(
+            '/licenses',
+            'pages.superadmin.licenses.index'
+        )
+            ->name('licenses.index');
+
+        Route::view(
+            '/themes',
+            'pages.superadmin.themes.index'
+        )
+            ->name('themes.index');
+
+        Route::view(
+            '/monitoring',
+            'pages.superadmin.monitoring.index'
+        )
+            ->name('monitoring.index');
+        
+        /*
+        |--------------------------------------------------------------------------
+        | SUPER ADMIN QUEUE MONITORING
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk memantau queue Laravel:
+        |
+        | - pending jobs
+        | - failed jobs
+        | - queue connection
+        | - payload job
+        | - exception failed jobs
+        | - statistik queue
+        | - status tabel jobs
+        | - status tabel failed_jobs
+        |
+        */
+
+        Route::get('/queue-monitoring', [
+            QueueMonitoringController::class,
+            'index',
+        ])
+            ->middleware('permission:queue-monitoring.view')
+            ->name('queue-monitoring.index');
+
+        /*
+        |--------------------------------------------------------------------------
+        | SUPER ADMIN GLOBAL ACTIVITY LOGS
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk memantau log global:
+        |
+        | - customer activity logs
+        | - transaction logs
+        | - failed jobs
+        | - laravel.log
+        | - audit trail sistem
+        |
+        */
+
+        Route::get('/activity-logs', [
+            ActivityLogController::class,
+            'index',
+        ])
+            ->middleware('permission:activity-logs.view')
+            ->name('activity-logs.index');
+
+        Route::view(
+            '/security-logs',
+            'pages.superadmin.security-logs.index'
+        )
+            ->name('security-logs.index');
+
+        /*
+        |--------------------------------------------------------------------------
+        | ROLES & PERMISSIONS
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan oleh Super Admin untuk:
+        |
+        | - melihat role system;
+        | - membuat custom role;
+        | - mengatur permission custom role;
+        | - menghapus custom role yang belum dipakai;
+        | - melihat jumlah user/admin pada setiap role.
+        |
+        | Role system seperti user, member, admin, dan super_admin
+        | dilindungi agar tidak sembarang diedit dari panel.
+        |
+        */
+
+        Route::middleware(
+            'permission:roles.view'
+        )
+            ->group(function (): void {
+                Route::get('/roles', [
+                    RolePermissionController::class,
+                    'index',
+                ])
+                    ->name('roles.index');
+            });
+
+        Route::middleware(
+            'permission:roles.manage'
+        )
+            ->group(function (): void {
+                Route::post('/roles', [
+                    RolePermissionController::class,
+                    'store',
+                ])
+                    ->name('roles.store');
+
+                Route::put('/roles/{role}', [
+                    RolePermissionController::class,
+                    'update',
+                ])
+                    ->name('roles.update');
+
+                Route::delete('/roles/{role}', [
+                    RolePermissionController::class,
+                    'destroy',
+                ])
+                    ->name('roles.destroy');
+            });
+
+        /*
+        |--------------------------------------------------------------------------
+        | SUPER ADMIN BACKUP & MAINTENANCE
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk memantau:
+        |
+        | - maintenance mode
+        | - folder backup
+        | - file backup
+        | - storage usage
+        | - database backup helper
+        | - cache status
+        | - command helper backup
+        | - command helper maintenance
+        |
+        */
+
+        Route::get('/backups', [
+            BackupMaintenanceController::class,
+            'index',
+        ])
+            ->middleware('permission:backups.view')
+            ->name('backups.index');
+
+        Route::view(
+            '/seo-analytics',
+            'pages.superadmin.seo-analytics.index'
+        )
+            ->name('seo-analytics.index');
+
+        Route::view(
+            '/api-settings',
+            'pages.superadmin.api-settings.index'
+        )
+            ->name('api-settings.index');
+
+        Route::view(
+            '/system-settings',
+            'pages.superadmin.system-settings.index'
+        )
+            ->name('system-settings.index');
+
+        Route::view(
+            '/notification-settings',
+            'pages.superadmin.notification-settings.index'
+        )
+            ->name('notification-settings.index');
+
+        /*
+        |--------------------------------------------------------------------------
+        | SUPER ADMIN SYSTEM HEALTH
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk memantau kondisi teknis sistem:
+        |
+        | - database connection
+        | - tabel penting database
+        | - queue jobs
+        | - failed jobs
+        | - cache
+        | - storage permission
+        | - public storage link
+        | - laravel log
+        | - environment
+        | - security config
+        | - server info
+        |
+        */
+
+        Route::get('/system-health', [
+            SystemHealthController::class,
+            'index',
+        ])
+            ->middleware('permission:system-health.view')
+            ->name('system-health.index');
+
+        /*
+        |--------------------------------------------------------------------------
+        | PROMO MONITORING
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('permission:promos.monitor')
+        Route::middleware(
+            'permission:promos.monitor'
+        )
             ->group(function (): void {
                 Route::get('/promotions', [
                     PromoMonitoringController::class,
@@ -1088,62 +1832,13 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | Additional UI Preview Routes
+        | API INTEGRATIONS
         |--------------------------------------------------------------------------
         */
 
-        Route::view('/reports', 'pages.superadmin.reports.index')
-            ->name('reports.index');
-
-        Route::view('/games', 'pages.superadmin.games.index')
-            ->name('games.index');
-
-        Route::view('/admins', 'pages.superadmin.admins.index')
-            ->name('admins.index');
-
-        Route::view('/licenses', 'pages.superadmin.licenses.index')
-            ->name('licenses.index');
-
-        Route::view('/themes', 'pages.superadmin.themes.index')
-            ->name('themes.index');
-
-        Route::view('/monitoring', 'pages.superadmin.monitoring.index')
-            ->name('monitoring.index');
-
-        Route::view('/activity-logs', 'pages.superadmin.activity-logs.index')
-            ->name('activity-logs.index');
-
-        Route::view('/security-logs', 'pages.superadmin.security-logs.index')
-            ->name('security-logs.index');
-
-        Route::view('/roles', 'pages.superadmin.roles.index')
-            ->name('roles.index');
-
-        Route::view('/backups', 'pages.superadmin.backups.index')
-            ->name('backups.index');
-
-        Route::view('/seo-analytics', 'pages.superadmin.seo-analytics.index')
-            ->name('seo-analytics.index');
-
-        Route::view('/api-settings', 'pages.superadmin.api-settings.index')
-            ->name('api-settings.index');
-
-        Route::view('/system-settings', 'pages.superadmin.system-settings.index')
-            ->name('system-settings.index');
-
-        Route::view('/notification-settings', 'pages.superadmin.notification-settings.index')
-            ->name('notification-settings.index');
-
-        Route::view('/system-health', 'pages.superadmin.system-health.index')
-            ->name('system-health.index');
-
-        /*
-        |--------------------------------------------------------------------------
-        | API Integrations
-        |--------------------------------------------------------------------------
-        */
-
-        Route::middleware('permission:integrations.view')
+        Route::middleware(
+            'permission:integrations.view'
+        )
             ->group(function (): void {
                 Route::get('/integrations', [
                     ApiIntegrationController::class,
@@ -1152,7 +1847,9 @@ Route::middleware([
                     ->name('integrations.index');
             });
 
-        Route::middleware('permission:integrations.update')
+        Route::middleware(
+            'permission:integrations.update'
+        )
             ->group(function (): void {
                 Route::put('/integrations/{integration}', [
                     ApiIntegrationController::class,
@@ -1167,7 +1864,9 @@ Route::middleware([
                     ->name('integrations.regenerate-webhook-secret');
             });
 
-        Route::middleware('permission:integrations.test')
+        Route::middleware(
+            'permission:integrations.test'
+        )
             ->group(function (): void {
                 Route::post('/integrations/{integration}/test', [
                     ApiIntegrationController::class,

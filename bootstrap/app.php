@@ -10,54 +10,134 @@ use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 
 return Application::configure(
-    basePath: dirname(__DIR__)
+    basePath: dirname(
+        __DIR__
+    )
 )
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        commands: __DIR__.'/../routes/console.php',
-        health: '/up',
+        web:
+            __DIR__
+            .'/../routes/web.php',
+
+        commands:
+            __DIR__
+            .'/../routes/console.php',
+
+        health:
+            '/up',
     )
-    ->withMiddleware(function (Middleware $middleware): void {
+    ->withMiddleware(
+        function (
+            Middleware $middleware
+        ): void {
+            /*
+            |--------------------------------------------------------------------------
+            | AUTHENTICATION REDIRECTS
+            |--------------------------------------------------------------------------
+            */
 
-        /**
-         * Arahkan guest yang membuka dashboard menuju login.
-         */
-        $middleware->redirectGuestsTo(
-            fn (Request $request): string => route('login')
-        );
+            /**
+             * Guest yang membuka halaman terproteksi diarahkan
+             * menuju halaman login.
+             */
+            $middleware->redirectGuestsTo(
+                fn (
+                    Request $request
+                ): string =>
+                    route(
+                        'login'
+                    )
+            );
 
-        /**
-         * Arahkan user yang sudah login ketika membuka
-         * halaman login atau register menuju /panel.
-         */
-        $middleware->redirectUsersTo(
-            fn (Request $request): string => route('panel')
-        );
+            /**
+             * User yang sudah login tidak perlu membuka login atau
+             * register kembali.
+             *
+             * Setelah autentikasi, user diarahkan menuju panel sesuai role.
+             */
+            $middleware->redirectUsersTo(
+                fn (
+                    Request $request
+                ): string =>
+                    route(
+                        'panel'
+                    )
+            );
 
-        /**
-         * Kecualikan webhook Midtrans dari validasi CSRF.
-         *
-         * Request webhook dikirim langsung oleh server Midtrans,
-         * sehingga tidak membawa token CSRF dari form Blade.
-         */
-        $middleware->validateCsrfTokens(
-            except: [
-                'payments/midtrans/notification',
-            ]
-        );
+            /*
+            |--------------------------------------------------------------------------
+            | CSRF EXCLUSIONS FOR EXTERNAL WEBHOOKS
+            |--------------------------------------------------------------------------
+            |
+            | Webhook dipanggil langsung oleh server provider.
+            |
+            | Provider tidak mempunyai token CSRF dari halaman Blade,
+            | sehingga URI webhook harus dikecualikan dari validasi CSRF.
+            |
+            | Keamanan webhook tetap diperiksa pada service:
+            |
+            | - Midtrans top up:
+            |   signature_key SHA-512
+            |
+            | - Midtrans membership:
+            |   signature_key SHA-512
+            |
+            | - Midtrans wallet deposit:
+            |   signature_key SHA-512
+            |
+            */
 
-        /**
-         * Daftarkan middleware alias proyek.
-         */
-        $middleware->alias([
-            'active.account' => EnsureAccountIsActive::class,
+            $middleware->preventRequestForgery(
+                except: [
+                    /**
+                     * Webhook pembayaran top up Midtrans.
+                     */
+                    'payments/midtrans/notification',
 
-            'role' => RoleMiddleware::class,
-            'permission' => PermissionMiddleware::class,
-            'role_or_permission' => RoleOrPermissionMiddleware::class,
-        ]);
-    })
-    ->withExceptions(function (Exceptions $exceptions): void {
-        //
-    })
+                    /**
+                     * Webhook pembelian membership Midtrans.
+                     */
+                    'webhooks/midtrans/membership',
+
+                    /**
+                     * Webhook pembayaran deposit saldo wallet Midtrans.
+                     */
+                    'webhooks/midtrans/wallet-deposit',
+                ]
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | PROJECT MIDDLEWARE ALIASES
+            |--------------------------------------------------------------------------
+            */
+
+            $middleware->alias([
+                /**
+                 * Menolak akses akun yang dinonaktifkan.
+                 */
+                'active.account' =>
+                    EnsureAccountIsActive::class,
+
+                /**
+                 * Middleware Spatie Permission.
+                 */
+                'role' =>
+                    RoleMiddleware::class,
+
+                'permission' =>
+                    PermissionMiddleware::class,
+
+                'role_or_permission' =>
+                    RoleOrPermissionMiddleware::class,
+            ]);
+        }
+    )
+    ->withExceptions(
+        function (
+            Exceptions $exceptions
+        ): void {
+            //
+        }
+    )
     ->create();

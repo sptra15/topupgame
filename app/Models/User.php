@@ -5,10 +5,12 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -48,6 +50,34 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
+     * Department admin yang dapat dipilih pada panel Super Admin.
+     *
+     * @var array<string, string>
+     */
+    public const ADMIN_DEPARTMENTS = [
+        'management' =>
+            'Management',
+
+        'operations' =>
+            'Operations',
+
+        'catalog' =>
+            'Product & Catalog',
+
+        'finance' =>
+            'Finance & Payments',
+
+        'customer_support' =>
+            'Customer Support',
+
+        'content' =>
+            'CMS & Content',
+
+        'technical' =>
+            'Technical Support',
+    ];
+
+    /**
      * Guard authentication website.
      */
     protected string $guard_name = 'web';
@@ -58,6 +88,7 @@ class User extends Authenticatable implements MustVerifyEmail
      * @var array<int, string>
      */
     protected $fillable = [
+        'admin_code',
         'name',
         'email',
         'avatar',
@@ -71,6 +102,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'member_expires_at',
         'notification_preferences',
         'security_preferences',
+        'admin_department',
+        'admin_notes',
+        'is_primary_super_admin',
+        'created_by_user_id',
     ];
 
     /**
@@ -115,6 +150,9 @@ class User extends Authenticatable implements MustVerifyEmail
 
             'security_preferences' =>
                 'array',
+
+            'is_primary_super_admin' =>
+                'boolean',
         ];
     }
 
@@ -126,6 +164,107 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->status
             ===
             'active';
+    }
+
+    /**
+     * Memeriksa apakah akun memiliki role admin atau super admin.
+     */
+    public function isAdminAccount(): bool
+    {
+        return $this->hasAnyRole([
+            'admin',
+            'super_admin',
+        ]);
+    }
+
+    /**
+     * Memeriksa apakah akun memiliki role super admin.
+     */
+    public function isSuperAdminAccount(): bool
+    {
+        return $this->hasRole(
+            'super_admin'
+        );
+    }
+
+    /**
+     * Memeriksa apakah akun merupakan Super Admin utama.
+     *
+     * Primary Super Admin dilindungi agar tidak dapat dinonaktifkan,
+     * diturunkan role-nya, atau dihapus melalui panel.
+     */
+    public function isPrimarySuperAdmin(): bool
+    {
+        return $this->is_primary_super_admin
+            &&
+            $this->isSuperAdminAccount();
+    }
+
+    /**
+     * Memeriksa apakah akun dapat dimodifikasi dari panel.
+     *
+     * Akun primary Super Admin tetap dapat memperbarui profilnya sendiri,
+     * tetapi tidak boleh dikelola menggunakan CRUD Admin Accounts.
+     */
+    public function canBeManagedAsAdminAccount(): bool
+    {
+        return $this->isAdminAccount()
+            &&
+            ! $this->isPrimarySuperAdmin();
+    }
+
+    /**
+     * Menghasilkan kode admin unik.
+     *
+     * Format:
+     *
+     * ADM-YYYYMMDD-XXXXXX
+     */
+    public static function generateAdminCode(): string
+    {
+        do {
+            $adminCode = 'ADM-'
+                .now()->format(
+                    'Ymd'
+                )
+                .'-'
+                .Str::upper(
+                    Str::random(
+                        6
+                    )
+                );
+        } while (
+            self::query()
+                ->where(
+                    'admin_code',
+                    $adminCode
+                )
+                ->exists()
+        );
+
+        return $adminCode;
+    }
+
+    /**
+     * Label department admin untuk tampilan.
+     */
+    public function adminDepartmentLabel(): string
+    {
+        if (
+            blank(
+                $this->admin_department
+            )
+        ) {
+            return '-';
+        }
+
+        return self::ADMIN_DEPARTMENTS[
+            $this->admin_department
+        ]
+        ??
+        Str::headline(
+            $this->admin_department
+        );
     }
 
     /**
@@ -246,6 +385,34 @@ class User extends Authenticatable implements MustVerifyEmail
         );
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | RELATIONSHIPS
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * Akun pembuat admin atau super admin ini.
+     */
+    public function createdByUser(): BelongsTo
+    {
+        return $this->belongsTo(
+            self::class,
+            'created_by_user_id'
+        );
+    }
+
+    /**
+     * Akun admin atau super admin yang pernah dibuat oleh user ini.
+     */
+    public function createdAdminAccounts(): HasMany
+    {
+        return $this->hasMany(
+            self::class,
+            'created_by_user_id'
+        );
+    }
+
     /**
      * Seluruh transaksi top up milik user.
      */
@@ -267,7 +434,10 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Histori pengajuan upgrade member.
+     * Histori pengajuan upgrade member manual.
+     *
+     * Relasi lama tetap dipertahankan agar fitur legacy
+     * tidak langsung rusak.
      */
     public function memberUpgradeRequests(): HasMany
     {
@@ -278,11 +448,67 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Riwayat mutasi wallet customer.
+     *
+     * Tabel:
+     *
+     * wallet_transactions
      */
     public function walletTransactions(): HasMany
     {
         return $this->hasMany(
             WalletTransaction::class
+        );
+    }
+
+    /**
+     * Riwayat invoice deposit wallet customer.
+     *
+     * Tabel:
+     *
+     * wallet_deposits
+     *
+     * Relasi ini berbeda dengan walletTransactions():
+     *
+     * - walletDeposits() menyimpan invoice pembayaran Midtrans.
+     * - walletTransactions() menyimpan mutasi saldo setelah
+     *   pembayaran berhasil diverifikasi.
+     */
+    public function walletDeposits(): HasMany
+    {
+        return $this->hasMany(
+            WalletDeposit::class
+        );
+    }
+
+    /**
+     * Riwayat pembelian membership.
+     */
+    public function membershipOrders(): HasMany
+    {
+        return $this->hasMany(
+            MembershipOrder::class
+        );
+    }
+
+    /**
+     * Log aktivitas customer ini.
+     */
+    public function customerActivityLogs(): HasMany
+    {
+        return $this->hasMany(
+            CustomerActivityLog::class,
+            'user_id'
+        );
+    }
+
+    /**
+     * Log aktivitas customer yang dilakukan oleh user ini sebagai actor.
+     */
+    public function performedCustomerActivityLogs(): HasMany
+    {
+        return $this->hasMany(
+            CustomerActivityLog::class,
+            'actor_user_id'
         );
     }
 }

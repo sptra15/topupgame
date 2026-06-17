@@ -10,33 +10,20 @@ use Spatie\Permission\PermissionRegistrar;
 class RolePermissionSeeder extends Seeder
 {
     /**
-     * Membuat role dan permission utama website.
+     * Membuat seluruh role dan permission utama website.
      *
      * Guest tidak disimpan sebagai role database karena guest adalah
-     * pengunjung yang belum login. Guest tetap dapat melihat katalog
-     * game, menggunakan voucher tertentu, dan membuat transaksi melalui
-     * route publik.
+     * pengunjung yang belum login.
      */
     public function run(): void
     {
-        /**
-         * Bersihkan cache permission sebelum mengubah data.
-         */
         app(PermissionRegistrar::class)
             ->forgetCachedPermissions();
 
-        /**
-         * Daftar seluruh permission aplikasi.
-         *
-         * Permission lama tetap dipertahankan agar halaman UI lama
-         * dan route baru dapat berjalan secara bersamaan.
-         *
-         * @var array<int, string> $permissions
-         */
         $permissions = [
             /*
             |--------------------------------------------------------------------------
-            | CUSTOMER PERMISSIONS
+            | CUSTOMER DASHBOARD PERMISSIONS
             |--------------------------------------------------------------------------
             */
 
@@ -45,17 +32,47 @@ class RolePermissionSeeder extends Seeder
             'customer.security.manage',
             'customer.notifications.view',
             'customer.transactions.view',
+
+            /*
+            |--------------------------------------------------------------------------
+            | CUSTOMER WALLET
+            |--------------------------------------------------------------------------
+            */
+
             'customer.wallet.view',
             'customer.wallet.deposit',
+
+            /*
+            |--------------------------------------------------------------------------
+            | CUSTOMER VOUCHERS
+            |--------------------------------------------------------------------------
+            */
+
             'customer.vouchers.view',
             'customer.vouchers.use',
+
+            /*
+            |--------------------------------------------------------------------------
+            | CUSTOMER MEMBERSHIP
+            |--------------------------------------------------------------------------
+            */
+
             'customer.membership.view',
             'customer.membership.upgrade',
+            'customer.membership.purchase',
+            'customer.membership.orders.view',
+
+            /*
+            |--------------------------------------------------------------------------
+            | CUSTOMER ORDERS
+            |--------------------------------------------------------------------------
+            */
+
             'customer.orders.create',
 
             /*
             |--------------------------------------------------------------------------
-            | MEMBER PERMISSIONS
+            | MEMBER BENEFITS
             |--------------------------------------------------------------------------
             */
 
@@ -122,14 +139,8 @@ class RolePermissionSeeder extends Seeder
 
             /*
             |--------------------------------------------------------------------------
-            | TRANSACTION MANAGEMENT
+            | TOP UP TRANSACTION MANAGEMENT
             |--------------------------------------------------------------------------
-            |
-            | transactions.update-status dipertahankan untuk kompatibilitas
-            | dengan kode lama.
-            |
-            | transactions.update digunakan oleh route backend terbaru.
-            |
             */
 
             'transactions.view',
@@ -178,12 +189,50 @@ class RolePermissionSeeder extends Seeder
 
             /*
             |--------------------------------------------------------------------------
-            | MEMBER UPGRADE MANAGEMENT
+            | MEMBERSHIP PLAN MANAGEMENT
+            |--------------------------------------------------------------------------
+            */
+
+            'membership-plans.view',
+            'membership-plans.create',
+            'membership-plans.update',
+            'membership-plans.delete',
+            'membership-plans.toggle',
+
+            /*
+            |--------------------------------------------------------------------------
+            | MEMBERSHIP ORDER MANAGEMENT
+            |--------------------------------------------------------------------------
+            */
+
+            'membership-orders.view',
+            'membership-orders.sync-midtrans',
+
+            /*
+            |--------------------------------------------------------------------------
+            | ACTIVE MEMBER MANAGEMENT
+            |--------------------------------------------------------------------------
+            */
+
+            'members.view',
+            'members.update',
+
+            /*
+            |--------------------------------------------------------------------------
+            | LEGACY MEMBER UPGRADE REQUEST MANAGEMENT
             |--------------------------------------------------------------------------
             */
 
             'member-upgrades.view',
             'member-upgrades.review',
+
+            /*
+            |--------------------------------------------------------------------------
+            | WALLET DEPOSIT MONITORING
+            |--------------------------------------------------------------------------
+            */
+
+            'wallet-deposits.view',
 
             /*
             |--------------------------------------------------------------------------
@@ -246,6 +295,11 @@ class RolePermissionSeeder extends Seeder
             |--------------------------------------------------------------------------
             | ADMIN ACCOUNT MANAGEMENT
             |--------------------------------------------------------------------------
+            |
+            | Permission ini dipakai modul baru:
+            |
+            | Super Admin → Admin Accounts
+            |
             */
 
             'admins.view',
@@ -266,10 +320,6 @@ class RolePermissionSeeder extends Seeder
             |--------------------------------------------------------------------------
             | API INTEGRATION MANAGEMENT
             |--------------------------------------------------------------------------
-            |
-            | Digiflazz, Midtrans, dan provider API lainnya hanya dikelola
-            | oleh super admin.
-            |
             */
 
             'integrations.view',
@@ -298,10 +348,6 @@ class RolePermissionSeeder extends Seeder
             |--------------------------------------------------------------------------
             | LEGACY API SETTINGS
             |--------------------------------------------------------------------------
-            |
-            | Permission ini tetap dipertahankan karena halaman UI preview
-            | lama masih menggunakan nama api-settings.
-            |
             */
 
             'api-settings.view',
@@ -354,10 +400,11 @@ class RolePermissionSeeder extends Seeder
             'queue-monitoring.view',
         ];
 
-        /**
-         * Buat seluruh permission yang belum tersedia.
-         */
-        foreach ($permissions as $permissionName) {
+        foreach (
+            $permissions
+            as
+            $permissionName
+        ) {
             Permission::query()
                 ->firstOrCreate([
                     'name' =>
@@ -372,10 +419,6 @@ class RolePermissionSeeder extends Seeder
         |--------------------------------------------------------------------------
         | USER ROLE
         |--------------------------------------------------------------------------
-        |
-        | Role user diberikan otomatis ketika seseorang mendaftar
-        | melalui halaman frontend.
-        |
         */
 
         $userRole = Role::query()
@@ -393,12 +436,18 @@ class RolePermissionSeeder extends Seeder
             'customer.security.manage',
             'customer.notifications.view',
             'customer.transactions.view',
+
             'customer.wallet.view',
             'customer.wallet.deposit',
+
             'customer.vouchers.view',
             'customer.vouchers.use',
+
             'customer.membership.view',
             'customer.membership.upgrade',
+            'customer.membership.purchase',
+            'customer.membership.orders.view',
+
             'customer.orders.create',
         ]);
 
@@ -406,10 +455,6 @@ class RolePermissionSeeder extends Seeder
         |--------------------------------------------------------------------------
         | MEMBER ROLE
         |--------------------------------------------------------------------------
-        |
-        | Member memperoleh seluruh hak user ditambah benefit khusus
-        | membership.
-        |
         */
 
         $memberRole = Role::query()
@@ -427,12 +472,18 @@ class RolePermissionSeeder extends Seeder
             'customer.security.manage',
             'customer.notifications.view',
             'customer.transactions.view',
+
             'customer.wallet.view',
             'customer.wallet.deposit',
+
             'customer.vouchers.view',
             'customer.vouchers.use',
+
             'customer.membership.view',
             'customer.membership.upgrade',
+            'customer.membership.purchase',
+            'customer.membership.orders.view',
+
             'customer.orders.create',
 
             'member.dashboard.view',
@@ -447,14 +498,8 @@ class RolePermissionSeeder extends Seeder
         | ADMIN ROLE
         |--------------------------------------------------------------------------
         |
-        | Admin mengelola operasional website.
-        |
-        | Admin tidak memperoleh akses ke:
-        | - konfigurasi API global
-        | - role dan permission
-        | - license
-        | - system settings
-        | - backup
+        | Admin hanya mengelola operasional website.
+        | Admin tidak mendapatkan permission Super Admin.
         |
         */
 
@@ -470,22 +515,10 @@ class RolePermissionSeeder extends Seeder
         $adminRole->syncPermissions([
             'admin.dashboard.view',
 
-            /*
-            |--------------------------------------------------------------------------
-            | Categories
-            |--------------------------------------------------------------------------
-            */
-
             'categories.view',
             'categories.create',
             'categories.update',
             'categories.delete',
-
-            /*
-            |--------------------------------------------------------------------------
-            | Games
-            |--------------------------------------------------------------------------
-            */
 
             'games.view',
             'games.create',
@@ -493,35 +526,17 @@ class RolePermissionSeeder extends Seeder
             'games.delete',
             'games.sync',
 
-            /*
-            |--------------------------------------------------------------------------
-            | Products
-            |--------------------------------------------------------------------------
-            */
-
             'products.view',
             'products.create',
             'products.update',
             'products.delete',
             'products.sync',
 
-            /*
-            |--------------------------------------------------------------------------
-            | Supplier Products
-            |--------------------------------------------------------------------------
-            */
-
             'supplier-products.view',
             'supplier-products.create',
             'supplier-products.update',
             'supplier-products.delete',
             'supplier-products.map',
-
-            /*
-            |--------------------------------------------------------------------------
-            | Transactions
-            |--------------------------------------------------------------------------
-            */
 
             'transactions.view',
             'transactions.update',
@@ -530,23 +545,11 @@ class RolePermissionSeeder extends Seeder
             'transactions.retry',
             'transactions.refund',
 
-            /*
-            |--------------------------------------------------------------------------
-            | Payments
-            |--------------------------------------------------------------------------
-            */
-
             'payments.view',
             'payments.create',
             'payments.update',
             'payments.delete',
             'payments.test-connection',
-
-            /*
-            |--------------------------------------------------------------------------
-            | Vouchers
-            |--------------------------------------------------------------------------
-            */
 
             'vouchers.view',
             'vouchers.create',
@@ -554,72 +557,44 @@ class RolePermissionSeeder extends Seeder
             'vouchers.delete',
             'vouchers.toggle',
 
-            /*
-            |--------------------------------------------------------------------------
-            | Promo Campaigns
-            |--------------------------------------------------------------------------
-            */
-
             'promos.view',
             'promos.create',
             'promos.update',
             'promos.delete',
             'promos.toggle',
 
-            /*
-            |--------------------------------------------------------------------------
-            | Member Upgrade Requests
-            |--------------------------------------------------------------------------
-            */
+            'membership-plans.view',
+            'membership-plans.create',
+            'membership-plans.update',
+            'membership-plans.delete',
+            'membership-plans.toggle',
+
+            'membership-orders.view',
+            'membership-orders.sync-midtrans',
+
+            'members.view',
+            'members.update',
 
             'member-upgrades.view',
             'member-upgrades.review',
 
-            /*
-            |--------------------------------------------------------------------------
-            | CMS
-            |--------------------------------------------------------------------------
-            */
+            'wallet-deposits.view',
 
             'cms.view',
             'cms.manage',
-
-            /*
-            |--------------------------------------------------------------------------
-            | Media
-            |--------------------------------------------------------------------------
-            */
 
             'media.view',
             'media.upload',
             'media.update',
             'media.delete',
 
-            /*
-            |--------------------------------------------------------------------------
-            | Blogs
-            |--------------------------------------------------------------------------
-            */
-
             'blogs.view',
             'blogs.create',
             'blogs.update',
             'blogs.delete',
 
-            /*
-            |--------------------------------------------------------------------------
-            | Customers
-            |--------------------------------------------------------------------------
-            */
-
             'customers.view',
             'customers.update',
-
-            /*
-            |--------------------------------------------------------------------------
-            | Reports
-            |--------------------------------------------------------------------------
-            */
 
             'reports.view',
             'reports.export',
@@ -630,8 +605,10 @@ class RolePermissionSeeder extends Seeder
         | SUPER ADMIN ROLE
         |--------------------------------------------------------------------------
         |
-        | Super admin memperoleh seluruh permission aplikasi,
-        | termasuk seluruh permission admin.
+        | Super Admin memperoleh seluruh permission aplikasi.
+        | Ini sesuai target bahwa Super Admin memiliki full control,
+        | termasuk Admin Management, License System, Global Settings,
+        | API Settings, Monitoring, Logs, Backup, dan Security.
         |
         */
 
@@ -653,9 +630,6 @@ class RolePermissionSeeder extends Seeder
                 ->get()
         );
 
-        /**
-         * Bersihkan kembali cache setelah seluruh perubahan selesai.
-         */
         app(PermissionRegistrar::class)
             ->forgetCachedPermissions();
     }

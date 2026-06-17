@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\MidtransSnapChannel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -55,9 +56,52 @@ class PaymentMethod extends Model
     /**
      * Filter metode pembayaran aktif.
      */
-    public function scopeActive(Builder $query): Builder
+    public function scopeActive(
+        Builder $query
+    ): Builder {
+        return $query->where(
+            'is_active',
+            true
+        );
+    }
+
+    /**
+     * Memeriksa apakah metode pembayaran menggunakan Midtrans.
+     */
+    public function isMidtrans(): bool
     {
-        return $query->where('is_active', true);
+        return strtolower(
+            trim(
+                (string) $this->provider
+            )
+        ) === 'midtrans';
+    }
+
+    /**
+     * Memeriksa apakah provider_code dapat dipakai pada popup Snap.
+     *
+     * Method ini dipakai oleh katalog checkout, service transaksi,
+     * dan admin panel agar metode yang belum didukung tidak tampil
+     * sebagai pilihan customer.
+     */
+    public function hasSupportedMidtransSnapChannel(): bool
+    {
+        return $this->isMidtrans()
+            && MidtransSnapChannel::supports(
+                $this->provider_code
+            );
+    }
+
+    /**
+     * Mengambil channel Snap resmi untuk kebutuhan audit atau debug.
+     */
+    public function resolvedMidtransSnapChannel(): ?string
+    {
+        return $this->isMidtrans()
+            ? MidtransSnapChannel::resolve(
+                $this->provider_code
+            )
+            : null;
     }
 
     /**
@@ -65,7 +109,9 @@ class PaymentMethod extends Model
      */
     public function transactions(): HasMany
     {
-        return $this->hasMany(Transaction::class);
+        return $this->hasMany(
+            Transaction::class
+        );
     }
 
     /**
@@ -73,7 +119,9 @@ class PaymentMethod extends Model
      */
     public function payments(): HasMany
     {
-        return $this->hasMany(Payment::class);
+        return $this->hasMany(
+            Payment::class
+        );
     }
 
     /**
@@ -82,9 +130,16 @@ class PaymentMethod extends Model
     public function calculateFee(
         float $transactionAmount
     ): float {
-        if ($this->fee_type === 'percentage') {
+        if (
+            $this->fee_type === 'percentage'
+        ) {
             return round(
-                $transactionAmount * ((float) $this->fee_amount / 100),
+                $transactionAmount
+                    * (
+                        (float) $this->fee_amount
+                        /
+                        100
+                    ),
                 2
             );
         }
@@ -97,15 +152,32 @@ class PaymentMethod extends Model
      */
     public function groupLabel(): string
     {
-        return match ($this->group_name) {
-            'qris' => 'QRIS',
-            'ewallet' => 'E-Wallet',
-            'virtual_account' => 'Virtual Account',
-            'retail' => 'Retail Outlet',
-            'manual' => 'Manual Transfer',
-            default => ucfirst(
-                str_replace('_', ' ', $this->group_name)
-            ),
+        return match (
+            $this->group_name
+        ) {
+            'qris' =>
+                'QRIS',
+
+            'ewallet' =>
+                'E-Wallet',
+
+            'virtual_account' =>
+                'Virtual Account',
+
+            'retail' =>
+                'Retail Outlet',
+
+            'manual' =>
+                'Manual Transfer',
+
+            default =>
+                ucfirst(
+                    str_replace(
+                        '_',
+                        ' ',
+                        $this->group_name
+                    )
+                ),
         };
     }
 
@@ -114,7 +186,9 @@ class PaymentMethod extends Model
      */
     public function feeLabel(): string
     {
-        if ($this->fee_type === 'percentage') {
+        if (
+            $this->fee_type === 'percentage'
+        ) {
             return number_format(
                 (float) $this->fee_amount,
                 2,

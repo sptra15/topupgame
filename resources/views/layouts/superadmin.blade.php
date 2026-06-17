@@ -17,6 +17,12 @@
         {{ $title ?? 'Super Admin Panel - IBAYSTORE' }}
     </title>
 
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+    </style>
+
     @vite([
         'resources/css/app.css',
         'resources/js/app.js'
@@ -65,7 +71,11 @@
             {{-- =================================================
                 MAIN CONTENT
             ================================================== --}}
-            <main class="app-page w-full max-w-full overflow-x-hidden px-4 pb-28 pt-5 sm:px-5 lg:px-7 lg:pb-8 lg:pt-7">
+            <main
+                :class="mobileBottomNavVisible
+                    ? 'pb-28'
+                    : 'pb-6'"
+                class="app-page w-full max-w-full overflow-x-hidden px-4 pt-5 transition-[padding] duration-300 sm:px-5 lg:px-7 lg:pb-8 lg:pt-7">
 
                 <div class="app-page-container">
 
@@ -89,6 +99,8 @@
     ========================================================== --}}
     <x-ui.sweetalert-session />
 
+    @stack('scripts')
+
     <script>
         function superadminLayoutManager()
         {
@@ -97,6 +109,15 @@
                     false,
 
                 mobileSidebarOpen:
+                    false,
+
+                mobileBottomNavVisible:
+                    false,
+
+                mobileScrollHideTimer:
+                    null,
+
+                mobileScrollListenerRegistered:
                     false,
 
                 openGroups: {
@@ -128,6 +149,8 @@
                         'true';
 
                     this.openActiveRouteGroup();
+
+                    this.initializeMobileScrollMenu();
                 },
 
                 toggleDesktopSidebar()
@@ -148,6 +171,9 @@
                     this.mobileSidebarOpen =
                         true;
 
+                    this.mobileBottomNavVisible =
+                        false;
+
                     document
                         .body
                         .classList
@@ -167,6 +193,8 @@
                         .remove(
                             'overflow-hidden'
                         );
+
+                    this.hideMobileBottomNavSoon();
                 },
 
                 toggleGroup(group)
@@ -207,6 +235,121 @@
                         this.openGroups[group] =
                             true;
                     }
+                },
+
+                initializeMobileScrollMenu()
+                {
+                    if (
+                        this.mobileScrollListenerRegistered
+                    ) {
+                        return;
+                    }
+
+                    this.mobileScrollListenerRegistered =
+                        true;
+
+                    this.mobileBottomNavVisible =
+                        false;
+
+                    window.addEventListener(
+                        'scroll',
+                        () => {
+                            this.handleMobileScroll();
+                        },
+                        {
+                            passive:
+                                true,
+                        }
+                    );
+
+                    window.addEventListener(
+                        'touchmove',
+                        () => {
+                            this.handleMobileScroll();
+                        },
+                        {
+                            passive:
+                                true,
+                        }
+                    );
+
+                    window.addEventListener(
+                        'resize',
+                        () => {
+                            this.handleMobileResize();
+                        },
+                        {
+                            passive:
+                                true,
+                        }
+                    );
+                },
+
+                handleMobileScroll()
+                {
+                    if (
+                        window.innerWidth >=
+                        1024
+                    ) {
+                        this.mobileBottomNavVisible =
+                            false;
+
+                        return;
+                    }
+
+                    if (
+                        this.mobileSidebarOpen
+                    ) {
+                        this.mobileBottomNavVisible =
+                            false;
+
+                        return;
+                    }
+
+                    this.mobileBottomNavVisible =
+                        true;
+
+                    this.hideMobileBottomNavSoon();
+                },
+
+                handleMobileResize()
+                {
+                    if (
+                        window.innerWidth >=
+                        1024
+                    ) {
+                        this.mobileBottomNavVisible =
+                            false;
+
+                        return;
+                    }
+
+                    this.mobileBottomNavVisible =
+                        false;
+                },
+
+                hideMobileBottomNavSoon()
+                {
+                    if (
+                        this.mobileScrollHideTimer
+                    ) {
+                        clearTimeout(
+                            this.mobileScrollHideTimer
+                        );
+                    }
+
+                    this.mobileScrollHideTimer =
+                        setTimeout(
+                            () => {
+                                if (
+                                    ! this.mobileSidebarOpen
+                                ) {
+                                    this.mobileBottomNavVisible =
+                                        false;
+                                }
+                            },
+                            1200
+                        );
                 },
             };
         }

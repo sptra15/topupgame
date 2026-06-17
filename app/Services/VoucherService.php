@@ -41,15 +41,30 @@ class VoucherService
         );
 
         /**
-         * Voucher boleh dikosongkan.
+         * Voucher bersifat opsional.
+         *
+         * Checkout tetap dapat berjalan ketika kode voucher kosong.
          */
-        if ($normalizedCode === '') {
+        if (
+            $normalizedCode
+            ===
+            ''
+        ) {
             return [
-                'voucher' => null,
-                'discount_amount' => 0,
-                'identity_type' => null,
-                'identity_key' => null,
-                'guest_email' => null,
+                'voucher' =>
+                    null,
+
+                'discount_amount' =>
+                    0,
+
+                'identity_type' =>
+                    null,
+
+                'identity_key' =>
+                    null,
+
+                'guest_email' =>
+                    null,
             ];
         }
 
@@ -59,6 +74,12 @@ class VoucherService
                 $normalizedCode
             );
 
+        /**
+         * Lock digunakan saat checkout final untuk mencegah
+         * penggunaan kuota terakhir secara bersamaan.
+         *
+         * Preview voucher tidak perlu memakai lock.
+         */
         if ($lockForUpdate) {
             $query->lockForUpdate();
         }
@@ -87,13 +108,17 @@ class VoucherService
         }
 
         $this->validateAudience(
-            voucher: $voucher,
-            user: $user,
+            voucher:
+                $voucher,
+
+            user:
+                $user,
         );
 
         if (
             $subtotal
-            < (float) $voucher->min_purchase
+            <
+            (float) $voucher->min_purchase
         ) {
             throw ValidationException::withMessages([
                 'voucher_code' =>
@@ -109,10 +134,23 @@ class VoucherService
         }
 
         $identity = $this->resolveIdentity(
-            user: $user,
-            customerEmail: $customerEmail,
+            user:
+                $user,
+
+            customerEmail:
+                $customerEmail,
         );
 
+        /**
+         * Periksa apakah voucher sudah pernah dipakai oleh identitas
+         * customer yang sama.
+         *
+         * Akun login memakai identity_key stabil:
+         *
+         * user:{id}
+         *
+         * walaupun status akun berubah dari regular menjadi member.
+         */
         $alreadyUsed = VoucherRedemption::query()
             ->where(
                 'voucher_id',
@@ -152,10 +190,10 @@ class VoucherService
     }
 
     /**
-     * Menyimpan histori redemption.
+     * Menyimpan histori redemption voucher.
      *
-     * Jalankan method ini dalam database transaction
-     * yang sama dengan pembuatan transaksi.
+     * Jalankan method ini di dalam database transaction yang sama
+     * dengan pembuatan transaksi top up.
      *
      * @param array{
      *     voucher: Voucher|null,
@@ -172,43 +210,74 @@ class VoucherService
         Transaction $transaction,
         ?User $user
     ): void {
-        $voucher = $evaluation['voucher'];
+        $voucher = $evaluation[
+            'voucher'
+        ];
 
+        /**
+         * Tidak perlu mencatat redemption jika customer tidak
+         * menggunakan voucher.
+         */
         if (! $voucher instanceof Voucher) {
             return;
         }
 
         try {
-            VoucherRedemption::query()->create([
-                'voucher_id' =>
-                    $voucher->id,
+            VoucherRedemption::query()
+                ->create([
+                    'voucher_id' =>
+                        $voucher->id,
 
-                'transaction_id' =>
-                    $transaction->id,
+                    'transaction_id' =>
+                        $transaction->id,
 
-                'user_id' =>
-                    $user?->id,
+                    'user_id' =>
+                        $user?->id,
 
-                'identity_type' =>
-                    $evaluation['identity_type'],
+                    'identity_type' =>
+                        $evaluation[
+                            'identity_type'
+                        ],
 
-                'identity_key' =>
-                    $evaluation['identity_key'],
+                    'identity_key' =>
+                        $evaluation[
+                            'identity_key'
+                        ],
 
-                'guest_email' =>
-                    $evaluation['guest_email'],
+                    'guest_email' =>
+                        $evaluation[
+                            'guest_email'
+                        ],
 
-                'discount_amount' =>
-                    $evaluation['discount_amount'],
+                    'discount_amount' =>
+                        $evaluation[
+                            'discount_amount'
+                        ],
 
-                'redeemed_at' =>
-                    now(),
-            ]);
+                    'redeemed_at' =>
+                        now(),
+                ]);
 
             $voucher->increment(
                 'used_count'
             );
-        } catch (QueryException $exception) {
+        } catch (
+            QueryException $exception
+        ) {
+            /**
+             * PostgreSQL memakai SQLSTATE 23505 untuk unique violation.
+             *
+             * Unique constraint menjadi lapisan keamanan tambahan
+             * apabila dua request checkout masuk hampir bersamaan.
+             */
+            if (
+                (string) $exception->getCode()
+                !==
+                '23505'
+            ) {
+                throw $exception;
+            }
+
             throw ValidationException::withMessages([
                 'voucher_code' =>
                     'Voucher ini sudah pernah digunakan oleh customer tersebut.',
@@ -217,7 +286,14 @@ class VoucherService
     }
 
     /**
-     * Memastikan voucher sesuai target customer.
+     * Memastikan voucher sesuai dengan target customer.
+     *
+     * Audience:
+     *
+     * - all    : guest, user login, dan member
+     * - guest  : hanya pengunjung tanpa login
+     * - user   : seluruh akun login, termasuk member
+     * - member : hanya akun dengan membership aktif
      *
      * @throws ValidationException
      */
@@ -227,8 +303,10 @@ class VoucherService
     ): void {
         if (
             $voucher->audience
-            === Voucher::AUDIENCE_GUEST
-            && $user !== null
+            ===
+            Voucher::AUDIENCE_GUEST
+            &&
+            $user !== null
         ) {
             throw ValidationException::withMessages([
                 'voucher_code' =>
@@ -238,8 +316,10 @@ class VoucherService
 
         if (
             $voucher->audience
-            === Voucher::AUDIENCE_USER
-            && $user === null
+            ===
+            Voucher::AUDIENCE_USER
+            &&
+            $user === null
         ) {
             throw ValidationException::withMessages([
                 'voucher_code' =>
@@ -249,10 +329,13 @@ class VoucherService
 
         if (
             $voucher->audience
-            === Voucher::AUDIENCE_MEMBER
-            && (
+            ===
+            Voucher::AUDIENCE_MEMBER
+            &&
+            (
                 $user === null
-                || ! $user->isMemberActive()
+                ||
+                ! $user->isMemberActive()
             )
         ) {
             throw ValidationException::withMessages([
@@ -262,13 +345,19 @@ class VoucherService
         }
 
         /**
-         * Super admin hanya membuka customer dashboard
-         * sebagai mode preview.
+         * Super admin hanya membuka dashboard customer untuk preview.
+         *
+         * Voucher member tidak boleh digunakan oleh super admin
+         * melalui mode preview.
          */
         if (
             $voucher->audience
-            === Voucher::AUDIENCE_MEMBER
-            && $user?->hasRole('super_admin')
+            ===
+            Voucher::AUDIENCE_MEMBER
+            &&
+            $user?->hasRole(
+                'super_admin'
+            )
         ) {
             throw ValidationException::withMessages([
                 'voucher_code' =>
@@ -278,39 +367,52 @@ class VoucherService
     }
 
     /**
-     * Menentukan identitas customer.
+     * Menentukan identitas customer untuk pembatasan penggunaan voucher.
      *
      * Guest:
+     *
      * guest:email@example.com
      *
-     * User:
+     * Akun login regular:
+     *
      * user:15
      *
-     * Member:
-     * member:27
+     * Akun login member:
+     *
+     * user:15
+     *
+     * Identity key akun login harus stabil agar voucher tidak dapat
+     * digunakan ulang setelah akun upgrade menjadi member.
+     *
+     * identity_type tetap mencatat apakah voucher dipakai ketika akun
+     * berstatus regular user atau member.
      *
      * @return array{
      *     identity_type: string,
      *     identity_key: string,
      *     guest_email: string|null
      * }
+     *
+     * @throws ValidationException
      */
     private function resolveIdentity(
         ?User $user,
         string $customerEmail
     ): array {
         if ($user !== null) {
-            $identityType = $user->isMemberActive()
-                ? 'member'
-                : VoucherRedemption::IDENTITY_USER;
-
             return [
                 'identity_type' =>
-                    $identityType,
+                    $user->isMemberActive()
+                        ? VoucherRedemption::IDENTITY_MEMBER
+                        : VoucherRedemption::IDENTITY_USER,
 
+                /**
+                 * Jangan mengubah identity_key menjadi member:{id}.
+                 *
+                 * Identitas akun login harus selalu stabil.
+                 */
                 'identity_key' =>
-                    $identityType
-                    .':'
+                    'user:'
                     .$user->id,
 
                 'guest_email' =>
@@ -323,6 +425,17 @@ class VoucherService
                 $customerEmail
             )
         );
+
+        if (
+            $normalizedEmail
+            ===
+            ''
+        ) {
+            throw ValidationException::withMessages([
+                'customer_email' =>
+                    'Email wajib diisi untuk menggunakan voucher sebagai guest.',
+            ]);
+        }
 
         return [
             'identity_type' =>

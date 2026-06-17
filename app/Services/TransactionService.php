@@ -9,551 +9,522 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
+use App\Support\MidtransSnapChannel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class TransactionService
 {
-    /**
-     * Service dan repository di-inject otomatis oleh Laravel.
-     */
     public function __construct(
         private readonly TransactionRepositoryInterface $transactionRepository,
         private readonly VoucherService $voucherService,
         private readonly ProductPricingService $productPricingService,
+        private readonly WalletCheckoutService $walletCheckoutService,
     ) {
     }
 
     /**
-     * Membuat transaksi checkout guest atau user login.
+     * Membuat transaksi checkout untuk guest atau customer login.
      *
      * @param array<string, mixed> $payload
      *
-     * @throws ValidationException
+     * @throws Throwable
      */
-    public function createCheckout(
-        array $payload,
-        ?User $user = null
-    ): Transaction {
-        return DB::transaction(
-            function () use (
-                $payload,
-                $user
-            ): Transaction {
-                $product = Product::query()
-                    ->with([
-                        'game.category',
-                    ])
-                    ->whereKey(
-                        $payload['product_id']
-                    )
-                    ->where(
-                        'is_active',
-                        true
-                    )
-                    ->first();
+    public function createCheckout(array $payload, ?User $user = null): Transaction
+    {
+        return DB::transaction(function () use ($payload, $user): Transaction {
+            $product = $this->resolveProduct((int) $payload['product_id']);
 
-                if (! $product) {
-                    throw ValidationException::withMessages([
-                        'product_id' =>
-                            'Produk tidak ditemukan atau sedang tidak aktif.',
-                    ]);
-                }
+            $resolvedPrice = $this->productPricingService->resolveForUser(
+                product: $product,
+                user: $user,
+            );
 
-                if (
-                    ! $product->game
-                    || ! $product->game->is_active
-                ) {
-                    throw ValidationException::withMessages([
-                        'product_id' =>
-                            'Game untuk produk ini sedang tidak aktif.',
-                    ]);
-                }
+            $price = $resolvedPrice['price'];
+            $priceType = (string) $resolvedPrice['price_type'];
+            $isMemberPrice = (bool) $resolvedPrice['is_member_price'];
 
-                if (
-                    ! $product->game->category
-                    || ! $product->game->category->is_active
-                ) {
-                    throw ValidationException::withMessages([
-                        'product_id' =>
-                            'Kategori game sedang tidak aktif.',
-                    ]);
-                }
+            $this->validateServerId(
+                product: $product,
+                payload: $payload,
+            );
 
-                /**
-                 * Pemilihan harga terpusat:
-                 * - guest / user → regular
-                 * - member aktif → member jika tersedia
-                 * - fallback → regular
-                 */
-                $resolvedPrice = $this
-                    ->productPricingService
-                    ->resolveForUser(
-                        product:
-                            $product,
+            $customerEmail = Str::lower(
+                trim((string) $payload['customer_email'])
+            );
 
-                        user:
-                            $user,
-                    );
+            $isWalletPayment = $this->isWalletPayment($payload);
 
-                $price = $resolvedPrice[
-                    'price'
-                ];
+            if ($isWalletPayment) {
+                $this->validateWalletCustomer($user);
+            }
 
-                $priceType = $resolvedPrice[
-                    'price_type'
-                ];
-
-                $isMemberPrice = $resolvedPrice[
-                    'is_member_price'
-                ];
-
-                $paymentMethod = PaymentMethod::query()
-                    ->active()
-                    ->whereKey(
-                        $payload['payment_method_id']
-                    )
-                    ->first();
-
-                if (! $paymentMethod) {
-                    throw ValidationException::withMessages([
-                        'payment_method_id' =>
-                            'Metode pembayaran tidak ditemukan atau sedang tidak aktif.',
-                    ]);
-                }
-
-                $this->validateServerId(
-                    product:
-                        $product,
-
-                    payload:
-                        $payload,
+            $paymentMethod = $isWalletPayment
+                ? null
+                : $this->resolvePaymentMethod(
+                    (int) $payload['payment_method_id']
                 );
 
-                $customerEmail = Str::lower(
-                    trim(
-                        (string) $payload[
-                            'customer_email'
-                        ]
-                    )
-                );
+            $subtotal = (float) $price->selling_price;
 
-                $subtotal = (float) $price
-                    ->selling_price;
-
+            if ($paymentMethod instanceof PaymentMethod) {
                 $this->validatePaymentLimit(
-                    paymentMethod:
-                        $paymentMethod,
-
-                    subtotal:
-                        $subtotal,
+                    paymentMethod: $paymentMethod,
+                    subtotal: $subtotal,
                 );
-
-                $adminFee = $paymentMethod
-                    ->calculateFee(
-                        $subtotal
-                    );
-
-                /**
-                 * Voucher tetap opsional.
-                 */
-                $voucherEvaluation = $this
-                    ->voucherService
-                    ->evaluate(
-                        voucherCode:
-                            $payload['voucher_code']
-                            ?? null,
-
-                        user:
-                            $user,
-
-                        customerEmail:
-                            $customerEmail,
-
-                        subtotal:
-                            $subtotal,
-
-                        lockForUpdate:
-                            true,
-                    );
-
-                $voucher = $voucherEvaluation[
-                    'voucher'
-                ];
-
-                $discountAmount = (float) (
-                    $voucherEvaluation[
-                        'discount_amount'
-                    ]
-                    ?? 0
-                );
-
-                $netProductAmount = max(
-                    $subtotal
-                    - $discountAmount,
-                    0
-                );
-
-                $totalPrice = max(
-                    $netProductAmount
-                    + $adminFee,
-                    0
-                );
-
-                $expiresAt = now()
-                    ->addHours(24);
-
-                $transaction = $this
-                    ->transactionRepository
-                    ->createWithPayment(
-                        transactionData: [
-                            'invoice_code' =>
-                                $this->generateInvoiceCode(),
-
-                            'guest_token' =>
-                                Str::random(64),
-
-                            'user_id' =>
-                                $user?->id,
-
-                            'game_id' =>
-                                $product->game_id,
-
-                            'product_id' =>
-                                $product->id,
-
-                            'payment_method_id' =>
-                                $paymentMethod->id,
-
-                            'voucher_id' =>
-                                $voucher?->id,
-
-                            'voucher_code' =>
-                                $voucher?->code,
-
-                            'player_id' =>
-                                trim(
-                                    (string) $payload[
-                                        'player_id'
-                                    ]
-                                ),
-
-                            'server_id' =>
-                                filled(
-                                    $payload[
-                                        'server_id'
-                                    ]
-                                    ?? null
-                                )
-                                    ? trim(
-                                        (string) $payload[
-                                            'server_id'
-                                        ]
-                                    )
-                                    : null,
-
-                            'customer_email' =>
-                                $customerEmail,
-
-                            'subtotal' =>
-                                $subtotal,
-
-                            'admin_fee' =>
-                                $adminFee,
-
-                            'discount_amount' =>
-                                $discountAmount,
-
-                            'total_price' =>
-                                $totalPrice,
-
-                            'status' =>
-                                Transaction::STATUS_PENDING,
-
-                            'payment_method_code' =>
-                                $paymentMethod->code,
-
-                            'payment_url' =>
-                                null,
-
-                            'metadata_json' => [
-                                'customer' => [
-                                    'user_id' =>
-                                        $user?->id,
-
-                                    'membership_status' =>
-                                        $user?->membership_status
-                                        ?? 'guest',
-
-                                    'is_member_price' =>
-                                        $isMemberPrice,
-                                ],
-
-                                'game' => [
-                                    'id' =>
-                                        $product->game->id,
-
-                                    'name' =>
-                                        $product->game->name,
-
-                                    'slug' =>
-                                        $product->game->slug,
-
-                                    'icon' =>
-                                        $product->game->icon,
-                                ],
-
-                                'product' => [
-                                    'id' =>
-                                        $product->id,
-
-                                    'sku' =>
-                                        $product->sku,
-
-                                    'provider_sku' =>
-                                        $product->provider_sku,
-
-                                    'name' =>
-                                        $product->name,
-
-                                    'description' =>
-                                        $product->description,
-                                ],
-
-                                'price' => [
-                                    'price_type' =>
-                                        $priceType,
-
-                                    'is_member_price' =>
-                                        $isMemberPrice,
-
-                                    'cost_price' =>
-                                        (float) $price
-                                            ->cost_price,
-
-                                    'selling_price' =>
-                                        $subtotal,
-
-                                    'original_price' =>
-                                        $price
-                                            ->original_price
-                                            ? (float) $price
-                                                ->original_price
-                                            : null,
-                                ],
-
-                                'payment_method' => [
-                                    'id' =>
-                                        $paymentMethod->id,
-
-                                    'code' =>
-                                        $paymentMethod->code,
-
-                                    'name' =>
-                                        $paymentMethod->name,
-
-                                    'provider' =>
-                                        $paymentMethod->provider,
-
-                                    'provider_code' =>
-                                        $paymentMethod->provider_code,
-
-                                    'fee_type' =>
-                                        $paymentMethod->fee_type,
-
-                                    'fee_amount' =>
-                                        (float) $paymentMethod
-                                            ->fee_amount,
-                                ],
-
-                                'voucher' =>
-                                    $this->voucherSnapshot(
-                                        voucher:
-                                            $voucher,
-
-                                        discountAmount:
-                                            $discountAmount,
-                                    ),
-                            ],
-
-                            'expires_at' =>
-                                $expiresAt,
-                        ],
-
-                        paymentData: [
-                            'payment_method_id' =>
-                                $paymentMethod->id,
-
-                            'provider' =>
-                                $paymentMethod->provider,
-
-                            'provider_reference' =>
-                                null,
-
-                            'provider_transaction_id' =>
-                                null,
-
-                            'status' =>
-                                Payment::STATUS_PENDING,
-
-                            'amount' =>
-                                $netProductAmount,
-
-                            'fee_amount' =>
-                                $adminFee,
-
-                            'total_amount' =>
-                                $totalPrice,
-
-                            'payment_url' =>
-                                null,
-
-                            'metadata_json' => [
-                                'payment_method_code' =>
-                                    $paymentMethod->code,
-
-                                'provider_code' =>
-                                    $paymentMethod->provider_code,
-
-                                'price_type' =>
-                                    $priceType,
-
-                                'is_member_price' =>
-                                    $isMemberPrice,
-
-                                'subtotal_before_discount' =>
-                                    $subtotal,
-
-                                'discount_amount' =>
-                                    $discountAmount,
-
-                                'voucher_code' =>
-                                    $voucher?->code,
-                            ],
-
-                            'expired_at' =>
-                                $expiresAt,
-                        ],
-
-                        logData: [
-                            'event' =>
-                                'transaction_created',
-
-                            'from_status' =>
-                                null,
-
-                            'to_status' =>
-                                Transaction::STATUS_PENDING,
-
-                            'message' =>
-                                $this->transactionCreatedMessage(
-                                    voucher:
-                                        $voucher,
-
-                                    isMemberPrice:
-                                        $isMemberPrice,
-                                ),
-
-                            'context_json' => [
-                                'payment_status' =>
-                                    Payment::STATUS_PENDING,
-
-                                'price_type' =>
-                                    $priceType,
-
-                                'is_member_price' =>
-                                    $isMemberPrice,
-
-                                'voucher_code' =>
-                                    $voucher?->code,
-
-                                'discount_amount' =>
-                                    $discountAmount,
-                            ],
-                        ],
-                    );
-
-                $this
-                    ->voucherService
-                    ->recordRedemption(
-                        evaluation:
-                            $voucherEvaluation,
-
-                        transaction:
-                            $transaction,
-
-                        user:
-                            $user,
-                    );
-
-                return $transaction->fresh([
-                    'game.category',
-                    'product',
-                    'paymentMethod',
-                    'payment',
-                    'voucher',
-                    'voucherRedemption',
-                    'logs',
+            }
+
+            $adminFee = $paymentMethod instanceof PaymentMethod
+                ? $paymentMethod->calculateFee($subtotal)
+                : 0;
+
+            $voucherEvaluation = $this->voucherService->evaluate(
+                voucherCode: $payload['voucher_code'] ?? null,
+                user: $user,
+                customerEmail: $customerEmail,
+                subtotal: $subtotal,
+                lockForUpdate: true,
+            );
+
+            $voucher = $voucherEvaluation['voucher'];
+            $discountAmount = (float) ($voucherEvaluation['discount_amount'] ?? 0);
+            $netProductAmount = max($subtotal - $discountAmount, 0);
+            $totalPrice = max($netProductAmount + $adminFee, 0);
+
+            if ($totalPrice <= 0) {
+                throw ValidationException::withMessages([
+                    'voucher_code' =>
+                        'Total transaksi setelah diskon harus lebih besar dari Rp0.',
                 ]);
             }
-        );
+
+            $expiresAt = now()->addHours(24);
+
+            $transactionData = $this->buildTransactionData(
+                product: $product,
+                user: $user,
+                voucher: $voucher,
+                paymentMethod: $paymentMethod,
+                customerEmail: $customerEmail,
+                playerId: trim((string) $payload['player_id']),
+                serverId: filled($payload['server_id'] ?? null)
+                    ? trim((string) $payload['server_id'])
+                    : null,
+                subtotal: $subtotal,
+                adminFee: $adminFee,
+                discountAmount: $discountAmount,
+                totalPrice: $totalPrice,
+                priceType: $priceType,
+                isMemberPrice: $isMemberPrice,
+                costPrice: (float) $price->cost_price,
+                originalPrice: $price->original_price !== null
+                    ? (float) $price->original_price
+                    : null,
+                isWalletPayment: $isWalletPayment,
+                expiresAt: $expiresAt,
+            );
+
+            if ($isWalletPayment) {
+                $transaction = $this->createWalletTransaction(
+                    transactionData: $transactionData,
+                    voucher: $voucher,
+                    isMemberPrice: $isMemberPrice,
+                    voucherEvaluation: $voucherEvaluation,
+                    user: $user,
+                );
+
+                $transaction = $this->walletCheckoutService->pay(
+                    transaction: $transaction,
+                    user: $user,
+                );
+
+                return $this->loadCheckoutDetail($transaction);
+            }
+
+            $transaction = $this->transactionRepository->createWithPayment(
+                transactionData: $transactionData,
+                paymentData: $this->buildPaymentData(
+                    paymentMethod: $paymentMethod,
+                    netProductAmount: $netProductAmount,
+                    adminFee: $adminFee,
+                    totalPrice: $totalPrice,
+                    priceType: $priceType,
+                    isMemberPrice: $isMemberPrice,
+                    subtotal: $subtotal,
+                    discountAmount: $discountAmount,
+                    voucher: $voucher,
+                    expiresAt: $expiresAt,
+                ),
+                logData: $this->buildTransactionCreatedLog(
+                    voucher: $voucher,
+                    isMemberPrice: $isMemberPrice,
+                    paymentMethodCode: $paymentMethod->code,
+                    paymentStatus: Payment::STATUS_PENDING,
+                ),
+            );
+
+            $this->voucherService->recordRedemption(
+                evaluation: $voucherEvaluation,
+                transaction: $transaction,
+                user: $user,
+            );
+
+            return $this->loadCheckoutDetail($transaction);
+        });
     }
 
-    /**
-     * Mengambil transaksi guest menggunakan invoice dan token.
-     */
     public function findGuestTransaction(
         string $invoiceCode,
         string $guestToken
     ): ?Transaction {
-        return $this
-            ->transactionRepository
-            ->findByInvoiceAndGuestToken(
-                invoiceCode:
-                    $invoiceCode,
-
-                guestToken:
-                    $guestToken,
-            );
+        return $this->transactionRepository->findByInvoiceAndGuestToken(
+            invoiceCode: $invoiceCode,
+            guestToken: $guestToken,
+        );
     }
 
-    /**
-     * Mengambil transaksi publik menggunakan invoice dan email.
-     */
     public function findPublicTransaction(
         string $invoiceCode,
         string $customerEmail
     ): ?Transaction {
-        return $this
-            ->transactionRepository
-            ->findByInvoiceAndEmail(
-                invoiceCode:
-                    $invoiceCode,
-
-                customerEmail:
-                    $customerEmail,
-            );
+        return $this->transactionRepository->findByInvoiceAndEmail(
+            invoiceCode: $invoiceCode,
+            customerEmail: $customerEmail,
+        );
     }
 
     /**
-     * Validasi server ID berdasarkan konfigurasi game.
+     * @throws ValidationException
+     */
+    private function resolveProduct(int $productId): Product
+    {
+        $product = Product::query()
+            ->with(['game.category'])
+            ->whereKey($productId)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $product) {
+            throw ValidationException::withMessages([
+                'product_id' =>
+                    'Produk tidak ditemukan atau sedang tidak aktif.',
+            ]);
+        }
+
+        if (! $product->game || ! $product->game->is_active) {
+            throw ValidationException::withMessages([
+                'product_id' =>
+                    'Game untuk produk ini sedang tidak aktif.',
+            ]);
+        }
+
+        if (! $product->game->category || ! $product->game->category->is_active) {
+            throw ValidationException::withMessages([
+                'product_id' =>
+                    'Kategori game sedang tidak aktif.',
+            ]);
+        }
+
+        return $product;
+    }
+
+    /**
+     * Mengambil payment method aktif dan memastikan channel Snap spesifik
+     * benar-benar didukung sebelum invoice lokal dibuat.
      *
+     * @throws ValidationException
+     */
+    private function resolvePaymentMethod(int $paymentMethodId): PaymentMethod
+    {
+        $paymentMethod = PaymentMethod::query()
+            ->active()
+            ->whereKey($paymentMethodId)
+            ->first();
+
+        if (! $paymentMethod) {
+            throw ValidationException::withMessages([
+                'payment_method_id' =>
+                    'Metode pembayaran tidak ditemukan atau sedang tidak aktif.',
+            ]);
+        }
+
+        if (! $paymentMethod->isMidtrans()) {
+            throw ValidationException::withMessages([
+                'payment_method_id' =>
+                    'Metode pembayaran '
+                    .$paymentMethod->name
+                    .' belum tersedia untuk checkout otomatis.',
+            ]);
+        }
+
+        $providerCode = MidtransSnapChannel::normalize(
+            $paymentMethod->provider_code
+        );
+
+        if (MidtransSnapChannel::isGeneric($providerCode)) {
+            throw ValidationException::withMessages([
+                'payment_method_id' =>
+                    'Provider code '
+                    .$providerCode
+                    .' masih terlalu umum. Gunakan channel Midtrans yang spesifik.',
+            ]);
+        }
+
+        if (! MidtransSnapChannel::supports($providerCode)) {
+            throw ValidationException::withMessages([
+                'payment_method_id' =>
+                    'Metode pembayaran '
+                    .$paymentMethod->name
+                    .' belum didukung oleh konfigurasi Snap Midtrans.',
+            ]);
+        }
+
+        return $paymentMethod;
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function isWalletPayment(array $payload): bool
+    {
+        return Str::lower(
+            trim((string) ($payload['payment_method_code'] ?? ''))
+        ) === Transaction::PAYMENT_METHOD_WALLET;
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function validateWalletCustomer(?User $user): void
+    {
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'payment_method_code' =>
+                    'Saldo wallet hanya dapat digunakan setelah login.',
+            ]);
+        }
+
+        if ($user->hasRole('super_admin')) {
+            throw ValidationException::withMessages([
+                'payment_method_code' =>
+                    'Pembayaran wallet tidak tersedia dalam mode preview super admin.',
+            ]);
+        }
+
+        if (method_exists($user, 'isActive') && ! $user->isActive()) {
+            throw ValidationException::withMessages([
+                'payment_method_code' =>
+                    'Akun Anda sedang tidak aktif. Hubungi customer support.',
+            ]);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $transactionData
+     * @param array<string, mixed> $voucherEvaluation
+     */
+    private function createWalletTransaction(
+        array $transactionData,
+        ?Voucher $voucher,
+        bool $isMemberPrice,
+        array $voucherEvaluation,
+        User $user
+    ): Transaction {
+        $transaction = Transaction::query()->create($transactionData);
+
+        $transaction->logs()->create(
+            $this->buildTransactionCreatedLog(
+                voucher: $voucher,
+                isMemberPrice: $isMemberPrice,
+                paymentMethodCode: Transaction::PAYMENT_METHOD_WALLET,
+                paymentStatus: Transaction::STATUS_PENDING,
+            )
+        );
+
+        $this->voucherService->recordRedemption(
+            evaluation: $voucherEvaluation,
+            transaction: $transaction,
+            user: $user,
+        );
+
+        return $transaction;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildTransactionData(
+        Product $product,
+        ?User $user,
+        ?Voucher $voucher,
+        ?PaymentMethod $paymentMethod,
+        string $customerEmail,
+        string $playerId,
+        ?string $serverId,
+        float $subtotal,
+        float $adminFee,
+        float $discountAmount,
+        float $totalPrice,
+        string $priceType,
+        bool $isMemberPrice,
+        float $costPrice,
+        ?float $originalPrice,
+        bool $isWalletPayment,
+        mixed $expiresAt
+    ): array {
+        $paymentMethodSnapshot = $isWalletPayment
+            ? [
+                'id' => null,
+                'code' => Transaction::PAYMENT_METHOD_WALLET,
+                'name' => 'Saldo Wallet',
+                'provider' => 'internal',
+                'provider_code' => Transaction::PAYMENT_METHOD_WALLET,
+                'fee_type' => 'fixed',
+                'fee_amount' => 0,
+            ]
+            : [
+                'id' => $paymentMethod?->id,
+                'code' => $paymentMethod?->code,
+                'name' => $paymentMethod?->name,
+                'provider' => $paymentMethod?->provider,
+                'provider_code' => $paymentMethod?->provider_code,
+                'fee_type' => $paymentMethod?->fee_type,
+                'fee_amount' => (float) ($paymentMethod?->fee_amount ?? 0),
+            ];
+
+        return [
+            'invoice_code' => $this->generateInvoiceCode(),
+            'guest_token' => Str::random(64),
+            'user_id' => $user?->id,
+            'game_id' => $product->game_id,
+            'product_id' => $product->id,
+            'payment_method_id' => $paymentMethod?->id,
+            'wallet_transaction_id' => null,
+            'voucher_id' => $voucher?->id,
+            'voucher_code' => $voucher?->code,
+            'player_id' => $playerId,
+            'server_id' => $serverId,
+            'customer_email' => $customerEmail,
+            'subtotal' => $subtotal,
+            'admin_fee' => $adminFee,
+            'discount_amount' => $discountAmount,
+            'total_price' => $totalPrice,
+            'status' => Transaction::STATUS_PENDING,
+            'payment_method_code' => $isWalletPayment
+                ? Transaction::PAYMENT_METHOD_WALLET
+                : $paymentMethod?->code,
+            'payment_url' => null,
+            'metadata_json' => [
+                'customer' => [
+                    'user_id' => $user?->id,
+                    'membership_status' => $user?->membership_status ?? 'guest',
+                    'is_member_price' => $isMemberPrice,
+                ],
+                'game' => [
+                    'id' => $product->game->id,
+                    'name' => $product->game->name,
+                    'slug' => $product->game->slug,
+                    'icon' => $product->game->icon,
+                ],
+                'product' => [
+                    'id' => $product->id,
+                    'sku' => $product->sku,
+                    'provider_sku' => $product->provider_sku,
+                    'name' => $product->name,
+                    'description' => $product->description,
+                ],
+                'price' => [
+                    'price_type' => $priceType,
+                    'is_member_price' => $isMemberPrice,
+                    'cost_price' => $costPrice,
+                    'selling_price' => $subtotal,
+                    'original_price' => $originalPrice,
+                ],
+                'payment_method' => $paymentMethodSnapshot,
+                'voucher' => $this->voucherSnapshot(
+                    voucher: $voucher,
+                    discountAmount: $discountAmount,
+                ),
+            ],
+            'expires_at' => $expiresAt,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildPaymentData(
+        PaymentMethod $paymentMethod,
+        float $netProductAmount,
+        float $adminFee,
+        float $totalPrice,
+        string $priceType,
+        bool $isMemberPrice,
+        float $subtotal,
+        float $discountAmount,
+        ?Voucher $voucher,
+        mixed $expiresAt
+    ): array {
+        return [
+            'payment_method_id' => $paymentMethod->id,
+            'provider' => $paymentMethod->provider,
+            'provider_reference' => null,
+            'provider_transaction_id' => null,
+            'status' => Payment::STATUS_PENDING,
+            'amount' => $netProductAmount,
+            'fee_amount' => $adminFee,
+            'total_amount' => $totalPrice,
+            'payment_url' => null,
+            'metadata_json' => [
+                'payment_method_code' => $paymentMethod->code,
+                'provider_code' => $paymentMethod->provider_code,
+                'price_type' => $priceType,
+                'is_member_price' => $isMemberPrice,
+                'subtotal_before_discount' => $subtotal,
+                'discount_amount' => $discountAmount,
+                'voucher_code' => $voucher?->code,
+            ],
+            'expired_at' => $expiresAt,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildTransactionCreatedLog(
+        ?Voucher $voucher,
+        bool $isMemberPrice,
+        string $paymentMethodCode,
+        string $paymentStatus
+    ): array {
+        return [
+            'event' => 'transaction_created',
+            'from_status' => null,
+            'to_status' => Transaction::STATUS_PENDING,
+            'message' => $this->transactionCreatedMessage(
+                voucher: $voucher,
+                isMemberPrice: $isMemberPrice,
+                isWalletPayment: $paymentMethodCode === Transaction::PAYMENT_METHOD_WALLET,
+            ),
+            'context_json' => [
+                'payment_status' => $paymentStatus,
+                'payment_method_code' => $paymentMethodCode,
+                'is_member_price' => $isMemberPrice,
+                'voucher_code' => $voucher?->code,
+            ],
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $payload
      *
      * @throws ValidationException
      */
-    private function validateServerId(
-        Product $product,
-        array $payload
-    ): void {
-        if (
-            $product->game->requires_server
-            && blank(
-                $payload['server_id']
-                ?? null
-            )
-        ) {
+    private function validateServerId(Product $product, array $payload): void
+    {
+        if ($product->game->requires_server && blank($payload['server_id'] ?? null)) {
             throw ValidationException::withMessages([
                 'server_id' =>
                     'Server ID, Zone ID, atau tagline wajib diisi untuk game ini.',
@@ -562,8 +533,6 @@ class TransactionService
     }
 
     /**
-     * Validasi batas payment method.
-     *
      * @throws ValidationException
      */
     private function validatePaymentLimit(
@@ -572,8 +541,7 @@ class TransactionService
     ): void {
         if (
             $paymentMethod->min_amount !== null
-            && $subtotal
-                < (float) $paymentMethod->min_amount
+            && $subtotal < (float) $paymentMethod->min_amount
         ) {
             throw ValidationException::withMessages([
                 'payment_method_id' =>
@@ -585,8 +553,7 @@ class TransactionService
 
         if (
             $paymentMethod->max_amount !== null
-            && $subtotal
-                > (float) $paymentMethod->max_amount
+            && $subtotal > (float) $paymentMethod->max_amount
         ) {
             throw ValidationException::withMessages([
                 'payment_method_id' =>
@@ -598,96 +565,76 @@ class TransactionService
     }
 
     /**
-     * Snapshot voucher untuk histori transaksi.
-     *
      * @return array<string, mixed>|null
      */
-    private function voucherSnapshot(
-        ?Voucher $voucher,
-        float $discountAmount
-    ): ?array {
+    private function voucherSnapshot(?Voucher $voucher, float $discountAmount): ?array
+    {
         if (! $voucher) {
             return null;
         }
 
         return [
-            'id' =>
-                $voucher->id,
-
-            'code' =>
-                $voucher->code,
-
-            'name' =>
-                $voucher->name,
-
-            'audience' =>
-                $voucher->audience,
-
-            'discount_type' =>
-                $voucher->discount_type,
-
-            'discount_value' =>
-                (float) $voucher
-                    ->discount_value,
-
-            'max_discount' =>
-                $voucher->max_discount !== null
-                    ? (float) $voucher
-                        ->max_discount
-                    : null,
-
-            'discount_amount' =>
-                $discountAmount,
+            'id' => $voucher->id,
+            'code' => $voucher->code,
+            'name' => $voucher->name,
+            'audience' => $voucher->audience,
+            'discount_type' => $voucher->discount_type,
+            'discount_value' => (float) $voucher->discount_value,
+            'max_discount' => $voucher->max_discount !== null
+                ? (float) $voucher->max_discount
+                : null,
+            'discount_amount' => $discountAmount,
         ];
     }
 
-    /**
-     * Pesan log transaksi.
-     */
     private function transactionCreatedMessage(
         ?Voucher $voucher,
-        bool $isMemberPrice
+        bool $isMemberPrice,
+        bool $isWalletPayment
     ): string {
-        if (
-            $voucher instanceof Voucher
-            && $isMemberPrice
-        ) {
-            return 'Invoice berhasil dibuat menggunakan harga member dan voucher '
-                .$voucher->code
-                .'.';
-        }
+        $priceMessage = $isMemberPrice
+            ? ' menggunakan harga khusus member'
+            : '';
 
-        if ($voucher instanceof Voucher) {
-            return 'Invoice berhasil dibuat menggunakan voucher '
-                .$voucher->code
-                .'.';
-        }
+        $voucherMessage = $voucher instanceof Voucher
+            ? ' dan voucher '.$voucher->code
+            : '';
 
-        if ($isMemberPrice) {
-            return 'Invoice berhasil dibuat menggunakan harga khusus member.';
-        }
+        $paymentMessage = $isWalletPayment
+            ? ' Pembayaran akan diproses menggunakan saldo wallet.'
+            : ' Invoice sedang menunggu pembayaran melalui metode yang dipilih.';
 
-        return 'Invoice berhasil dibuat dan sedang menunggu pembayaran.';
+        return 'Invoice berhasil dibuat'
+            .$priceMessage
+            .$voucherMessage
+            .'.'
+            .$paymentMessage;
     }
 
-    /**
-     * Membuat invoice unik.
-     */
+    private function loadCheckoutDetail(Transaction $transaction): Transaction
+    {
+        return $transaction->fresh([
+            'game.category',
+            'product',
+            'paymentMethod',
+            'payment',
+            'walletTransaction',
+            'voucher',
+            'voucherRedemption',
+            'logs',
+        ]);
+    }
+
     private function generateInvoiceCode(): string
     {
         do {
             $invoiceCode = 'INV-'
                 .now()->format('Ymd')
                 .'-'
-                .Str::upper(
-                    Str::random(8)
-                );
+                .Str::upper(Str::random(8));
         } while (
             Transaction::query()
-                ->where(
-                    'invoice_code',
-                    $invoiceCode
-                )
+                ->where('invoice_code', $invoiceCode)
                 ->exists()
         );
 

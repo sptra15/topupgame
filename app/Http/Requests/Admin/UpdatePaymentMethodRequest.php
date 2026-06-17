@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\PaymentMethod;
+use App\Support\MidtransSnapChannel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdatePaymentMethodRequest extends FormRequest
 {
@@ -21,8 +24,8 @@ class UpdatePaymentMethodRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $providerCode = trim(
-            (string) $this->input('provider_code')
+        $providerCode = MidtransSnapChannel::normalize(
+            $this->input('provider_code')
         );
 
         $this->merge([
@@ -33,31 +36,65 @@ class UpdatePaymentMethodRequest extends FormRequest
                 )
             ),
 
+            'group_name' => Str::lower(
+                trim(
+                    (string) $this->input('group_name')
+                )
+            ),
+
+            'provider' => Str::lower(
+                trim(
+                    (string) $this->input('provider')
+                )
+            ),
+
             'provider_code' => $providerCode !== ''
                 ? $providerCode
                 : null,
 
-            'is_recommended' => $this->boolean('is_recommended'),
-            'is_active' => $this->boolean('is_active'),
+            'fee_type' => Str::lower(
+                trim(
+                    (string) $this->input('fee_type')
+                )
+            ),
+
+            'is_recommended' => $this->boolean(
+                'is_recommended'
+            ),
+
+            'is_active' => $this->boolean(
+                'is_active'
+            ),
         ]);
     }
 
     /**
-     * Validasi metode pembayaran.
+     * Validasi edit metode pembayaran.
+     *
+     * Rule unique mengabaikan record yang sedang diedit agar admin
+     * tetap dapat menyimpan perubahan tanpa mengganti code.
      *
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
-        $paymentMethod = $this->route('paymentMethod');
+        /** @var PaymentMethod|null $paymentMethod */
+        $paymentMethod = $this->route(
+            'paymentMethod'
+        );
 
         return [
             'code' => [
                 'required',
                 'string',
                 'max:80',
-                Rule::unique('payment_methods', 'code')
-                    ->ignore($paymentMethod),
+                Rule::unique(
+                    'payment_methods',
+                    'code'
+                )
+                    ->ignore(
+                        $paymentMethod
+                    ),
             ],
 
             'name' => [
@@ -151,6 +188,102 @@ class UpdatePaymentMethodRequest extends FormRequest
     }
 
     /**
+     * Validasi tambahan setelah rule dasar lolos.
+     *
+     * Metode Midtrans aktif wajib mempunyai provider_code spesifik
+     * yang dapat diarahkan menuju satu channel Snap resmi.
+     */
+    public function withValidator(
+        Validator $validator
+    ): void {
+        $validator->after(
+            function (
+                Validator $validator
+            ): void {
+                $provider = Str::lower(
+                    trim(
+                        (string) $this->input(
+                            'provider'
+                        )
+                    )
+                );
+
+                $providerCode = MidtransSnapChannel::normalize(
+                    $this->input(
+                        'provider_code'
+                    )
+                );
+
+                $isActive = $this->boolean(
+                    'is_active'
+                );
+
+                /**
+                 * Metode manual atau metode nonaktif tetap boleh disimpan.
+                 *
+                 * Contoh:
+                 *
+                 * - DANA disimpan sebagai referensi tetapi nonaktif
+                 * - OVO disimpan sebagai referensi tetapi nonaktif
+                 * - manual transfer disimpan tetapi belum digunakan
+                 */
+                if (
+                    $provider !== 'midtrans'
+                    ||
+                    ! $isActive
+                ) {
+                    return;
+                }
+
+                if (
+                    $providerCode === ''
+                ) {
+                    $validator
+                        ->errors()
+                        ->add(
+                            'provider_code',
+                            'Kode provider wajib diisi saat metode Midtrans diaktifkan.'
+                        );
+
+                    return;
+                }
+
+                /**
+                 * Channel generik ditolak agar Snap tidak menampilkan
+                 * pilihan metode pembayaran kedua kalinya.
+                 */
+                if (
+                    MidtransSnapChannel::isGeneric(
+                        $providerCode
+                    )
+                ) {
+                    $validator
+                        ->errors()
+                        ->add(
+                            'provider_code',
+                            'Kode provider Midtrans masih terlalu umum. Gunakan channel spesifik seperti bca_va, bni_va, atau indomaret.'
+                        );
+
+                    return;
+                }
+
+                if (
+                    ! MidtransSnapChannel::supports(
+                        $providerCode
+                    )
+                ) {
+                    $validator
+                        ->errors()
+                        ->add(
+                            'provider_code',
+                            'Kode provider belum didukung oleh konfigurasi Snap Midtrans IBAYSTORE.'
+                        );
+                }
+            }
+        );
+    }
+
+    /**
      * Pesan validasi berbahasa Indonesia.
      *
      * @return array<string, string>
@@ -158,43 +291,86 @@ class UpdatePaymentMethodRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'code.required' => 'Kode metode pembayaran wajib diisi.',
-            'code.unique' => 'Kode metode pembayaran sudah digunakan.',
-            'code.max' => 'Kode maksimal terdiri dari 80 karakter.',
+            'code.required' =>
+                'Kode metode pembayaran wajib diisi.',
 
-            'name.required' => 'Nama metode pembayaran wajib diisi.',
-            'name.min' => 'Nama minimal terdiri dari 2 karakter.',
-            'name.max' => 'Nama maksimal terdiri dari 120 karakter.',
+            'code.unique' =>
+                'Kode metode pembayaran sudah digunakan.',
 
-            'group_name.required' => 'Kelompok pembayaran wajib dipilih.',
-            'group_name.in' => 'Kelompok pembayaran tidak valid.',
+            'code.max' =>
+                'Kode maksimal terdiri dari 80 karakter.',
 
-            'description.max' => 'Deskripsi maksimal terdiri dari 1000 karakter.',
-            'icon.max' => 'Icon maksimal terdiri dari 30 karakter.',
+            'name.required' =>
+                'Nama metode pembayaran wajib diisi.',
 
-            'provider.required' => 'Provider pembayaran wajib dipilih.',
-            'provider.in' => 'Provider pembayaran tidak valid.',
-            'provider_code.max' => 'Kode provider maksimal terdiri dari 120 karakter.',
+            'name.min' =>
+                'Nama minimal terdiri dari 2 karakter.',
 
-            'fee_type.required' => 'Jenis biaya admin wajib dipilih.',
-            'fee_type.in' => 'Jenis biaya admin tidak valid.',
+            'name.max' =>
+                'Nama maksimal terdiri dari 120 karakter.',
 
-            'fee_amount.required' => 'Nominal biaya admin wajib diisi.',
-            'fee_amount.numeric' => 'Nominal biaya admin harus berupa angka.',
-            'fee_amount.min' => 'Nominal biaya admin tidak boleh bernilai negatif.',
+            'group_name.required' =>
+                'Kelompok pembayaran wajib dipilih.',
 
-            'min_amount.numeric' => 'Minimal transaksi harus berupa angka.',
-            'min_amount.min' => 'Minimal transaksi tidak boleh bernilai negatif.',
+            'group_name.in' =>
+                'Kelompok pembayaran tidak valid.',
 
-            'max_amount.numeric' => 'Maksimal transaksi harus berupa angka.',
-            'max_amount.min' => 'Maksimal transaksi tidak boleh bernilai negatif.',
-            'max_amount.gte' => 'Maksimal transaksi tidak boleh lebih kecil dari minimal transaksi.',
+            'description.max' =>
+                'Deskripsi maksimal terdiri dari 1000 karakter.',
 
-            'sort_order.required' => 'Urutan tampil wajib diisi.',
-            'sort_order.integer' => 'Urutan tampil harus berupa angka.',
+            'icon.max' =>
+                'Icon maksimal terdiri dari 30 karakter.',
 
-            'is_recommended.boolean' => 'Nilai rekomendasi tidak valid.',
-            'is_active.boolean' => 'Status pembayaran tidak valid.',
+            'provider.required' =>
+                'Provider pembayaran wajib dipilih.',
+
+            'provider.in' =>
+                'Provider pembayaran tidak valid.',
+
+            'provider_code.max' =>
+                'Kode provider maksimal terdiri dari 120 karakter.',
+
+            'fee_type.required' =>
+                'Jenis biaya admin wajib dipilih.',
+
+            'fee_type.in' =>
+                'Jenis biaya admin tidak valid.',
+
+            'fee_amount.required' =>
+                'Nominal biaya admin wajib diisi.',
+
+            'fee_amount.numeric' =>
+                'Nominal biaya admin harus berupa angka.',
+
+            'fee_amount.min' =>
+                'Nominal biaya admin tidak boleh bernilai negatif.',
+
+            'min_amount.numeric' =>
+                'Minimal transaksi harus berupa angka.',
+
+            'min_amount.min' =>
+                'Minimal transaksi tidak boleh bernilai negatif.',
+
+            'max_amount.numeric' =>
+                'Maksimal transaksi harus berupa angka.',
+
+            'max_amount.min' =>
+                'Maksimal transaksi tidak boleh bernilai negatif.',
+
+            'max_amount.gte' =>
+                'Maksimal transaksi tidak boleh lebih kecil dari minimal transaksi.',
+
+            'sort_order.required' =>
+                'Urutan tampil wajib diisi.',
+
+            'sort_order.integer' =>
+                'Urutan tampil harus berupa angka.',
+
+            'is_recommended.boolean' =>
+                'Nilai rekomendasi tidak valid.',
+
+            'is_active.boolean' =>
+                'Status pembayaran tidak valid.',
         ];
     }
 }
