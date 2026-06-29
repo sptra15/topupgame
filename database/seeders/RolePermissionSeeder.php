@@ -265,6 +265,11 @@ class RolePermissionSeeder extends Seeder
             'blogs.update',
             'blogs.delete',
 
+
+            'testimonials.view',
+            'testimonials.moderate',
+            'testimonials.delete',
+
             /*
             |--------------------------------------------------------------------------
             | CUSTOMER MANAGEMENT

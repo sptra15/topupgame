@@ -282,6 +282,7 @@ class TransactionController extends Controller
             'voucher',
             'voucherRedemption',
             'logs',
+            'testimonial',
         ]);
 
         /**

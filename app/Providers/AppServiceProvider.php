@@ -8,6 +8,11 @@ use App\Repositories\Contracts\TransactionRepositoryInterface;
 use App\Repositories\Eloquent\CategoryRepository;
 use App\Repositories\Eloquent\GameRepository;
 use App\Repositories\Eloquent\TransactionRepository;
+use App\View\Composers\SuperAdminSidebarBadgeComposer;
+use App\View\Composers\SuperAdminTopbarNotificationComposer;
+use App\View\Composers\SystemSettingViewComposer;
+use App\View\Composers\SuperAdminDashboardNotificationSecurityComposer;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -38,6 +43,24 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        View::composer(
+            '*',
+            SystemSettingViewComposer::class
+        );
+
+        View::composer(
+            'components.sidebar.superadmin-navigation',
+            SuperAdminSidebarBadgeComposer::class
+        );
+
+        View::composer(
+            'components.navbar.superadmin-navbar',
+            SuperAdminTopbarNotificationComposer::class
+        );
+
+        View::composer(
+            'pages.superadmin.dashboard',
+            SuperAdminDashboardNotificationSecurityComposer::class
+        );
     }
 }

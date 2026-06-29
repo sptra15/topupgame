@@ -3,11 +3,16 @@
 namespace App\Services;
 
 use App\Models\Category;
+use App\Models\CustomerTestimonial;
 use App\Models\Game;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\User;
+use App\Models\Promo;
+use App\Models\Blog;
+use App\Models\MembershipPlan;
+use App\Support\SystemSettingManager;
 use App\Repositories\Contracts\CategoryRepositoryInterface;
 use App\Repositories\Contracts\GameRepositoryInterface;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +28,268 @@ class CatalogService
         private readonly GameRepositoryInterface $gameRepository,
         private readonly ProductPricingService $productPricingService,
     ) {
+    }
+
+    /**
+     * Menyiapkan data homepage public.
+     *
+     * Homepage membutuhkan:
+     * - featured games dari database
+     * - shortcut kategori aktif
+     * - promo aktif dari database
+     * - artikel terbaru dari database
+     * - paket membership aktif dari database
+     *
+     * @return array<string, mixed>
+     */
+    public function getHomepageData(): array
+    {
+        /** @var SystemSettingManager $settings */
+        $settings = app(SystemSettingManager::class);
+
+        $featuredGameLimit = (int) $settings->number(
+            'homepage_featured_games_limit',
+            8
+        );
+
+        $featuredGameLimit = max(
+            1,
+            min(
+                $featuredGameLimit,
+                12
+            )
+        );
+
+        $activePromoLimit = (int) $settings->number(
+            'homepage_active_promos_limit',
+            3
+        );
+
+        $activePromoLimit = max(
+            1,
+            min(
+                $activePromoLimit,
+                6
+            )
+        );
+
+        $latestNewsLimit = (int) $settings->number(
+            'homepage_latest_news_limit',
+            3
+        );
+
+        $latestNewsLimit = max(
+            1,
+            min(
+                $latestNewsLimit,
+                6
+            )
+        );
+
+        $membershipPlanLimit = (int) $settings->number(
+            'homepage_membership_cta_plan_limit',
+            3
+        );
+
+        $membershipPlanLimit = max(
+            1,
+            min(
+                $membershipPlanLimit,
+                6
+            )
+        );
+
+        $categories = $this
+            ->categoryRepository
+            ->getActiveForCatalog();
+
+        $games = $this
+            ->gameRepository
+            ->getActiveForCatalog();
+
+        $featuredGames = $games
+            ->filter(
+                fn (Game $game): bool =>
+                    $game->is_featured
+            )
+            ->take($featuredGameLimit)
+            ->values();
+
+        if ($featuredGames->isEmpty()) {
+            $featuredGames = $games
+                ->take($featuredGameLimit)
+                ->values();
+        }
+
+        $shortcutCategories = $categories
+            ->take(4)
+            ->map(
+                fn (Category $category): array => [
+                    'label' => $category->name,
+                    'icon' => $category->icon ?: '🎮',
+                    'url' => route('games.index').'?category='.$category->slug.'#catalog',
+                ]
+            )
+            ->values()
+            ->all();
+
+        if (count($shortcutCategories) === 0) {
+            $shortcutCategories = [
+                [
+                    'label' => 'Mobile Games',
+                    'icon' => '📱',
+                    'url' => route('games.index').'#catalog',
+                ],
+                [
+                    'label' => 'PC Games',
+                    'icon' => '🖥️',
+                    'url' => route('games.index').'#catalog',
+                ],
+                [
+                    'label' => 'Voucher Game',
+                    'icon' => '🎟️',
+                    'url' => route('games.index').'#catalog',
+                ],
+                [
+                    'label' => 'Promo Terbaru',
+                    'icon' => '🎁',
+                    'url' => route('promo.index'),
+                ],
+            ];
+        }
+
+        $activePromos = Promo::query()
+            ->with([
+                'games',
+                'vouchers',
+            ])
+            ->where(
+                'is_public',
+                true
+            )
+            ->currentlyActive()
+            ->latest(
+                'id'
+            )
+            ->limit(
+                $activePromoLimit
+            )
+            ->get()
+            ->map(
+                fn (Promo $promo): array =>
+                    $this->mapHomepagePromo(
+                        $promo
+                    )
+            )
+            ->values()
+            ->all();
+
+        $latestNews = Blog::query()
+            ->with([
+                'category',
+                'author',
+            ])
+            ->published()
+            ->orderByRaw('COALESCE(published_at, created_at) DESC')
+            ->latest('id')
+            ->limit(
+                $latestNewsLimit
+            )
+            ->get()
+            ->map(
+                fn (Blog $blog): array =>
+                    $this->mapHomepageBlog(
+                        $blog
+                    )
+            )
+            ->values()
+            ->all();
+
+        $membershipPlans = MembershipPlan::query()
+            ->active()
+            ->orderByDesc(
+                'is_featured'
+            )
+            ->orderBy(
+                'sort_order'
+            )
+            ->orderBy(
+                'id'
+            )
+            ->limit(
+                $membershipPlanLimit
+            )
+            ->get()
+            ->map(
+                fn (MembershipPlan $plan): array =>
+                    $this->mapHomepageMembershipPlan(
+                        $plan
+                    )
+            )
+            ->values()
+            ->all();
+
+        $homepageTestimonialLimit = (int) $settings->number(
+            'homepage_testimonials_limit',
+            6
+        );
+
+        $homepageTestimonialLimit = max(
+            1,
+            min(
+                $homepageTestimonialLimit,
+                12
+            )
+        );
+
+        $customerTestimonials = CustomerTestimonial::query()
+            ->with([
+                'user',
+                'game',
+                'product',
+                'transaction',
+            ])
+            ->visibleOnHomepage()
+            ->orderByDesc('is_featured')
+            ->orderBy('display_order')
+            ->latest('published_at')
+            ->latest('id')
+            ->limit($homepageTestimonialLimit)
+            ->get()
+            ->map(
+                fn (CustomerTestimonial $testimonial): array =>
+                    $this->mapHomepageTestimonial($testimonial)
+            )
+            ->values()
+            ->all();
+
+        return [
+            'featuredGames' =>
+                $featuredGames
+                    ->map(
+                        fn (Game $game): array =>
+                            $this->mapCatalogGame(
+                                $game
+                            )
+                    )
+                    ->values()
+                    ->all(),
+
+            'shortcutCategories' =>
+                $shortcutCategories,
+
+            'activePromos' =>
+                $activePromos,
+
+            'latestNews' =>
+                $latestNews,
+
+            'membershipPlans' =>
+                $membershipPlans,
+
+            'customerTestimonials' =>
+                $customerTestimonials,
+        ];
     }
 
     /**
@@ -502,6 +769,209 @@ class CatalogService
     }
 
     /**
+     * Mengubah promo menjadi array untuk homepage.
+     *
+     * @return array<string, mixed>
+     */
+    private function mapHomepagePromo(
+        Promo $promo
+    ): array {
+        $primaryVoucher =
+            $promo->primaryVoucher();
+
+        return [
+            'id' =>
+                $promo->id,
+
+            'title' =>
+                $promo->title,
+
+            'shortTitle' =>
+                $promo->short_title
+                ?: $promo->title,
+
+            'slug' =>
+                $promo->slug,
+
+            'categoryLabel' =>
+                $promo->category_label
+                ?: 'Special Promo',
+
+            'description' =>
+                $promo->description,
+
+            'icon' =>
+                $promo->icon
+                ?: '🎁',
+
+            'gradient' =>
+                $promo->banner_gradient
+                ?: 'from-violet-600 via-indigo-800 to-slate-950',
+
+            'badge' =>
+                $promo->badge_text,
+
+            'audience' =>
+                $promo->audienceLabel(),
+
+            'status' =>
+                $promo->lifecycleLabel(),
+
+            'statusClass' =>
+                $promo->lifecycleClass(),
+
+            'period' =>
+                $promo->periodLabel(),
+
+            'gameTarget' =>
+                $promo->gameTargetLabel(),
+
+            'url' =>
+                $promo->destinationUrl(),
+
+            'promoUrl' =>
+                route('promo.index'),
+
+            'voucher' =>
+                $primaryVoucher
+                    ? [
+                        'code' =>
+                            $primaryVoucher->code,
+
+                        'name' =>
+                            $primaryVoucher->name,
+
+                        'discountLabel' =>
+                            $primaryVoucher->discountLabel(),
+
+                        'minPurchase' =>
+                            (float) $primaryVoucher->min_purchase,
+
+                        'minPurchaseLabel' =>
+                            'Rp '.number_format(
+                                (float) $primaryVoucher->min_purchase,
+                                0,
+                                ',',
+                                '.'
+                            ),
+                    ]
+                    : null,
+        ];
+    }
+
+    /**
+     * Mengubah blog menjadi array untuk homepage.
+     *
+     * @return array<string, mixed>
+     */
+    private function mapHomepageBlog(
+        Blog $blog
+    ): array {
+        return [
+            'id' =>
+                $blog->id,
+
+            'title' =>
+                $blog->title,
+
+            'slug' =>
+                $blog->slug,
+
+            'excerpt' =>
+                $blog->shortExcerpt(150),
+
+            'thumbnail' =>
+                $blog->thumbnailOrFallback(),
+
+            'url' =>
+                $blog->publicUrl(),
+
+            'type' =>
+                $blog->typeLabel(),
+
+            'category' =>
+                $blog->category?->name
+                ?: $blog->typeLabel(),
+
+            'categoryIcon' =>
+                $blog->category?->icon
+                ?: '📰',
+
+            'categoryClass' =>
+                $blog->category?->color_class
+                ?: 'border-violet-500/20 bg-violet-500/10 text-violet-300',
+
+            'publishedDate' =>
+                $blog->publishedDateLabel(),
+
+            'readingTime' =>
+                $blog->readingTimeLabel(),
+
+            'views' =>
+                (int) $blog->views_count,
+
+            'author' =>
+                $blog->author?->name
+                ?: 'Admin',
+        ];
+    }
+
+    /**
+     * Mengubah membership plan menjadi array untuk homepage.
+     *
+     * @return array<string, mixed>
+     */
+    private function mapHomepageMembershipPlan(
+        MembershipPlan $plan
+    ): array {
+        $benefits = $plan->benefits;
+
+        if (! is_array($benefits)) {
+            $benefits = [];
+        }
+
+        return [
+            'id' =>
+                $plan->id,
+
+            'name' =>
+                $plan->name,
+
+            'slug' =>
+                $plan->slug,
+
+            'description' =>
+                $plan->description,
+
+            'price' =>
+                (float) $plan->price,
+
+            'priceLabel' =>
+                $plan->priceLabel(),
+
+            'durationDays' =>
+                (int) $plan->duration_days,
+
+            'durationLabel' =>
+                $plan->durationLabel(),
+
+            'badge' =>
+                $plan->badge,
+
+            'benefits' =>
+                array_values(
+                    $benefits
+                ),
+
+            'isFeatured' =>
+                (bool) $plan->is_featured,
+
+            'actionUrl' =>
+                route('dashboard.membership'),
+        ];
+    }
+
+    /**
      * Mengambil payment method gateway eksternal yang aktif.
      *
      * Wallet internal sengaja tidak dimasukkan pada hasil method ini.
@@ -733,5 +1203,29 @@ class CatalogService
         }
 
         return 'Bayar langsung menggunakan saldo akun tanpa membuka popup Midtrans.';
+    }
+
+    /**
+     * Mengubah testimoni menjadi array untuk homepage.
+     *
+     * @return array<string, mixed>
+     */
+    private function mapHomepageTestimonial(
+        CustomerTestimonial $testimonial
+    ): array {
+        return [
+            'id' => $testimonial->id,
+            'customerName' => $testimonial->displayName(),
+            'rating' => (int) $testimonial->rating,
+            'stars' => $testimonial->ratingStars(),
+            'title' => $testimonial->title,
+            'message' => $testimonial->shortMessage(220),
+            'fullMessage' => $testimonial->message,
+            'gameName' => $testimonial->game?->name ?: 'Game',
+            'productName' => $testimonial->product?->name ?: 'Produk',
+            'invoice' => $testimonial->transaction?->invoice_code,
+            'isFeatured' => (bool) $testimonial->is_featured,
+            'publishedAt' => $testimonial->published_at?->format('d M Y'),
+        ];
     }
 }

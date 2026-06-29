@@ -3,20 +3,21 @@
 namespace App\Http\Requests\Frontend;
 
 use App\Models\Transaction;
+use App\Support\SystemSettingManager;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Throwable;
 
 class StoreGuestCheckoutRequest extends FormRequest
 {
     /**
      * Guest dan user login sama-sama boleh mengirim checkout.
      *
-     * Pembatasan wallet dilakukan pada validasi lanjutan karena:
-     *
-     * - guest masih boleh checkout menggunakan payment gateway
-     * - hanya wallet yang membutuhkan akun login
+     * Pembatasan checkout, wallet, dan voucher dilakukan pada
+     * validasi tambahan agar tetap aman dari manipulasi browser.
      */
     public function authorize(): bool
     {
@@ -70,10 +71,6 @@ class StoreGuestCheckoutRequest extends FormRequest
             /**
              * payment_method_code hanya digunakan untuk pembayaran
              * internal seperti wallet.
-             *
-             * Pembayaran eksternal lama tetap memakai:
-             *
-             * payment_method_id
              */
             'payment_method_code' =>
                 $paymentMethodCode !== ''
@@ -124,13 +121,6 @@ class StoreGuestCheckoutRequest extends FormRequest
             |--------------------------------------------------------------------------
             | INTERNAL PAYMENT METHOD CODE
             |--------------------------------------------------------------------------
-            |
-            | Field ini hanya boleh berisi:
-            |
-            | wallet
-            |
-            | Pembayaran eksternal lama tidak wajib mengirim field ini.
-            |
             */
 
             'payment_method_code' => [
@@ -147,12 +137,6 @@ class StoreGuestCheckoutRequest extends FormRequest
             |--------------------------------------------------------------------------
             | EXTERNAL PAYMENT METHOD ID
             |--------------------------------------------------------------------------
-            |
-            | payment_method_id:
-            |
-            | - wajib ketika metode pembayaran bukan wallet
-            | - boleh kosong ketika wallet dipilih
-            |
             */
 
             'payment_method_id' => [
@@ -207,19 +191,6 @@ class StoreGuestCheckoutRequest extends FormRequest
             |--------------------------------------------------------------------------
             | VOUCHER
             |--------------------------------------------------------------------------
-            |
-            | Voucher bersifat opsional.
-            |
-            | Validasi lanjutan tetap dilakukan oleh VoucherService:
-            |
-            | - periode aktif
-            | - batas penggunaan
-            | - minimal transaksi
-            | - satu kali per customer
-            | - audience guest
-            | - audience user
-            | - audience member
-            |
             */
 
             'voucher_code' => [
@@ -240,10 +211,30 @@ class StoreGuestCheckoutRequest extends FormRequest
             function (
                 Validator $validator
             ): void {
-                /**
-                 * Validasi tambahan berikut hanya berlaku jika customer
-                 * memilih saldo wallet.
-                 */
+                /*
+                |--------------------------------------------------------------------------
+                | SYSTEM SETTINGS VALIDATION
+                |--------------------------------------------------------------------------
+                |
+                | Ini adalah validasi penting dari backend.
+                |
+                | Jadi meskipun user memanipulasi JavaScript/browser,
+                | server tetap menolak checkout jika fitur dimatikan
+                | dari Super Admin → System Settings → Checkout.
+                |
+                */
+
+                $this->validateSystemSettings(
+                    validator:
+                        $validator
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | WALLET VALIDATION
+                |--------------------------------------------------------------------------
+                */
+
                 if (
                     ! $this->wantsWalletPayment()
                 ) {
@@ -261,23 +252,20 @@ class StoreGuestCheckoutRequest extends FormRequest
                     ===
                     null
                 ) {
-                    $validator->errors()->add(
-                        'payment_method_code',
-                        'Saldo wallet hanya dapat digunakan setelah login.'
-                    );
+                    $validator
+                        ->errors()
+                        ->add(
+                            'payment_method_code',
+                            'Saldo wallet hanya dapat digunakan setelah login.'
+                        );
 
                     return;
                 }
 
                 /*
                 |--------------------------------------------------------------------------
-                | SUPER ADMIN PREVIEW CANNOT CREATE REAL PAYMENT
+                | SUPER ADMIN PREVIEW CANNOT CREATE REAL WALLET PAYMENT
                 |--------------------------------------------------------------------------
-                |
-                | Super admin diperbolehkan membuka dashboard customer
-                | sebagai preview, tetapi tidak boleh melakukan pembayaran
-                | wallet asli.
-                |
                 */
 
                 if (
@@ -287,10 +275,12 @@ class StoreGuestCheckoutRequest extends FormRequest
                             'super_admin'
                         )
                 ) {
-                    $validator->errors()->add(
-                        'payment_method_code',
-                        'Pembayaran wallet tidak tersedia dalam mode preview super admin.'
-                    );
+                    $validator
+                        ->errors()
+                        ->add(
+                            'payment_method_code',
+                            'Pembayaran wallet tidak tersedia dalam mode preview super admin.'
+                        );
                 }
             },
         ];
@@ -415,5 +405,157 @@ class StoreGuestCheckoutRequest extends FormRequest
         )
         ===
         Transaction::PAYMENT_METHOD_WALLET;
+    }
+
+    /**
+     * Validasi fitur checkout berdasarkan System Settings.
+     */
+    private function validateSystemSettings(Validator $validator): void
+    {
+        try {
+            if (
+                ! Schema::hasTable(
+                    'system_settings'
+                )
+            ) {
+                return;
+            }
+
+            /** @var SystemSettingManager $settings */
+            $settings =
+                app(
+                    SystemSettingManager::class
+                );
+
+            $checkout =
+                $settings->checkout();
+
+            $guestCheckoutEnabled =
+                (bool) (
+                    $checkout[
+                        'guest_checkout_enabled'
+                    ]
+                    ??
+                    true
+                );
+
+            $userCheckoutEnabled =
+                (bool) (
+                    $checkout[
+                        'user_checkout_enabled'
+                    ]
+                    ??
+                    true
+                );
+
+            $walletPaymentEnabled =
+                (bool) (
+                    $checkout[
+                        'wallet_payment_enabled'
+                    ]
+                    ??
+                    true
+                );
+
+            $voucherEnabled =
+                (bool) (
+                    $checkout[
+                        'voucher_enabled'
+                    ]
+                    ??
+                    true
+                );
+
+            /*
+            |--------------------------------------------------------------------------
+            | GUEST CHECKOUT
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                ! $this->user()
+                &&
+                ! $guestCheckoutEnabled
+            ) {
+                $validator
+                    ->errors()
+                    ->add(
+                        'checkout',
+                        'Guest checkout sedang dinonaktifkan oleh administrator. Silakan login atau hubungi support.'
+                    );
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | USER CHECKOUT
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                $this->user()
+                &&
+                ! $userCheckoutEnabled
+            ) {
+                $validator
+                    ->errors()
+                    ->add(
+                        'checkout',
+                        'User checkout sedang dinonaktifkan oleh administrator.'
+                    );
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | WALLET PAYMENT
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                $this->wantsWalletPayment()
+                &&
+                ! $walletPaymentEnabled
+            ) {
+                $validator
+                    ->errors()
+                    ->add(
+                        'payment_method_code',
+                        'Pembayaran menggunakan wallet sedang dinonaktifkan oleh administrator.'
+                    );
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | VOUCHER
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                filled(
+                    $this->input(
+                        'voucher_code'
+                    )
+                )
+                &&
+                ! $voucherEnabled
+            ) {
+                $validator
+                    ->errors()
+                    ->add(
+                        'voucher_code',
+                        'Fitur voucher sedang dinonaktifkan oleh administrator.'
+                    );
+            }
+        } catch (Throwable) {
+            /*
+            |--------------------------------------------------------------------------
+            | SAFE FALLBACK
+            |--------------------------------------------------------------------------
+            |
+            | Jika setting belum siap, jangan membuat checkout rusak.
+            | Validasi utama tetap berjalan.
+            |
+            */
+            return;
+        }
     }
 }

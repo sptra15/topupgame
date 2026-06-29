@@ -82,9 +82,6 @@ class Transaction extends Model
 
     /**
      * Kode metode pembayaran saldo wallet internal.
-     *
-     * Metode ini berbeda dari Midtrans karena pembayaran diproses
-     * langsung menggunakan saldo akun customer.
      */
     public const PAYMENT_METHOD_WALLET = 'wallet';
 
@@ -106,16 +103,7 @@ class Transaction extends Model
         'game_id',
         'product_id',
         'payment_method_id',
-
-        /**
-         * Mutasi debit wallet yang terbentuk ketika customer
-         * membayar transaksi top up menggunakan saldo akun.
-         *
-         * Field tetap nullable karena guest dan pembayaran Midtrans
-         * tidak menggunakan wallet internal.
-         */
         'wallet_transaction_id',
-
         'voucher_id',
         'voucher_code',
         'player_id',
@@ -192,8 +180,6 @@ class Transaction extends Model
 
     /**
      * Transaksi dapat dimiliki user login atau guest.
-     *
-     * Nilai user_id dapat null ketika guest melakukan checkout.
      */
     public function user(): BelongsTo
     {
@@ -224,9 +210,6 @@ class Transaction extends Model
 
     /**
      * Metode pembayaran yang dipilih.
-     *
-     * Relasi dapat null ketika customer membayar menggunakan wallet
-     * internal dan wallet tidak disimpan sebagai PaymentMethod biasa.
      */
     public function paymentMethod(): BelongsTo
     {
@@ -236,15 +219,7 @@ class Transaction extends Model
     }
 
     /**
-     * Mutasi debit saldo wallet yang digunakan untuk membayar
-     * transaksi top up.
-     *
-     * Relasi bernilai null apabila transaksi dibayar menggunakan:
-     *
-     * - Midtrans
-     * - payment gateway lain
-     * - metode pembayaran manual
-     * - guest checkout
+     * Mutasi debit saldo wallet yang digunakan untuk membayar transaksi.
      */
     public function walletTransaction(): BelongsTo
     {
@@ -254,11 +229,7 @@ class Transaction extends Model
     }
 
     /**
-     * Payment record utama.
-     *
-     * Payment record digunakan untuk gateway eksternal seperti
-     * Midtrans. Pembayaran wallet internal tidak wajib memiliki
-     * record Payment karena mutasinya tersimpan pada wallet_transactions.
+     * Payment record utama untuk gateway eksternal seperti Midtrans.
      */
     public function payment(): HasOne
     {
@@ -283,9 +254,6 @@ class Transaction extends Model
 
     /**
      * Voucher yang digunakan pada transaksi.
-     *
-     * withTrashed() memastikan histori transaksi lama tetap dapat
-     * membaca voucher walaupun voucher sudah dihapus secara soft delete.
      */
     public function voucher(): BelongsTo
     {
@@ -304,6 +272,14 @@ class Transaction extends Model
         return $this->hasOne(
             VoucherRedemption::class
         );
+    }
+
+    /**
+     * Testimoni customer untuk transaksi ini.
+     */
+    public function testimonial(): HasOne
+    {
+        return $this->hasOne(CustomerTestimonial::class);
     }
 
     /*
@@ -364,10 +340,6 @@ class Transaction extends Model
 
     /**
      * Memeriksa apakah invoice telah kedaluwarsa.
-     *
-     * Invoice pending yang telah melewati expires_at tetap dianggap
-     * kedaluwarsa pada tampilan walaupun scheduler belum memperbarui
-     * kolom status database.
      */
     public function isExpired(): bool
     {
@@ -428,9 +400,6 @@ class Transaction extends Model
 
     /**
      * Memeriksa apakah transaksi sudah memiliki mutasi debit wallet.
-     *
-     * wallet_transaction_id menjadi perlindungan utama agar saldo
-     * customer tidak terpotong dua kali untuk invoice yang sama.
      */
     public function hasWalletDebit(): bool
     {
@@ -441,12 +410,6 @@ class Transaction extends Model
 
     /**
      * Memeriksa apakah transaksi berhasil dibayar menggunakan wallet.
-     *
-     * Kondisi dianggap valid jika:
-     *
-     * - metode pembayaran adalah wallet
-     * - status transaksi sudah paid
-     * - mutasi debit wallet tersedia
      */
     public function isPaidWithWallet(): bool
     {
@@ -455,6 +418,85 @@ class Transaction extends Model
             $this->isPaid()
             &&
             $this->hasWalletDebit();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | MANUAL REVIEW HELPERS
+    |--------------------------------------------------------------------------
+    */
+
+    /**
+     * Apakah transaksi memiliki payment yang butuh manual review.
+     */
+    public function requiresManualReview(): bool
+    {
+        if (
+            $this->relationLoaded(
+                'payment'
+            )
+        ) {
+            return $this->payment instanceof Payment
+                &&
+                $this
+                    ->payment
+                    ->requiresManualReview();
+        }
+
+        return $this
+            ->payment()
+            ->manualReviewRequired()
+            ->exists();
+    }
+
+    /**
+     * Alasan manual review transaksi.
+     */
+    public function manualReviewReason(): ?string
+    {
+        $payment =
+            $this->relationLoaded(
+                'payment'
+            )
+                ? $this->payment
+                : $this
+                    ->payment()
+                    ->first();
+
+        if (
+            $payment instanceof Payment
+            &&
+            $payment->requiresManualReview()
+        ) {
+            return $payment->manualReviewReason();
+        }
+
+        return null;
+    }
+
+    /**
+     * Label badge manual review.
+     */
+    public function manualReviewBadgeLabel(): string
+    {
+        $payment =
+            $this->relationLoaded(
+                'payment'
+            )
+                ? $this->payment
+                : $this
+                    ->payment()
+                    ->first();
+
+        if (
+            $payment instanceof Payment
+            &&
+            $payment->isLatePaidAfterExpired()
+        ) {
+            return 'Late Paid After Expired';
+        }
+
+        return 'Manual Review';
     }
 
     /*

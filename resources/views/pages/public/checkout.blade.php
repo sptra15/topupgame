@@ -2,611 +2,781 @@
 
 @section('content')
 
-<section class="py-12 lg:py-20">
+@php
+    /*
+    |--------------------------------------------------------------------------
+    | CHECKOUT PAGE SYSTEM SETTINGS
+    |--------------------------------------------------------------------------
+    */
 
-    <div class="max-w-7xl mx-auto px-4">
+    $siteSettings =
+        $siteSettings
+        ??
+        [];
 
-        {{-- Page Header --}}
-        <div class="relative overflow-hidden rounded-[36px] sm:rounded-[50px] bg-slate-900 border border-white/10 p-6 sm:p-10 lg:p-14 mb-10 lg:mb-14">
+    $brandSettings =
+        $brandSettings
+        ??
+        [];
 
-            <div class="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-violet-600/20 blur-3xl"></div>
+    $checkoutSettings =
+        $checkoutSettings
+        ??
+        [];
 
-            <div class="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl"></div>
+    $contactSettings =
+        $contactSettings
+        ??
+        [];
 
-            <div class="relative z-10 max-w-4xl">
+    $siteName =
+        trim(
+            (string) (
+                $siteSettings['site_name']
+                ??
+                config(
+                    'app.name',
+                    'IBAYSTORE'
+                )
+            )
+        );
 
-                <span class="inline-flex items-center gap-3 px-5 py-3 rounded-full bg-green-500/10 text-green-400 border border-green-500/20 mb-6">
+    $siteTagline =
+        trim(
+            (string) (
+                $siteSettings['site_tagline']
+                ??
+                'Top Up Game Online Cepat, Aman, dan Terpercaya'
+            )
+        );
 
-                    <span class="w-3 h-3 rounded-full bg-green-400"></span>
+    $logoText =
+        trim(
+            (string) (
+                $brandSettings['logo_text']
+                ??
+                $siteName
+            )
+        );
 
-                    Guest Checkout Aktif
+    $guestCheckoutEnabled =
+        (bool) (
+            $checkoutSettings['guest_checkout_enabled']
+            ??
+            true
+        );
 
-                </span>
+    $userCheckoutEnabled =
+        (bool) (
+            $checkoutSettings['user_checkout_enabled']
+            ??
+            true
+        );
 
-                <h1 class="text-4xl sm:text-5xl lg:text-7xl font-black mb-6">
-                    Checkout Top Up
-                </h1>
+    $walletPaymentEnabled =
+        (bool) (
+            $checkoutSettings['wallet_payment_enabled']
+            ??
+            true
+        );
 
-                <p class="text-gray-400 text-base sm:text-lg max-w-2xl leading-relaxed">
-                    Lengkapi data akun game, pilih nominal, dan tentukan metode pembayaran.
-                    Kamu tetap bisa melakukan top up tanpa login.
-                </p>
+    $voucherEnabled =
+        (bool) (
+            $checkoutSettings['voucher_enabled']
+            ??
+            true
+        );
+
+    $checkoutNote =
+        trim(
+            (string) (
+                $checkoutSettings['checkout_note']
+                ??
+                'Pastikan data akun game sudah benar sebelum melakukan pembayaran.'
+            )
+        );
+
+    $transactionExpiryMinutes =
+        (int) (
+            $checkoutSettings['transaction_expiry_minutes']
+            ??
+            60
+        );
+
+    $supportWhatsapp =
+        trim(
+            (string) (
+                $contactSettings['whatsapp']
+                ??
+                ''
+            )
+        );
+
+    $supportWhatsappUrl =
+        trim(
+            (string) (
+                $contactSettings['whatsapp_url']
+                ??
+                '#'
+            )
+        );
+
+    $supportEmail =
+        trim(
+            (string) (
+                $contactSettings['email']
+                ??
+                ''
+            )
+        );
+
+    $isLoggedIn =
+        auth()
+            ->check();
+
+    $canCheckoutNow =
+        $isLoggedIn
+            ? $userCheckoutEnabled
+            : $guestCheckoutEnabled;
+
+    $checkoutModeLabel =
+        $isLoggedIn
+            ? 'User Checkout'
+            : 'Guest Checkout';
+
+    $checkoutModeDescription =
+        $isLoggedIn
+            ? 'Kamu sedang login. Riwayat transaksi akan tersimpan di akun.'
+            : 'Kamu bisa top up tanpa membuat akun jika guest checkout aktif.';
+
+    $gamesUrl =
+        Route::has('games.index')
+            ? route('games.index')
+            : url('/games');
+
+    $transactionCheckUrl =
+        Route::has('transaction.check')
+            ? route('transaction.check')
+            : url('/cek-transaksi');
+
+    $loginUrl =
+        Route::has('login')
+            ? route('login')
+            : url('/login');
+
+    $registerUrl =
+        Route::has('register')
+            ? route('register')
+            : url('/register');
+
+    $walletUrl =
+        Route::has('dashboard.wallet')
+            ? route('dashboard.wallet')
+            : (
+                Route::has('wallet.index')
+                    ? route('wallet.index')
+                    : url('/dashboard/wallet')
+            );
+
+    $featureCards = [
+        [
+            'icon' =>
+                '👤',
+
+            'title' =>
+                'Guest Checkout',
+
+            'description' =>
+                'Pelanggan bisa top up tanpa login jika fitur ini aktif.',
+
+            'enabled' =>
+                $guestCheckoutEnabled,
+
+            'enabled_label' =>
+                'Aktif',
+
+            'disabled_label' =>
+                'Nonaktif',
+        ],
+        [
+            'icon' =>
+                '🔐',
+
+            'title' =>
+                'User Checkout',
+
+            'description' =>
+                'Pelanggan login bisa melakukan transaksi dan menyimpan riwayat.',
+
+            'enabled' =>
+                $userCheckoutEnabled,
+
+            'enabled_label' =>
+                'Aktif',
+
+            'disabled_label' =>
+                'Nonaktif',
+        ],
+        [
+            'icon' =>
+                '💳',
+
+            'title' =>
+                'Wallet Payment',
+
+            'description' =>
+                'Pembayaran memakai saldo wallet customer.',
+
+            'enabled' =>
+                $walletPaymentEnabled,
+
+            'enabled_label' =>
+                'Aktif',
+
+            'disabled_label' =>
+                'Nonaktif',
+        ],
+        [
+            'icon' =>
+                '🎟️',
+
+            'title' =>
+                'Voucher',
+
+            'description' =>
+                'Customer bisa menggunakan kode voucher saat checkout.',
+
+            'enabled' =>
+                $voucherEnabled,
+
+            'enabled_label' =>
+                'Aktif',
+
+            'disabled_label' =>
+                'Nonaktif',
+        ],
+    ];
+
+    $steps = [
+        [
+            'number' =>
+                '01',
+
+            'title' =>
+                'Pilih Game',
+
+            'description' =>
+                'Buka daftar game, lalu pilih game yang ingin kamu top up.',
+        ],
+        [
+            'number' =>
+                '02',
+
+            'title' =>
+                'Pilih Nominal',
+
+            'description' =>
+                'Pilih produk atau nominal top up yang tersedia pada game tersebut.',
+        ],
+        [
+            'number' =>
+                '03',
+
+            'title' =>
+                'Isi Data Akun',
+
+            'description' =>
+                'Masukkan User ID, Server ID jika diperlukan, dan email invoice.',
+        ],
+        [
+            'number' =>
+                '04',
+
+            'title' =>
+                'Bayar & Selesai',
+
+            'description' =>
+                'Selesaikan pembayaran melalui Midtrans atau saldo wallet jika tersedia.',
+        ],
+    ];
+@endphp
+
+<section class="relative overflow-hidden py-14 sm:py-20">
+
+    {{-- Background --}}
+    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+
+        <div class="absolute -left-32 top-20 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl"></div>
+        <div class="absolute -right-32 bottom-20 h-80 w-80 rounded-full bg-cyan-500/20 blur-3xl"></div>
+        <div class="absolute inset-0 bg-linear-to-br from-slate-950 via-slate-950 to-violet-950/30"></div>
+
+    </div>
+
+    <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+
+        {{-- =====================================================
+            HERO
+        ====================================================== --}}
+        <div class="overflow-hidden rounded-4xl border border-white/10 bg-slate-900/80 shadow-2xl shadow-black/30 backdrop-blur-xl">
+
+            <div class="relative overflow-hidden p-6 sm:p-10 lg:p-14">
+
+                <div class="absolute inset-0 bg-linear-to-br from-violet-600/15 via-fuchsia-500/10 to-cyan-500/10"></div>
+                <div class="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl"></div>
+                <div class="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-cyan-500/15 blur-3xl"></div>
+
+                <div class="relative z-10 grid gap-10 lg:grid-cols-12 lg:items-center">
+
+                    <div class="lg:col-span-7">
+
+                        <div class="mb-6 inline-flex items-center gap-2 rounded-full border px-5 py-3 text-xs font-black uppercase tracking-widest
+                            {{ $canCheckoutNow ? 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200' : 'border-rose-400/20 bg-rose-500/10 text-rose-200' }}">
+
+                            <span class="h-2.5 w-2.5 rounded-full {{ $canCheckoutNow ? 'bg-emerald-400 shadow-lg shadow-emerald-400/50' : 'bg-rose-400 shadow-lg shadow-rose-400/50' }}"></span>
+
+                            {{ $checkoutModeLabel }}
+                            {{ $canCheckoutNow ? 'Aktif' : 'Nonaktif' }}
+
+                        </div>
+
+                        <h1 class="max-w-4xl text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-7xl">
+
+                            Checkout Top Up Game
+
+                        </h1>
+
+                        <p class="mt-6 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
+
+                            {{ $checkoutModeDescription }}
+                            Pilih game terlebih dahulu agar nominal, data akun, metode pembayaran,
+                            dan voucher dapat disesuaikan otomatis.
+
+                        </p>
+
+                        @if ($siteTagline !== '')
+
+                            <p class="mt-4 text-sm font-semibold text-slate-500">
+
+                                {{ $logoText }} — {{ $siteTagline }}
+
+                            </p>
+
+                        @endif
+
+                        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+
+                            <a
+                                href="{{ $gamesUrl }}"
+                                class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-7 py-4 text-sm font-black text-white shadow-xl shadow-violet-950/30 transition hover:bg-violet-700">
+
+                                Pilih Game Sekarang
+
+                            </a>
+
+                            <a
+                                href="{{ $transactionCheckUrl }}"
+                                class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-7 py-4 text-sm font-black text-slate-200 transition hover:bg-white/10">
+
+                                Cek Transaksi
+
+                            </a>
+
+                            @guest
+
+                                <a
+                                    href="{{ $loginUrl }}"
+                                    class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-7 py-4 text-sm font-black text-slate-200 transition hover:bg-white/10">
+
+                                    Login
+
+                                </a>
+
+                            @endguest
+
+                        </div>
+
+                    </div>
+
+                    <div class="lg:col-span-5">
+
+                        <div class="rounded-4xl border border-white/10 bg-slate-950/60 p-5 shadow-2xl shadow-black/20 sm:p-6">
+
+                            <div class="flex items-start gap-4">
+
+                                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border border-violet-400/20 bg-violet-500/10 text-2xl">
+                                    🧾
+                                </div>
+
+                                <div>
+
+                                    <h2 class="text-xl font-black text-white">
+                                        Catatan Checkout
+                                    </h2>
+
+                                    <p class="mt-2 text-sm leading-7 text-slate-400">
+                                        {{ $checkoutNote }}
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="mt-6 grid gap-3">
+
+                                <div class="flex items-center justify-between gap-4 rounded-3xl border border-white/10 bg-white/5 px-4 py-4">
+
+                                    <span class="text-sm font-bold text-slate-400">
+                                        Batas Pembayaran
+                                    </span>
+
+                                    <span class="text-sm font-black text-white">
+                                        {{ $transactionExpiryMinutes }} menit
+                                    </span>
+
+                                </div>
+
+                                <div class="flex items-center justify-between gap-4 rounded-3xl border border-white/10 bg-white/5 px-4 py-4">
+
+                                    <span class="text-sm font-bold text-slate-400">
+                                        Mode Saat Ini
+                                    </span>
+
+                                    <span class="text-sm font-black {{ $canCheckoutNow ? 'text-emerald-300' : 'text-rose-300' }}">
+                                        {{ $canCheckoutNow ? 'Bisa Checkout' : 'Checkout Ditutup' }}
+                                    </span>
+
+                                </div>
+
+                                <div class="flex items-center justify-between gap-4 rounded-3xl border border-white/10 bg-white/5 px-4 py-4">
+
+                                    <span class="text-sm font-bold text-slate-400">
+                                        Pembayaran
+                                    </span>
+
+                                    <span class="text-sm font-black text-violet-300">
+                                        Midtrans / Wallet
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
 
             </div>
 
         </div>
 
-        {{-- Checkout Layout --}}
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 lg:gap-8">
+        {{-- =====================================================
+            IF CHECKOUT DISABLED
+        ====================================================== --}}
+        @unless ($canCheckoutNow)
 
-            {{-- Left Content --}}
-            <div class="xl:col-span-2 space-y-6 lg:space-y-8 min-w-0">
+            <div class="mt-6 rounded-4xl border border-rose-400/20 bg-rose-500/10 p-6 shadow-2xl shadow-black/10 sm:p-8">
 
-                {{-- Selected Game --}}
-                <div class="bg-slate-900 border border-white/10 rounded-[28px] sm:rounded-[40px] p-5 sm:p-6 lg:p-8">
+                <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
 
-                    <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+                    <div class="flex gap-4">
 
-                        <img
-                            src="https://images.unsplash.com/photo-1542751371-adc38448a05e"
-                            alt="Mobile Legends"
-                            class="w-full sm:w-32 h-52 sm:h-32 rounded-3xl object-cover">
-
-                        <div class="flex-1 min-w-0">
-
-                            <span class="inline-flex px-4 py-2 rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20 text-sm mb-4">
-                                Selected Game
-                            </span>
-
-                            <h2 class="text-2xl sm:text-3xl font-black mb-2">
-                                Mobile Legends
-                            </h2>
-
-                            <p class="text-gray-400 leading-relaxed">
-                                Top up diamond Mobile Legends cepat, aman, dan otomatis.
-                            </p>
-
-                        </div>
-
-                        <a href="/games"
-                            class="w-full sm:w-auto text-center px-5 py-3 rounded-2xl bg-white/5 hover:bg-white/10 transition font-semibold">
-
-                            Ganti Game
-
-                        </a>
-
-                    </div>
-
-                </div>
-
-                {{-- Step 1: Account Data --}}
-                <div class="bg-slate-900 border border-white/10 rounded-[28px] sm:rounded-[40px] p-5 sm:p-6 lg:p-8">
-
-                    <div class="flex items-start gap-4 mb-8">
-
-                        <div class="w-12 h-12 rounded-2xl bg-violet-600 flex items-center justify-center font-black shrink-0">
-                            1
+                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border border-rose-400/20 bg-rose-500/10 text-2xl">
+                            ⛔
                         </div>
 
                         <div>
 
-                            <h2 class="text-2xl sm:text-3xl font-black mb-2">
-                                Detail Akun Game
+                            <h2 class="text-xl font-black text-white">
+                                Checkout sedang dinonaktifkan
                             </h2>
 
-                            <p class="text-gray-400">
-                                Masukkan data akun game dengan benar.
+                            <p class="mt-2 max-w-3xl text-sm leading-7 text-rose-100/80">
+
+                                @auth
+                                    User checkout sedang dinonaktifkan oleh administrator.
+                                @else
+                                    Guest checkout sedang dinonaktifkan. Silakan login atau hubungi support.
+                                @endauth
+
                             </p>
 
                         </div>
 
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    @guest
 
-                        {{-- User ID --}}
-                        <div class="space-y-2">
+                        <div class="flex flex-col gap-3 sm:flex-row">
 
-                            <label
-                                for="user_id"
-                                class="block text-sm font-semibold text-gray-300">
+                            <a
+                                href="{{ $loginUrl }}"
+                                class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700">
+                                Login
+                            </a>
 
-                                User ID Game
-
-                                <span class="text-red-400">
-                                    *
-                                </span>
-
-                            </label>
-
-                            <input
-                                id="user_id"
-                                name="user_id"
-                                type="text"
-                                placeholder="Contoh: 123456789"
-                                class="w-full rounded-2xl bg-white/5 border border-white/10 px-5 py-4 placeholder:text-gray-500 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/20 transition">
+                            <a
+                                href="{{ $registerUrl }}"
+                                class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-black text-slate-200 transition hover:bg-white/10">
+                                Register
+                            </a>
 
                         </div>
 
-                        {{-- Server ID --}}
-                        <div class="space-y-2">
-
-                            <label
-                                for="server_id"
-                                class="block text-sm font-semibold text-gray-300">
-
-                                Server ID
-
-                                <span class="text-red-400">
-                                    *
-                                </span>
-
-                            </label>
-
-                            <input
-                                id="server_id"
-                                name="server_id"
-                                type="text"
-                                placeholder="Contoh: 1234"
-                                class="w-full rounded-2xl bg-white/5 border border-white/10 px-5 py-4 placeholder:text-gray-500 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/20 transition">
-
-                        </div>
-
-                        {{-- Email --}}
-                        <div class="md:col-span-2 space-y-2">
-
-                            <label
-                                for="email"
-                                class="block text-sm font-semibold text-gray-300">
-
-                                Email Notifikasi
-
-                                <span class="text-red-400">
-                                    *
-                                </span>
-
-                            </label>
-
-                            @auth
-
-                                <input
-                                    id="email"
-                                    name="email"
-                                    type="email"
-                                    value="{{ auth()->user()->email }}"
-                                    class="w-full rounded-2xl bg-white/5 border border-white/10 px-5 py-4 placeholder:text-gray-500 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/20 transition">
-
-                                <p class="text-sm text-green-400">
-                                    Email otomatis menggunakan akun login kamu.
-                                </p>
-
-                            @else
-
-                                <input
-                                    id="email"
-                                    name="email"
-                                    type="email"
-                                    placeholder="contoh@email.com"
-                                    class="w-full rounded-2xl bg-white/5 border border-white/10 px-5 py-4 placeholder:text-gray-500 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/20 transition">
-
-                                <p class="text-sm text-gray-500">
-                                    Invoice dan status transaksi akan dikirim ke email ini.
-                                </p>
-
-                            @endauth
-
-                        </div>
-
-                    </div>
-
-                    {{-- Warning --}}
-                    <div class="mt-6 p-5 rounded-3xl bg-yellow-500/10 border border-yellow-500/20">
-
-                        <div class="flex items-start gap-4">
-
-                            <div class="text-2xl shrink-0">
-                                ⚠️
-                            </div>
-
-                            <div>
-
-                                <h3 class="font-bold text-yellow-400 mb-1">
-                                    Periksa kembali data akun
-                                </h3>
-
-                                <p class="text-sm text-gray-300 leading-relaxed">
-                                    Kesalahan User ID atau Server ID dapat menyebabkan top up gagal atau masuk ke akun lain.
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                {{-- Step 2: Products --}}
-                <div class="bg-slate-900 border border-white/10 rounded-[28px] sm:rounded-[40px] p-5 sm:p-6 lg:p-8">
-
-                    <div class="flex items-start gap-4 mb-8">
-
-                        <div class="w-12 h-12 rounded-2xl bg-violet-600 flex items-center justify-center font-black shrink-0">
-                            2
-                        </div>
-
-                        <div>
-
-                            <h2 class="text-2xl sm:text-3xl font-black mb-2">
-                                Pilih Nominal Diamond
-                            </h2>
-
-                            <p class="text-gray-400">
-                                Pilih nominal produk yang ingin dibeli.
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    @php
-                        $products = [
-                            ['name' => '86 Diamond', 'price' => 20000, 'tag' => 'Popular'],
-                            ['name' => '172 Diamond', 'price' => 39000, 'tag' => 'Best Deal'],
-                            ['name' => '257 Diamond', 'price' => 58000, 'tag' => 'Hemat'],
-                            ['name' => '344 Diamond', 'price' => 77000, 'tag' => 'Favorite'],
-                            ['name' => '429 Diamond', 'price' => 96000, 'tag' => 'Instant'],
-                            ['name' => '514 Diamond', 'price' => 115000, 'tag' => 'Premium'],
-                        ];
-                    @endphp
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-
-                        @foreach($products as $index => $product)
-
-                            <label class="block cursor-pointer">
-
-                                <input
-                                    type="radio"
-                                    name="product"
-                                    value="{{ $product['name'] }}"
-                                    class="hidden peer"
-                                    {{ $index === 1 ? 'checked' : '' }}>
-
-                                <div class="h-full rounded-3xl border border-white/10 bg-white/5 p-5 peer-checked:border-violet-500 peer-checked:bg-violet-500/10 hover:border-violet-500/50 hover:bg-white/10 transition">
-
-                                    <div class="flex items-center justify-between gap-3 mb-5">
-
-                                        <span class="px-3 py-1 rounded-full bg-violet-600 text-xs font-semibold">
-                                            {{ $product['tag'] }}
-                                        </span>
-
-                                        <div class="w-5 h-5 rounded-full border-2 border-violet-500 peer-checked:bg-violet-500"></div>
-
-                                    </div>
-
-                                    <h3 class="text-xl font-black mb-2">
-                                        {{ $product['name'] }}
-                                    </h3>
-
-                                    <p class="text-violet-400 font-black text-2xl">
-                                        Rp {{ number_format($product['price'], 0, ',', '.') }}
-                                    </p>
-
-                                </div>
-
-                            </label>
-
-                        @endforeach
-
-                    </div>
-
-                </div>
-
-                {{-- Step 3: Payment --}}
-                <div class="bg-slate-900 border border-white/10 rounded-[28px] sm:rounded-[40px] p-5 sm:p-6 lg:p-8">
-
-                    <div class="flex items-start gap-4 mb-8">
-
-                        <div class="w-12 h-12 rounded-2xl bg-violet-600 flex items-center justify-center font-black shrink-0">
-                            3
-                        </div>
-
-                        <div>
-
-                            <h2 class="text-2xl sm:text-3xl font-black mb-2">
-                                Metode Pembayaran
-                            </h2>
-
-                            <p class="text-gray-400">
-                                Pilih pembayaran yang ingin digunakan.
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-                        {{-- QRIS --}}
-                        <label class="block cursor-pointer">
-
-                            <input
-                                type="radio"
-                                name="payment_method"
-                                value="qris"
-                                class="hidden peer"
-                                checked>
-
-                            <div class="h-full rounded-3xl border border-white/10 bg-white/5 p-5 peer-checked:border-violet-500 peer-checked:bg-violet-500/10 hover:border-violet-500/50 hover:bg-white/10 transition">
-
-                                <div class="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-black font-black mb-5">
-                                    QR
-                                </div>
-
-                                <h3 class="text-lg font-black mb-2">
-                                    QRIS
-                                </h3>
-
-                                <p class="text-sm text-gray-400 leading-relaxed">
-                                    Semua e-wallet dan mobile banking.
-                                </p>
-
-                            </div>
-
-                        </label>
-
-                        {{-- E-Wallet --}}
-                        <label class="block cursor-pointer">
-
-                            <input
-                                type="radio"
-                                name="payment_method"
-                                value="e-wallet"
-                                class="hidden peer">
-
-                            <div class="h-full rounded-3xl border border-white/10 bg-white/5 p-5 peer-checked:border-violet-500 peer-checked:bg-violet-500/10 hover:border-violet-500/50 hover:bg-white/10 transition">
-
-                                <div class="w-14 h-14 rounded-2xl bg-cyan-500/20 flex items-center justify-center text-2xl mb-5">
-                                    💳
-                                </div>
-
-                                <h3 class="text-lg font-black mb-2">
-                                    E-Wallet
-                                </h3>
-
-                                <p class="text-sm text-gray-400 leading-relaxed">
-                                    DANA, OVO, ShopeePay, dan LinkAja.
-                                </p>
-
-                            </div>
-
-                        </label>
-
-                        {{-- Virtual Account --}}
-                        <label class="block cursor-pointer">
-
-                            <input
-                                type="radio"
-                                name="payment_method"
-                                value="virtual-account"
-                                class="hidden peer">
-
-                            <div class="h-full rounded-3xl border border-white/10 bg-white/5 p-5 peer-checked:border-violet-500 peer-checked:bg-violet-500/10 hover:border-violet-500/50 hover:bg-white/10 transition">
-
-                                <div class="w-14 h-14 rounded-2xl bg-green-500/20 flex items-center justify-center text-2xl mb-5">
-                                    🏦
-                                </div>
-
-                                <h3 class="text-lg font-black mb-2">
-                                    Virtual Account
-                                </h3>
-
-                                <p class="text-sm text-gray-400 leading-relaxed">
-                                    Transfer bank otomatis dan aman.
-                                </p>
-
-                            </div>
-
-                        </label>
-
-                    </div>
-
-                </div>
-
-                {{-- Step 4: Promo --}}
-                <div class="bg-slate-900 border border-white/10 rounded-[28px] sm:rounded-[40px] p-5 sm:p-6 lg:p-8">
-
-                    <div class="flex items-start gap-4 mb-8">
-
-                        <div class="w-12 h-12 rounded-2xl bg-violet-600 flex items-center justify-center font-black shrink-0">
-                            4
-                        </div>
-
-                        <div>
-
-                            <h2 class="text-2xl sm:text-3xl font-black mb-2">
-                                Gunakan Promo
-                            </h2>
-
-                            <p class="text-gray-400">
-                                Masukkan kode promo jika kamu memilikinya.
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    <div class="flex flex-col sm:flex-row gap-4">
-
-                        <input
-                            type="text"
-                            placeholder="Contoh: DISKON20"
-                            class="flex-1 rounded-2xl bg-white/5 border border-white/10 px-5 py-4 placeholder:text-gray-500 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/20 transition">
-
-                        <button
-                            type="button"
-                            onclick="showToast('success','Kode promo berhasil digunakan.')"
-                            class="px-8 py-4 rounded-2xl bg-cyan-500 hover:bg-cyan-600 transition font-bold">
-
-                            Gunakan
-
-                        </button>
-
-                    </div>
+                    @endguest
 
                 </div>
 
             </div>
 
-            {{-- Right Summary --}}
-            <div class="xl:col-span-1">
+        @endunless
 
-                <div class="sticky top-28 space-y-6">
+        {{-- =====================================================
+            FEATURE STATUS
+        ====================================================== --}}
+        <div class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
 
-                    {{-- Summary Card --}}
-                    <div class="bg-slate-900 border border-white/10 rounded-[28px] sm:rounded-[40px] p-5 sm:p-6 lg:p-8">
+            @foreach ($featureCards as $feature)
 
-                        <h2 class="text-2xl font-black mb-6">
-                            Ringkasan Pesanan
+                <article class="rounded-4xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl">
+
+                    <div class="flex items-start justify-between gap-4">
+
+                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border border-white/10 bg-white/5 text-2xl">
+                            {{ $feature['icon'] }}
+                        </div>
+
+                        <span class="rounded-full border px-3 py-1 text-xs font-black
+                            {{ $feature['enabled'] ? 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200' : 'border-rose-400/20 bg-rose-500/10 text-rose-200' }}">
+
+                            {{ $feature['enabled'] ? $feature['enabled_label'] : $feature['disabled_label'] }}
+
+                        </span>
+
+                    </div>
+
+                    <h3 class="mt-5 text-lg font-black text-white">
+                        {{ $feature['title'] }}
+                    </h3>
+
+                    <p class="mt-2 text-sm leading-6 text-slate-400">
+                        {{ $feature['description'] }}
+                    </p>
+
+                </article>
+
+            @endforeach
+
+        </div>
+
+        {{-- =====================================================
+            CHECKOUT STEPS
+        ====================================================== --}}
+        <div class="mt-8 rounded-4xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl sm:p-8">
+
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+
+                <div>
+
+                    <div class="mb-3 inline-flex rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-black uppercase tracking-widest text-violet-200">
+                        Cara Checkout
+                    </div>
+
+                    <h2 class="text-2xl font-black text-white sm:text-3xl">
+                        Mulai transaksi dari halaman game
+                    </h2>
+
+                    <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-400">
+                        Setiap game bisa memiliki form ID berbeda, produk berbeda, dan nominal berbeda.
+                        Karena itu checkout dilakukan dari detail game agar lebih aman.
+                    </p>
+
+                </div>
+
+                <a
+                    href="{{ $gamesUrl }}"
+                    class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700">
+                    Buka Daftar Game
+                </a>
+
+            </div>
+
+            <div class="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+
+                @foreach ($steps as $step)
+
+                    <article class="rounded-3xl border border-white/10 bg-slate-950/50 p-5">
+
+                        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-600 text-sm font-black text-white">
+                            {{ $step['number'] }}
+                        </div>
+
+                        <h3 class="mt-5 text-lg font-black text-white">
+                            {{ $step['title'] }}
+                        </h3>
+
+                        <p class="mt-2 text-sm leading-6 text-slate-400">
+                            {{ $step['description'] }}
+                        </p>
+
+                    </article>
+
+                @endforeach
+
+            </div>
+
+        </div>
+
+        {{-- =====================================================
+            WALLET + VOUCHER INFO
+        ====================================================== --}}
+        <div class="mt-8 grid gap-6 lg:grid-cols-2">
+
+            <article class="rounded-4xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl sm:p-8">
+
+                <div class="flex gap-4">
+
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border border-cyan-400/20 bg-cyan-500/10 text-2xl">
+                        💳
+                    </div>
+
+                    <div>
+
+                        <h2 class="text-xl font-black text-white">
+                            Pembayaran Wallet
                         </h2>
 
-                        <div class="flex items-center gap-4 mb-6">
+                        <p class="mt-2 text-sm leading-7 text-slate-400">
 
-                            <img
-                                src="https://images.unsplash.com/photo-1542751371-adc38448a05e"
-                                alt="Mobile Legends"
-                                class="w-16 h-16 rounded-2xl object-cover shrink-0">
+                            @if ($walletPaymentEnabled)
+                                Wallet aktif. Customer login dapat membayar langsung menggunakan saldo wallet jika saldo mencukupi.
+                            @else
+                                Wallet payment sedang dinonaktifkan oleh administrator.
+                            @endif
 
-                            <div class="min-w-0">
-
-                                <h3 class="font-bold">
-                                    Mobile Legends
-                                </h3>
-
-                                <p class="text-gray-400 text-sm">
-                                    172 Diamond
-                                </p>
-
-                            </div>
-
-                        </div>
-
-                        <div class="border-t border-white/10 pt-5 space-y-4">
-
-                            <div class="flex items-center justify-between gap-4">
-
-                                <span class="text-gray-400">
-                                    Harga Produk
-                                </span>
-
-                                <span class="font-semibold">
-                                    Rp 39.000
-                                </span>
-
-                            </div>
-
-                            <div class="flex items-center justify-between gap-4">
-
-                                <span class="text-gray-400">
-                                    Fee Payment
-                                </span>
-
-                                <span class="font-semibold">
-                                    Rp 1.000
-                                </span>
-
-                            </div>
-
-                            <div class="flex items-center justify-between gap-4">
-
-                                <span class="text-gray-400">
-                                    Discount
-                                </span>
-
-                                <span class="font-semibold text-green-400">
-                                    - Rp 0
-                                </span>
-
-                            </div>
-
-                            <div class="border-t border-white/10 pt-5 flex items-center justify-between gap-4">
-
-                                <span class="text-lg font-bold">
-                                    Total Bayar
-                                </span>
-
-                                <span class="text-2xl font-black text-violet-400">
-                                    Rp 40.000
-                                </span>
-
-                            </div>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            onclick="showToast('info','Kamu akan diarahkan ke halaman pembayaran.'); setTimeout(() => window.location.href='/payment-status', 800)"
-                            class="w-full mt-8 py-4 rounded-2xl bg-violet-600 hover:bg-violet-700 transition font-bold">
-
-                            Bayar Sekarang
-
-                        </button>
-
-                        <p class="text-xs text-gray-500 text-center mt-5 leading-relaxed">
-                            Dengan melanjutkan pembayaran, kamu menyetujui syarat dan ketentuan layanan.
                         </p>
 
                     </div>
 
-                    {{-- Security Card --}}
-                    <div class="bg-slate-900 border border-white/10 rounded-[28px] sm:rounded-[40px] p-5 sm:p-6">
+                </div>
 
-                        <h3 class="text-xl font-black mb-5">
-                            Transaksi Aman
-                        </h3>
+                <div class="mt-6 flex flex-col gap-3 sm:flex-row">
 
-                        <div class="space-y-4">
+                    @auth
 
-                            <div class="flex items-center gap-4">
+                        <a
+                            href="{{ $walletUrl }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 px-5 py-3 text-sm font-black text-cyan-200 transition hover:bg-cyan-500/15">
+                            Lihat Wallet
+                        </a>
 
-                                <div class="w-11 h-11 rounded-2xl bg-green-500/20 flex items-center justify-center shrink-0">
-                                    ✅
-                                </div>
+                    @else
 
-                                <span class="text-gray-300">
-                                    Proses otomatis 24 jam
-                                </span>
+                        <a
+                            href="{{ $loginUrl }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 px-5 py-3 text-sm font-black text-cyan-200 transition hover:bg-cyan-500/15">
+                            Login untuk Wallet
+                        </a>
 
-                            </div>
+                    @endauth
 
-                            <div class="flex items-center gap-4">
+                </div>
 
-                                <div class="w-11 h-11 rounded-2xl bg-violet-500/20 flex items-center justify-center shrink-0">
-                                    🔒
-                                </div>
+            </article>
 
-                                <span class="text-gray-300">
-                                    Pembayaran terenkripsi
-                                </span>
+            <article class="rounded-4xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl sm:p-8">
 
-                            </div>
+                <div class="flex gap-4">
 
-                            <div class="flex items-center gap-4">
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border border-amber-400/20 bg-amber-500/10 text-2xl">
+                        🎟️
+                    </div>
 
-                                <div class="w-11 h-11 rounded-2xl bg-cyan-500/20 flex items-center justify-center shrink-0">
-                                    ✉️
-                                </div>
+                    <div>
 
-                                <span class="text-gray-300">
-                                    Invoice dikirim ke email
-                                </span>
+                        <h2 class="text-xl font-black text-white">
+                            Voucher & Promo
+                        </h2>
 
-                            </div>
+                        <p class="mt-2 text-sm leading-7 text-slate-400">
 
-                        </div>
+                            @if ($voucherEnabled)
+                                Voucher aktif. Kode voucher bisa digunakan saat checkout jika memenuhi syarat promo.
+                            @else
+                                Voucher sedang dinonaktifkan oleh administrator.
+                            @endif
+
+                        </p>
 
                     </div>
+
+                </div>
+
+                <div class="mt-6">
+
+                    <a
+                        href="{{ Route::has('promo.index') ? route('promo.index') : url('/promo') }}"
+                        class="inline-flex items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-500/10 px-5 py-3 text-sm font-black text-amber-200 transition hover:bg-amber-500/15">
+                        Lihat Promo
+                    </a>
+
+                </div>
+
+            </article>
+
+        </div>
+
+        {{-- =====================================================
+            SUPPORT
+        ====================================================== --}}
+        <div class="mt-8 rounded-4xl border border-white/10 bg-slate-900/70 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl sm:p-8">
+
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+
+                <div class="flex gap-4">
+
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border border-emerald-400/20 bg-emerald-500/10 text-2xl">
+                        💬
+                    </div>
+
+                    <div>
+
+                        <h2 class="text-xl font-black text-white">
+                            Butuh Bantuan Checkout?
+                        </h2>
+
+                        <p class="mt-2 max-w-3xl text-sm leading-7 text-slate-400">
+                            Hubungi support jika transaksi gagal, pembayaran tidak muncul, atau invoice tidak ditemukan.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="flex flex-col gap-3 sm:flex-row">
+
+                    @if ($supportWhatsapp !== '')
+
+                        <a
+                            href="{{ $supportWhatsappUrl ?: '#' }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center justify-center rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-700">
+                            WhatsApp Support
+                        </a>
+
+                    @endif
+
+                    @if ($supportEmail !== '')
+
+                        <a
+                            href="mailto:{{ $supportEmail }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-black text-slate-200 transition hover:bg-white/10">
+                            Email Support
+                        </a>
+
+                    @endif
 
                 </div>
 

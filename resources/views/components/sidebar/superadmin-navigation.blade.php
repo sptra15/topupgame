@@ -20,6 +20,11 @@
     |
     */
 
+    $superadminSidebarBadges =
+        $superadminSidebarBadges
+        ??
+        [];
+
     $superadminQuickLinks = [
         [
             'label' =>
@@ -98,6 +103,9 @@
 
                     'permission' =>
                         'transactions.view',
+
+                    'badge_key' =>
+                        'transactions_attention',
                 ],
                 [
                     'label' =>
@@ -334,6 +342,9 @@
 
                     'permission' =>
                         'activity-logs.view',
+
+                    'badge_key' =>
+                        'audit_today',
                 ],
                 [
                     'label' =>
@@ -380,6 +391,9 @@
 
                     'permission' =>
                         'integrations.view',
+
+                    'badge_key' =>
+                        'integration_attention',
                 ],
                 [
                     'label' =>
@@ -445,6 +459,76 @@
                     'permission' =>
                         'notification-settings.view',
                 ],
+                [
+                    'label' =>
+                        'Notification Center',
+
+                    'icon' =>
+                        '🔔',
+
+                    'route' =>
+                        'superadmin.notification-center.index',
+
+                    'active' =>
+                        'superadmin.notification-center.*',
+
+                    'permission' =>
+                        'notification-settings.view',
+
+                    'badge_key' =>
+                        'notification_center',
+                ],
+                [
+                    'label' =>
+                        'Notification Logs',
+
+                    'icon' =>
+                        '🧾',
+
+                    'route' =>
+                        'superadmin.notification-center.logs.index',
+
+                    'active' =>
+                        'superadmin.notification-center.logs.*',
+
+                    'permission' =>
+                        'notification-settings.view',
+
+                    'badge_key' =>
+                        'notification_security_alert',
+                ],
+                [
+                    'label' =>
+                        'Resolved Alerts',
+
+                    'icon' =>
+                        '✅',
+
+                    'route' =>
+                        'superadmin.notification-center.security-alerts.resolved.index',
+
+                    'active' =>
+                        'superadmin.notification-center.security-alerts.resolved.*',
+
+                    'permission' =>
+                        'notification-settings.view',
+                ],
+                [
+                    'label' =>
+                        'Security Report',
+
+                    'icon' =>
+                        '📊',
+
+                    'route' =>
+                        'superadmin.notification-center.security-report.index',
+
+                    'active' =>
+                        'superadmin.notification-center.security-report.*',
+
+                    'permission' =>
+                        'notification-settings.view',
+                ],
             ],
         ],
 
@@ -490,6 +574,9 @@
 
                     'permission' =>
                         'queue-monitoring.view',
+
+                    'badge_key' =>
+                        'failed_jobs',
                 ],
                 [
                     'label' =>
@@ -559,6 +646,125 @@
             return \Illuminate\Support\Facades\Route::has(
                 $route
             );
+        };
+
+    $badgeData =
+        static function (
+            ?string $key
+        ) use (
+            $superadminSidebarBadges
+        ): array {
+            if (
+                blank(
+                    $key
+                )
+            ) {
+                return [
+                    'count' =>
+                        0,
+
+                    'label' =>
+                        '0',
+
+                    'tone' =>
+                        'slate',
+                ];
+            }
+
+            $badge =
+                $superadminSidebarBadges[
+                    $key
+                ]
+                ??
+                [];
+
+            if (
+                is_numeric(
+                    $badge
+                )
+            ) {
+                $count =
+                    (int) $badge;
+
+                return [
+                    'count' =>
+                        $count,
+
+                    'label' =>
+                        $count > 99
+                            ? '99+'
+                            : (string) $count,
+
+                    'tone' =>
+                        $count > 0
+                            ? 'amber'
+                            : 'slate',
+                ];
+            }
+
+            $count =
+                (int) (
+                    $badge[
+                        'count'
+                    ]
+                    ??
+                    0
+                );
+
+            return [
+                'count' =>
+                    $count,
+
+                'label' =>
+                    $badge[
+                        'label'
+                    ]
+                    ??
+                    (
+                        $count > 99
+                            ? '99+'
+                            : (string) $count
+                    ),
+
+                'tone' =>
+                    $badge[
+                        'tone'
+                    ]
+                    ??
+                    (
+                        $count > 0
+                            ? 'amber'
+                            : 'slate'
+                    ),
+            ];
+        };
+
+    $badgeClass =
+        static function (
+            string $tone
+        ): string {
+            return match ($tone) {
+                'rose' =>
+                    'border-rose-400/30 bg-rose-500/20 text-rose-100',
+
+                'amber' =>
+                    'border-amber-400/30 bg-amber-500/20 text-amber-100',
+
+                'orange' =>
+                    'border-orange-400/30 bg-orange-500/20 text-orange-100',
+
+                'emerald' =>
+                    'border-emerald-400/30 bg-emerald-500/20 text-emerald-100',
+
+                'cyan' =>
+                    'border-cyan-400/30 bg-cyan-500/20 text-cyan-100',
+
+                'violet' =>
+                    'border-violet-400/30 bg-violet-500/20 text-violet-100',
+
+                default =>
+                    'border-slate-400/20 bg-slate-500/10 text-slate-300',
+            };
         };
 @endphp
 
@@ -691,6 +897,38 @@
                                     ]
                                 )
                     );
+
+            $groupBadgeTotal =
+                $authorizedItems
+                    ->sum(
+                        function (
+                            array $item
+                        ) use (
+                            $badgeData
+                        ): int {
+                            $badge =
+                                $badgeData(
+                                    $item[
+                                        'badge_key'
+                                    ]
+                                    ??
+                                    null
+                                );
+
+                            return (int) (
+                                $badge[
+                                    'count'
+                                ]
+                                ??
+                                0
+                            );
+                        }
+                    );
+
+            $groupHasBadge =
+                $groupBadgeTotal
+                >
+                0;
         @endphp
 
         @if ($authorizedItems->isNotEmpty())
@@ -726,13 +964,23 @@
                         "
                     @endif
                     title="{{ $group['label'] }}"
-                    class="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-semibold transition
+                    class="relative flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-sm font-semibold transition
                         {{ $groupHasActiveItem
                             ? 'bg-white/10 text-white'
                             : 'text-gray-400 hover:bg-white/5 hover:text-white' }}">
 
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 text-lg">
+                    <span class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/5 text-lg">
                         {{ $group['icon'] }}
+
+                        @if ($groupHasBadge && ! $mobile)
+
+                            <span
+                                x-show="desktopSidebarCollapsed"
+                                x-cloak
+                                class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-rose-400 ring-2 ring-slate-950">
+                            </span>
+
+                        @endif
                     </span>
 
                     @if ($mobile)
@@ -740,6 +988,14 @@
                         <span class="min-w-0 flex-1 truncate">
                             {{ $group['label'] }}
                         </span>
+
+                        @if ($groupHasBadge)
+
+                            <span class="inline-flex min-w-6 shrink-0 items-center justify-center rounded-full border border-rose-400/30 bg-rose-500/20 px-2 py-0.5 text-2xs font-black leading-none text-rose-100">
+                                {{ $groupBadgeTotal > 99 ? '99+' : $groupBadgeTotal }}
+                            </span>
+
+                        @endif
 
                         <span
                             class="text-xs text-gray-500 transition"
@@ -757,6 +1013,17 @@
                             class="min-w-0 flex-1 truncate">
                             {{ $group['label'] }}
                         </span>
+
+                        @if ($groupHasBadge)
+
+                            <span
+                                x-show="! desktopSidebarCollapsed"
+                                x-cloak
+                                class="inline-flex min-w-6 shrink-0 items-center justify-center rounded-full border border-rose-400/30 bg-rose-500/20 px-2 py-0.5 text-2xs font-black leading-none text-rose-100">
+                                {{ $groupBadgeTotal > 99 ? '99+' : $groupBadgeTotal }}
+                            </span>
+
+                        @endif
 
                         <span
                             x-show="! desktopSidebarCollapsed"
@@ -787,6 +1054,26 @@
                                             'active'
                                         ]
                                     );
+
+                            $badge =
+                                $badgeData(
+                                    $item[
+                                        'badge_key'
+                                    ]
+                                    ??
+                                    null
+                                );
+
+                            $showBadge =
+                                (
+                                    $badge[
+                                        'count'
+                                    ]
+                                    ??
+                                    0
+                                )
+                                >
+                                0;
                         @endphp
 
                         <a
@@ -811,6 +1098,14 @@
                             <span class="min-w-0 flex-1 truncate">
                                 {{ $item['label'] }}
                             </span>
+
+                            @if ($showBadge)
+
+                                <span class="inline-flex min-w-6 shrink-0 items-center justify-center rounded-full border px-2 py-0.5 text-2xs font-black leading-none {{ $badgeClass($badge['tone'] ?? 'slate') }}">
+                                    {{ $badge['label'] }}
+                                </span>
+
+                            @endif
 
                         </a>
 

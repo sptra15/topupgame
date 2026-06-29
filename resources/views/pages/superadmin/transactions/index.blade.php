@@ -9,33 +9,79 @@
     $games = $games ?? collect();
     $paymentMethods = $paymentMethods ?? collect();
     $statusOptions = $statusOptions ?? [];
+    $reviewOptions = $reviewOptions ?? [];
     $filters = $filters ?? [];
+
+    $manualReviewCount =
+        (int) (
+            $stats[
+                'manual_review_count'
+            ]
+            ??
+            0
+        );
 
     $statusBadgeClass = function (?string $status): string {
         return match ($status) {
-            'pending' => 'border-amber-400/20 bg-amber-500/10 text-amber-200',
-            'paid' => 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200',
-            'processing' => 'border-cyan-400/20 bg-cyan-500/10 text-cyan-200',
-            'success' => 'border-green-400/20 bg-green-500/10 text-green-200',
-            'failed' => 'border-rose-400/20 bg-rose-500/10 text-rose-200',
-            'expired' => 'border-orange-400/20 bg-orange-500/10 text-orange-200',
-            'cancelled', 'canceled' => 'border-slate-400/20 bg-slate-500/10 text-slate-200',
-            'refunded' => 'border-fuchsia-400/20 bg-fuchsia-500/10 text-fuchsia-200',
-            default => 'border-slate-400/20 bg-slate-500/10 text-slate-200',
+            'pending' =>
+                'border-amber-400/20 bg-amber-500/10 text-amber-200',
+
+            'paid' =>
+                'border-emerald-400/20 bg-emerald-500/10 text-emerald-200',
+
+            'processing' =>
+                'border-cyan-400/20 bg-cyan-500/10 text-cyan-200',
+
+            'success' =>
+                'border-green-400/20 bg-green-500/10 text-green-200',
+
+            'failed' =>
+                'border-rose-400/20 bg-rose-500/10 text-rose-200',
+
+            'expired' =>
+                'border-orange-400/20 bg-orange-500/10 text-orange-200',
+
+            'cancelled',
+            'canceled' =>
+                'border-slate-400/20 bg-slate-500/10 text-slate-200',
+
+            'refunded' =>
+                'border-fuchsia-400/20 bg-fuchsia-500/10 text-fuchsia-200',
+
+            default =>
+                'border-slate-400/20 bg-slate-500/10 text-slate-200',
         };
     };
 
     $statusIcon = function (?string $status): string {
         return match ($status) {
-            'pending' => '⏳',
-            'paid' => '💰',
-            'processing' => '⚙️',
-            'success' => '✅',
-            'failed' => '❌',
-            'expired' => '⌛',
-            'cancelled', 'canceled' => '🚫',
-            'refunded' => '↩️',
-            default => '•',
+            'pending' =>
+                '⏳',
+
+            'paid' =>
+                '💰',
+
+            'processing' =>
+                '⚙️',
+
+            'success' =>
+                '✅',
+
+            'failed' =>
+                '❌',
+
+            'expired' =>
+                '⌛',
+
+            'cancelled',
+            'canceled' =>
+                '🚫',
+
+            'refunded' =>
+                '↩️',
+
+            default =>
+                '•',
         };
     };
 @endphp
@@ -70,7 +116,8 @@
 
                     <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-300">
                         Pantau seluruh transaksi dari guest, user, member, wallet, dan Midtrans dalam satu halaman.
-                        Super Admin dapat melihat detail invoice, timeline log, update status manual, dan sinkronisasi status Midtrans.
+                        Super Admin dapat melihat detail invoice, timeline log, update status manual, sinkronisasi status Midtrans,
+                        dan transaksi yang membutuhkan manual review.
                     </p>
 
                 </div>
@@ -88,6 +135,70 @@
                         class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-violet-500/20 transition hover:bg-violet-500">
                         Refresh
                     </a>
+
+                    @if (Route::has('superadmin.transactions.audit.index'))
+
+                        <a
+                            href="{{ route('superadmin.transactions.audit.index') }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 px-5 py-3 text-sm font-black text-cyan-200 transition hover:bg-cyan-500/20">
+                            Audit Timeline
+                        </a>
+
+                    @endif
+
+                    @if (Route::has('superadmin.transactions.export'))
+
+                        <a
+                            href="{{ route('superadmin.transactions.export', array_filter([
+                                'search' => $filters['search'] ?? null,
+                                'status' => $filters['status'] ?? null,
+                                'review' => $filters['review'] ?? null,
+                                'game_id' => $filters['game_id'] ?? null,
+                                'payment_method_id' => $filters['payment_method_id'] ?? null,
+                                'date_from' => $filters['date_from'] ?? null,
+                                'date_to' => $filters['date_to'] ?? null,
+                            ])) }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-5 py-3 text-sm font-black text-emerald-200 transition hover:bg-emerald-500/20">
+                            Export CSV
+                        </a>
+
+                    @endif
+
+                    @if (Route::has('superadmin.transactions.manual-review.index'))
+
+                        <a
+                            href="{{ route('superadmin.transactions.manual-review.index') }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-500/10 px-5 py-3 text-sm font-black text-amber-200 transition hover:bg-amber-500/20">
+
+                            ⚠️ Manual Review
+
+                            @if ($manualReviewCount > 0)
+
+                                <span class="ml-2 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
+                                    {{ number_format($manualReviewCount, 0, ',', '.') }}
+                                </span>
+
+                            @endif
+
+                        </a>
+
+                        <a
+                            href="{{ route('superadmin.transactions.index', ['review' => 'manual_review']) }}"
+                            class="inline-flex items-center justify-center rounded-2xl border border-orange-400/20 bg-orange-500/10 px-5 py-3 text-sm font-black text-orange-200 transition hover:bg-orange-500/20">
+
+                            Filter Review
+
+                            @if ($manualReviewCount > 0)
+
+                                <span class="ml-2 rounded-full bg-orange-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
+                                    {{ number_format($manualReviewCount, 0, ',', '.') }}
+                                </span>
+
+                            @endif
+
+                        </a>
+
+                    @endif
 
                 </div>
 
@@ -125,9 +236,15 @@
             </p>
 
             <ul class="mt-3 list-disc space-y-1 pl-5">
+
                 @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
+
+                    <li>
+                        {{ $error }}
+                    </li>
+
                 @endforeach
+
             </ul>
 
         </div>
@@ -183,6 +300,20 @@
                 'class' => 'text-rose-300 border-rose-400/20 bg-rose-500/10',
             ],
             [
+                'label' => 'Manual Review',
+                'value' => $stats['manual_review_count'] ?? 0,
+                'desc' => 'Butuh pengecekan admin',
+                'icon' => '⚠️',
+                'class' => 'text-amber-300 border-amber-400/20 bg-amber-500/10',
+            ],
+            [
+                'label' => 'Late Paid',
+                'value' => $stats['late_paid_after_expired_count'] ?? 0,
+                'desc' => 'Paid setelah expired',
+                'icon' => '⌛',
+                'class' => 'text-orange-300 border-orange-400/20 bg-orange-500/10',
+            ],
+            [
                 'label' => 'Gross Revenue',
                 'value' => $stats['gross_revenue'] ?? 'Rp 0',
                 'desc' => 'Paid + processing + success',
@@ -203,6 +334,7 @@
                 <div class="flex items-start justify-between gap-4">
 
                     <div>
+
                         <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                             {{ $item['label'] }}
                         </p>
@@ -214,6 +346,7 @@
                         <p class="mt-2 text-xs text-slate-400">
                             {{ $item['desc'] }}
                         </p>
+
                     </div>
 
                     <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-2xl {{ $item['class'] }}">
@@ -236,6 +369,7 @@
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
             <div>
+
                 <h2 class="text-xl font-black text-white">
                     Filter Transaksi
                 </h2>
@@ -243,6 +377,7 @@
                 <p class="mt-1 text-sm text-slate-400">
                     Cari berdasarkan invoice, email, player ID, server ID, status, game, metode pembayaran, dan tanggal.
                 </p>
+
             </div>
 
             <a
@@ -256,9 +391,10 @@
         <form
             method="GET"
             action="{{ route('superadmin.transactions.index') }}"
-            class="mt-6 grid gap-4 xl:grid-cols-6">
+            class="mt-6 grid gap-4 xl:grid-cols-8">
 
             <div class="xl:col-span-2">
+
                 <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                     Search
                 </label>
@@ -269,9 +405,11 @@
                     value="{{ $filters['search'] ?? '' }}"
                     placeholder="Invoice, email, player ID, server ID..."
                     class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">
+
             </div>
 
             <div>
+
                 <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                     Status
                 </label>
@@ -295,9 +433,35 @@
                     @endforeach
 
                 </select>
+
             </div>
 
             <div>
+
+                <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                    Review
+                </label>
+
+                <select
+                    name="review"
+                    class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                    @foreach ($reviewOptions as $reviewValue => $reviewLabel)
+
+                        <option
+                            value="{{ $reviewValue }}"
+                            @selected(($filters['review'] ?? '') === $reviewValue)>
+                            {{ $reviewLabel }}
+                        </option>
+
+                    @endforeach
+
+                </select>
+
+            </div>
+
+            <div>
+
                 <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                     Game
                 </label>
@@ -321,9 +485,11 @@
                     @endforeach
 
                 </select>
+
             </div>
 
             <div>
+
                 <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                     Payment
                 </label>
@@ -347,9 +513,11 @@
                     @endforeach
 
                 </select>
+
             </div>
 
             <div>
+
                 <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                     Dari Tanggal
                 </label>
@@ -359,9 +527,11 @@
                     name="date_from"
                     value="{{ $filters['date_from'] ?? '' }}"
                     class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
+
             </div>
 
             <div>
+
                 <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                     Sampai Tanggal
                 </label>
@@ -371,9 +541,10 @@
                     name="date_to"
                     value="{{ $filters['date_to'] ?? '' }}"
                     class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
+
             </div>
 
-            <div class="flex items-end xl:col-span-6">
+            <div class="flex items-end xl:col-span-8">
 
                 <button
                     type="submit"
@@ -387,6 +558,46 @@
 
     </section>
 
+    @if (filled($filters['review'] ?? null))
+
+        <section class="rounded-4xl border border-amber-400/20 bg-amber-500/10 p-5 shadow-2xl shadow-black/10">
+
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+                <div>
+
+                    <p class="text-sm font-black text-amber-200">
+                        ⚠️ Filter Review Aktif
+                    </p>
+
+                    <p class="mt-1 text-sm leading-6 text-amber-100/70">
+                        Menampilkan transaksi berdasarkan kategori:
+                        <span class="font-black">
+                            {{ $reviewOptions[$filters['review']] ?? $filters['review'] }}
+                        </span>
+                    </p>
+
+                </div>
+
+                <a
+                    href="{{ route('superadmin.transactions.index', array_filter([
+                        'search' => $filters['search'] ?? null,
+                        'status' => $filters['status'] ?? null,
+                        'game_id' => $filters['game_id'] ?? null,
+                        'payment_method_id' => $filters['payment_method_id'] ?? null,
+                        'date_from' => $filters['date_from'] ?? null,
+                        'date_to' => $filters['date_to'] ?? null,
+                    ])) }}"
+                    class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-black text-slate-200 transition hover:bg-white/10">
+                    Matikan Filter Review
+                </a>
+
+            </div>
+
+        </section>
+
+    @endif
+
     {{-- =========================================================
         TABLE
     ========================================================== --}}
@@ -395,6 +606,7 @@
         <div class="flex flex-col gap-3 border-b border-white/10 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
 
             <div>
+
                 <h2 class="text-xl font-black text-white">
                     Daftar Transaksi
                 </h2>
@@ -402,6 +614,7 @@
                 <p class="mt-1 text-sm text-slate-400">
                     Menampilkan transaksi terbaru berdasarkan filter aktif.
                 </p>
+
             </div>
 
             <div class="rounded-full border border-white/10 bg-white/4 px-4 py-2 text-xs font-black text-slate-300">
@@ -417,6 +630,7 @@
                 <thead class="bg-slate-950/50">
 
                     <tr>
+
                         <th class="px-5 py-4 text-left text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                             Invoice
                         </th>
@@ -444,6 +658,7 @@
                         <th class="px-5 py-4 text-right text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                             Aksi
                         </th>
+
                     </tr>
 
                 </thead>
@@ -453,11 +668,66 @@
                     @forelse ($transactions as $transaction)
 
                         @php
-                            $mappedTransaction = $transactionData[$transaction->id] ?? null;
-                            $statusClass = $statusBadgeClass($transaction->status);
+                            $mappedTransaction =
+                                $transactionData[
+                                    $transaction->id
+                                ]
+                                ??
+                                null;
+
+                            $statusClass =
+                                $statusBadgeClass(
+                                    $transaction->status
+                                );
+
+                            $needsManualReview =
+                                (bool) (
+                                    $mappedTransaction[
+                                        'manualReviewRequired'
+                                    ]
+                                    ??
+                                    $mappedTransaction[
+                                        'manual_review_required'
+                                    ]
+                                    ??
+                                    false
+                                );
+
+                            $manualReviewUrl =
+                                $mappedTransaction[
+                                    'manualReviewUrl'
+                                ]
+                                ??
+                                $mappedTransaction[
+                                    'manual_review_url'
+                                ]
+                                ??
+                                null;
+
+                            $manualReviewReason =
+                                $mappedTransaction[
+                                    'manualReviewReason'
+                                ]
+                                ??
+                                $mappedTransaction[
+                                    'manual_review_reason'
+                                ]
+                                ??
+                                'Transaksi membutuhkan pengecekan manual.';
+
+                            $manualReviewBadgeLabel =
+                                $mappedTransaction[
+                                    'manualReviewBadgeLabel'
+                                ]
+                                ??
+                                $mappedTransaction[
+                                    'manual_review_badge_label'
+                                ]
+                                ??
+                                'Manual Review';
                         @endphp
 
-                        <tr class="transition hover:bg-white/3">
+                        <tr class="transition hover:bg-white/3 {{ $needsManualReview ? 'bg-amber-500/5' : '' }}">
 
                             <td class="px-5 py-5 align-top">
 
@@ -465,7 +735,20 @@
                                     {{ $transaction->invoice_code }}
                                 </p>
 
-                                <p class="mt-1 text-xs text-slate-500">
+                                @if ($needsManualReview)
+
+                                    <a
+                                        href="{{ $manualReviewUrl ?: '#' }}"
+                                        class="mt-2 inline-flex items-center rounded-full border border-amber-400/20 bg-amber-500/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-amber-200 transition hover:bg-amber-500/20">
+                                        ⚠️
+                                        <span class="ml-1">
+                                            {{ $manualReviewBadgeLabel }}
+                                        </span>
+                                    </a>
+
+                                @endif
+
+                                <p class="mt-2 text-xs text-slate-500">
                                     {{ $transaction->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB
                                 </p>
 
@@ -523,6 +806,14 @@
                                     {{ strtoupper($transaction->payment?->status ?: '-') }}
                                 </p>
 
+                                @if ($needsManualReview)
+
+                                    <p class="mt-2 max-w-52 text-xs leading-5 text-amber-200">
+                                        {{ $manualReviewReason }}
+                                    </p>
+
+                                @endif
+
                             </td>
 
                             <td class="px-5 py-5 align-top">
@@ -548,11 +839,23 @@
                                     <span>{{ Str::headline($transaction->status) }}</span>
                                 </span>
 
+                                @if ($needsManualReview)
+
+                                    <div class="mt-2">
+
+                                        <span class="inline-flex rounded-full border border-amber-400/20 bg-amber-500/10 px-3 py-1 text-[10px] font-black text-amber-200">
+                                            Perlu Dicek
+                                        </span>
+
+                                    </div>
+
+                                @endif
+
                             </td>
 
                             <td class="px-5 py-5 align-top">
 
-                                <div class="flex justify-end gap-2">
+                                <div class="flex flex-wrap justify-end gap-2">
 
                                     <button
                                         type="button"
@@ -561,6 +864,27 @@
                                         Detail
                                     </button>
 
+                                    @if (Route::has('superadmin.transactions.audit.show'))
+
+                                        <a
+                                            href="{{ route('superadmin.transactions.audit.show', $transaction) }}"
+                                            class="rounded-2xl border border-cyan-400/20 bg-cyan-500/10 px-4 py-2 text-xs font-black text-cyan-200 transition hover:bg-cyan-500/20">
+                                            Audit
+                                        </a>
+
+                                    @endif
+
+                                    @if (Route::has('superadmin.transactions.invoice'))
+
+                                        <a
+                                            href="{{ route('superadmin.transactions.invoice', $transaction) }}"
+                                            target="_blank"
+                                            class="rounded-2xl border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-black text-violet-200 transition hover:bg-violet-500/20">
+                                            Invoice
+                                        </a>
+
+                                    @endif
+
                                     <button
                                         type="button"
                                         @click="openStatus({{ $transaction->id }})"
@@ -568,7 +892,17 @@
                                         Status
                                     </button>
 
-                                    @if ($mappedTransaction && ($mappedTransaction['can_sync_midtrans'] ?? false))
+                                    @if ($needsManualReview && $manualReviewUrl)
+
+                                        <a
+                                            href="{{ $manualReviewUrl }}"
+                                            class="rounded-2xl border border-amber-400/20 bg-amber-500/10 px-4 py-2 text-xs font-black text-amber-200 transition hover:bg-amber-500/20">
+                                            Review
+                                        </a>
+
+                                    @endif
+
+                                    @if ($mappedTransaction && ($mappedTransaction['can_sync_midtrans'] ?? $mappedTransaction['canSyncMidtrans'] ?? false))
 
                                         <button
                                             type="button"
@@ -588,7 +922,10 @@
                     @empty
 
                         <tr>
-                            <td colspan="7" class="px-5 py-12 text-center">
+
+                            <td
+                                colspan="7"
+                                class="px-5 py-12 text-center">
 
                                 <div class="mx-auto max-w-md">
 
@@ -607,6 +944,7 @@
                                 </div>
 
                             </td>
+
                         </tr>
 
                     @endforelse
@@ -644,11 +982,16 @@
             <div class="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-slate-950/95 px-6 py-5 backdrop-blur">
 
                 <div>
+
                     <p class="text-xs font-black uppercase tracking-[0.18em] text-violet-300">
                         Transaction Detail
                     </p>
 
-                    <h3 class="mt-1 text-xl font-black text-white" x-text="selected?.invoice_code || '-'"></h3>
+                    <h3
+                        class="mt-1 text-xl font-black text-white"
+                        x-text="selected?.invoice_code || selected?.invoice || '-'">
+                    </h3>
+
                 </div>
 
                 <button
@@ -660,36 +1003,403 @@
 
             </div>
 
-            <div class="space-y-6 p-6" x-show="selected">
+            <div
+                class="space-y-6 p-6"
+                x-show="selected">
+
+                <template x-if="selected && selected.manualReviewRequired">
+
+                    <article class="rounded-3xl border border-amber-400/20 bg-amber-500/10 p-5">
+
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+
+                            <div>
+
+                                <p class="text-sm font-black text-amber-200">
+                                    ⚠️ Transaksi Membutuhkan Manual Review
+                                </p>
+
+                                <p
+                                    x-text="selected.manualReviewReason || 'Transaksi membutuhkan pengecekan manual.'"
+                                    class="mt-2 text-sm leading-7 text-amber-100/80">
+                                </p>
+
+                            </div>
+
+                            <a
+                                x-show="selected.manualReviewUrl"
+                                :href="selected.manualReviewUrl"
+                                class="inline-flex shrink-0 items-center justify-center rounded-2xl bg-amber-600 px-4 py-3 text-xs font-black text-white transition hover:bg-amber-500">
+                                Buka Review
+                            </a>
+
+                        </div>
+
+                    </article>
+
+                </template>
+
+                <template x-if="selected && selected.manualReviewHistory && selected.manualReviewHistory.hasData">
+
+                    <article class="rounded-3xl border border-violet-400/20 bg-violet-500/10 p-5">
+
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+
+                            <div>
+
+                                <p class="text-sm font-black text-violet-200">
+                                    Riwayat Manual Review
+                                </p>
+
+                                <p class="mt-1 text-sm leading-6 text-violet-100/70">
+                                    Data audit manual review, termasuk alasan, keputusan admin, dan perubahan status.
+                                </p>
+
+                            </div>
+
+                            <template x-if="selected.manualReviewUrl">
+
+                                <a
+                                    :href="selected.manualReviewUrl"
+                                    class="inline-flex shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-xs font-black text-white transition hover:bg-white/15">
+                                    Buka Halaman Review
+                                </a>
+
+                            </template>
+
+                        </div>
+
+                        <div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+
+                            <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                    Status Review
+                                </p>
+
+                                <p
+                                    class="mt-2 text-sm font-black"
+                                    :class="selected.manualReviewHistory.active ? 'text-amber-200' : 'text-emerald-200'"
+                                    x-text="selected.manualReviewHistory.active ? 'Masih Aktif' : 'Sudah Selesai'">
+                                </p>
+
+                            </div>
+
+                            <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                    Badge
+                                </p>
+
+                                <p
+                                    class="mt-2 text-sm font-black text-slate-200"
+                                    x-text="selected.manualReviewHistory.badgeLabel || '-'">
+                                </p>
+
+                            </div>
+
+                            <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                    Late Paid
+                                </p>
+
+                                <p
+                                    class="mt-2 text-sm font-black"
+                                    :class="selected.manualReviewHistory.latePaidAfterExpired ? 'text-orange-200' : 'text-slate-300'"
+                                    x-text="selected.manualReviewHistory.latePaidAfterExpired ? 'Ya' : 'Tidak'">
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="mt-4 rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                Alasan Manual Review
+                            </p>
+
+                            <p
+                                class="mt-2 text-sm leading-7 text-slate-200"
+                                x-text="selected.manualReviewHistory.reason || '-'">
+                            </p>
+
+                        </div>
+
+                        <template x-if="selected.manualReviewHistory.latePaidAfterExpired">
+
+                            <div class="mt-4 grid gap-4 md:grid-cols-3">
+
+                                <div class="rounded-2xl border border-orange-400/20 bg-orange-500/10 p-4">
+
+                                    <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-300">
+                                        Paid At
+                                    </p>
+
+                                    <p
+                                        class="mt-2 text-sm font-bold text-orange-100"
+                                        x-text="selected.manualReviewHistory.latePaidPaidAt || '-'">
+                                    </p>
+
+                                </div>
+
+                                <div class="rounded-2xl border border-orange-400/20 bg-orange-500/10 p-4">
+
+                                    <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-300">
+                                        Expired At
+                                    </p>
+
+                                    <p
+                                        class="mt-2 text-sm font-bold text-orange-100"
+                                        x-text="selected.manualReviewHistory.latePaidExpiredAt || '-'">
+                                    </p>
+
+                                </div>
+
+                                <div class="rounded-2xl border border-orange-400/20 bg-orange-500/10 p-4">
+
+                                    <p class="text-xs font-black uppercase tracking-[0.16em] text-orange-300">
+                                        Transaction Status
+                                    </p>
+
+                                    <p
+                                        class="mt-2 text-sm font-bold text-orange-100"
+                                        x-text="selected.manualReviewHistory.latePaidTransactionStatus || '-'">
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </template>
+
+                        <template x-if="selected.manualReviewHistory.resolved">
+
+                            <div class="mt-4 space-y-4">
+
+                                <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+
+                                    <div class="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4">
+
+                                        <p class="text-xs font-black uppercase tracking-[0.16em] text-emerald-300">
+                                            Keputusan
+                                        </p>
+
+                                        <p
+                                            class="mt-2 text-sm font-black text-emerald-100"
+                                            x-text="selected.manualReviewHistory.resolutionLabel || '-'">
+                                        </p>
+
+                                    </div>
+
+                                    <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                        <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                            Action
+                                        </p>
+
+                                        <p
+                                            class="mt-2 text-sm font-bold text-slate-200"
+                                            x-text="selected.manualReviewHistory.resolutionAction || '-'">
+                                        </p>
+
+                                    </div>
+
+                                    <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                        <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                            Admin User ID
+                                        </p>
+
+                                        <p
+                                            class="mt-2 text-sm font-bold text-slate-200"
+                                            x-text="selected.manualReviewHistory.resolvedByUserId || '-'">
+                                        </p>
+
+                                    </div>
+
+                                    <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                        <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                            Resolved At
+                                        </p>
+
+                                        <p
+                                            class="mt-2 text-sm font-bold text-slate-200"
+                                            x-text="selected.manualReviewHistory.resolvedAt || '-'">
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                    <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                        Catatan Admin
+                                    </p>
+
+                                    <p
+                                        class="mt-2 text-sm leading-7 text-slate-200"
+                                        x-text="selected.manualReviewHistory.adminNote || '-'">
+                                    </p>
+
+                                </div>
+
+                                <div class="grid gap-4 md:grid-cols-2">
+
+                                    <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                        <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                            Payment Status
+                                        </p>
+
+                                        <p class="mt-2 text-sm font-bold text-slate-200">
+                                            <span x-text="selected.manualReviewHistory.oldPaymentStatus || '-'"></span>
+                                            →
+                                            <span x-text="selected.manualReviewHistory.newPaymentStatus || '-'"></span>
+                                        </p>
+
+                                    </div>
+
+                                    <div class="rounded-2xl border border-white/10 bg-slate-950/40 p-4">
+
+                                        <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                            Transaction Status
+                                        </p>
+
+                                        <p class="mt-2 text-sm font-bold text-slate-200">
+                                            <span x-text="selected.manualReviewHistory.oldTransactionStatus || '-'"></span>
+                                            →
+                                            <span x-text="selected.manualReviewHistory.newTransactionStatus || '-'"></span>
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </template>
+
+                    </article>
+
+                </template>
+
+                <template x-if="selected && selected.invoiceUrl">
+
+                    <div class="rounded-3xl border border-violet-400/20 bg-violet-500/10 p-5">
+
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+                            <div>
+
+                                <p class="text-sm font-black text-violet-200">
+                                    Invoice Transaksi
+                                </p>
+
+                                <p class="mt-1 text-sm leading-6 text-violet-100/70">
+                                    Buka halaman invoice untuk print atau save as PDF dari browser.
+                                </p>
+
+                            </div>
+
+                            <a
+                                :href="selected.invoiceUrl"
+                                target="_blank"
+                                class="inline-flex shrink-0 items-center justify-center rounded-2xl bg-violet-600 px-4 py-3 text-xs font-black text-white transition hover:bg-violet-500">
+                                Buka Invoice
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </template>
+
+                <template x-if="selected && selected.auditUrl">
+
+                    <div class="rounded-3xl border border-cyan-400/20 bg-cyan-500/10 p-5">
+
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+                            <div>
+
+                                <p class="text-sm font-black text-cyan-200">
+                                    Audit Timeline Transaksi
+                                </p>
+
+                                <p class="mt-1 text-sm leading-6 text-cyan-100/70">
+                                    Buka semua log perubahan status, Midtrans, webhook, dan manual review invoice ini.
+                                </p>
+
+                            </div>
+
+                            <a
+                                :href="selected.auditUrl"
+                                class="inline-flex shrink-0 items-center justify-center rounded-2xl bg-cyan-600 px-4 py-3 text-xs font-black text-white transition hover:bg-cyan-500">
+                                Buka Audit
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </template>
 
                 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
 
                     <div class="rounded-3xl border border-white/10 bg-white/3 p-5">
+
                         <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                             Status
                         </p>
-                        <p class="mt-3 text-lg font-black text-white" x-text="selected?.status_label"></p>
+
+                        <p
+                            class="mt-3 text-lg font-black text-white"
+                            x-text="selected?.status_label || selected?.statusLabel">
+                        </p>
+
                     </div>
 
                     <div class="rounded-3xl border border-white/10 bg-white/3 p-5">
+
                         <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                             Total
                         </p>
-                        <p class="mt-3 text-lg font-black text-white" x-text="selected?.amounts?.total_price"></p>
+
+                        <p
+                            class="mt-3 text-lg font-black text-white"
+                            x-text="selected?.amounts?.total_price || selected?.amounts?.totalPrice">
+                        </p>
+
                     </div>
 
                     <div class="rounded-3xl border border-white/10 bg-white/3 p-5">
+
                         <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                             Customer
                         </p>
-                        <p class="mt-3 text-lg font-black text-white" x-text="selected?.customer?.name"></p>
+
+                        <p
+                            class="mt-3 text-lg font-black text-white"
+                            x-text="selected?.customer?.name">
+                        </p>
+
                     </div>
 
                     <div class="rounded-3xl border border-white/10 bg-white/3 p-5">
+
                         <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                             Payment
                         </p>
-                        <p class="mt-3 text-lg font-black text-white" x-text="selected?.payment?.method_name"></p>
+
+                        <p
+                            class="mt-3 text-lg font-black text-white"
+                            x-text="selected?.payment?.method_name || selected?.payment?.methodName">
+                        </p>
+
                     </div>
 
                 </div>
@@ -705,28 +1415,68 @@
                         <div class="mt-5 space-y-3 text-sm">
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Name</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.customer?.name"></span>
+
+                                <span class="text-slate-500">
+                                    Name
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.customer?.name">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Email</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.customer?.email || '-'"></span>
+
+                                <span class="text-slate-500">
+                                    Email
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.customer?.email || '-'">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Role</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.customer?.role"></span>
+
+                                <span class="text-slate-500">
+                                    Role
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.customer?.role">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Player ID</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.target?.player_id"></span>
+
+                                <span class="text-slate-500">
+                                    Player ID
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.target?.player_id || selected?.target?.playerId">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Server ID</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.target?.server_id"></span>
+
+                                <span class="text-slate-500">
+                                    Server ID
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.target?.server_id || selected?.target?.serverId">
+                                </span>
+
                             </div>
 
                         </div>
@@ -742,23 +1492,55 @@
                         <div class="mt-5 space-y-3 text-sm">
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Game</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.game?.name"></span>
+
+                                <span class="text-slate-500">
+                                    Game
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.game?.name">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Category</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.game?.category"></span>
+
+                                <span class="text-slate-500">
+                                    Category
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.game?.category">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Product</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.product?.name"></span>
+
+                                <span class="text-slate-500">
+                                    Product
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.product?.name">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">SKU</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.product?.sku"></span>
+
+                                <span class="text-slate-500">
+                                    SKU
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.product?.sku">
+                                </span>
+
                             </div>
 
                         </div>
@@ -778,33 +1560,81 @@
                         <div class="mt-5 space-y-3 text-sm">
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Method</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.payment?.method_name"></span>
+
+                                <span class="text-slate-500">
+                                    Method
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.payment?.method_name || selected?.payment?.methodName">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Code</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.payment?.method_code"></span>
+
+                                <span class="text-slate-500">
+                                    Code
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.payment?.method_code || selected?.payment?.methodCode">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Provider</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.payment?.provider"></span>
+
+                                <span class="text-slate-500">
+                                    Provider
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.payment?.provider">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Provider Ref</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.payment?.provider_reference"></span>
+
+                                <span class="text-slate-500">
+                                    Provider Ref
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.payment?.provider_reference || selected?.payment?.providerReference">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Provider Trx ID</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.payment?.provider_transaction_id"></span>
+
+                                <span class="text-slate-500">
+                                    Provider Trx ID
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.payment?.provider_transaction_id || selected?.payment?.providerTransactionId">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Payment Status</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.payment?.payment_status"></span>
+
+                                <span class="text-slate-500">
+                                    Payment Status
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.payment?.payment_status || selected?.payment?.paymentStatus">
+                                </span>
+
                             </div>
 
                         </div>
@@ -820,23 +1650,55 @@
                         <div class="mt-5 space-y-3 text-sm">
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Subtotal</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.amounts?.subtotal"></span>
+
+                                <span class="text-slate-500">
+                                    Subtotal
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.amounts?.subtotal">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Admin Fee</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.amounts?.admin_fee"></span>
+
+                                <span class="text-slate-500">
+                                    Admin Fee
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.amounts?.admin_fee || selected?.amounts?.adminFee">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4">
-                                <span class="text-slate-500">Discount</span>
-                                <span class="font-bold text-slate-200" x-text="selected?.amounts?.discount_amount"></span>
+
+                                <span class="text-slate-500">
+                                    Discount
+                                </span>
+
+                                <span
+                                    class="font-bold text-slate-200"
+                                    x-text="selected?.amounts?.discount_amount || selected?.amounts?.discountAmount">
+                                </span>
+
                             </div>
 
                             <div class="flex justify-between gap-4 border-t border-white/10 pt-3">
-                                <span class="font-black text-white">Total</span>
-                                <span class="font-black text-white" x-text="selected?.amounts?.total_price"></span>
+
+                                <span class="font-black text-white">
+                                    Total
+                                </span>
+
+                                <span
+                                    class="font-black text-white"
+                                    x-text="selected?.amounts?.total_price || selected?.amounts?.totalPrice">
+                                </span>
+
                             </div>
 
                         </div>
@@ -854,23 +1716,55 @@
                     <div class="mt-5 grid gap-4 md:grid-cols-4">
 
                         <div class="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">Created</p>
-                            <p class="mt-2 text-sm font-bold text-slate-200" x-text="selected?.dates?.created_at"></p>
+
+                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                Created
+                            </p>
+
+                            <p
+                                class="mt-2 text-sm font-bold text-slate-200"
+                                x-text="selected?.dates?.created_at || selected?.dates?.createdAt">
+                            </p>
+
                         </div>
 
                         <div class="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">Expires</p>
-                            <p class="mt-2 text-sm font-bold text-slate-200" x-text="selected?.dates?.expires_at"></p>
+
+                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                Expires
+                            </p>
+
+                            <p
+                                class="mt-2 text-sm font-bold text-slate-200"
+                                x-text="selected?.dates?.expires_at || selected?.dates?.expiresAt">
+                            </p>
+
                         </div>
 
                         <div class="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">Paid</p>
-                            <p class="mt-2 text-sm font-bold text-slate-200" x-text="selected?.dates?.paid_at"></p>
+
+                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                Paid
+                            </p>
+
+                            <p
+                                class="mt-2 text-sm font-bold text-slate-200"
+                                x-text="selected?.dates?.paid_at || selected?.dates?.paidAt">
+                            </p>
+
                         </div>
 
                         <div class="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">Completed</p>
-                            <p class="mt-2 text-sm font-bold text-slate-200" x-text="selected?.dates?.completed_at"></p>
+
+                            <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                Completed
+                            </p>
+
+                            <p
+                                class="mt-2 text-sm font-bold text-slate-200"
+                                x-text="selected?.dates?.completed_at || selected?.dates?.completedAt">
+                            </p>
+
                         </div>
 
                     </div>
@@ -885,24 +1779,35 @@
 
                     <div class="mt-5 space-y-3">
 
-                        <template x-for="log in selected?.logs || []" :key="log.id">
+                        <template
+                            x-for="log in selected?.logs || []"
+                            :key="log.id">
 
                             <div class="rounded-2xl border border-white/10 bg-slate-950/50 p-4">
 
                                 <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 
-                                    <p class="font-black text-white" x-text="log.event"></p>
+                                    <p
+                                        class="font-black text-white"
+                                        x-text="log.event">
+                                    </p>
 
-                                    <p class="text-xs font-bold text-slate-500" x-text="log.created_at"></p>
+                                    <p
+                                        class="text-xs font-bold text-slate-500"
+                                        x-text="log.created_at || log.createdAt">
+                                    </p>
 
                                 </div>
 
-                                <p class="mt-2 text-sm leading-6 text-slate-400" x-text="log.message || '-'"></p>
+                                <p
+                                    class="mt-2 text-sm leading-6 text-slate-400"
+                                    x-text="log.message || '-'">
+                                </p>
 
                                 <p class="mt-2 text-xs text-slate-500">
-                                    <span x-text="log.from_status"></span>
+                                    <span x-text="log.from_status || log.fromStatus"></span>
                                     →
-                                    <span x-text="log.to_status"></span>
+                                    <span x-text="log.to_status || log.toStatus"></span>
                                 </p>
 
                             </div>
@@ -944,15 +1849,20 @@
             <div class="flex items-start justify-between gap-4">
 
                 <div>
+
                     <p class="text-xs font-black uppercase tracking-[0.18em] text-cyan-300">
                         Update Transaction Status
                     </p>
 
-                    <h3 class="mt-2 text-xl font-black text-white" x-text="selected?.invoice_code || '-'"></h3>
+                    <h3
+                        class="mt-2 text-xl font-black text-white"
+                        x-text="selected?.invoice_code || selected?.invoice || '-'">
+                    </h3>
 
                     <p class="mt-2 text-sm leading-6 text-slate-400">
                         Gunakan fitur ini hanya untuk koreksi manual oleh Super Admin.
                     </p>
+
                 </div>
 
                 <button
@@ -973,6 +1883,7 @@
                 @method('PATCH')
 
                 <div>
+
                     <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                         Status Baru
                     </label>
@@ -992,9 +1903,11 @@
                         @endforeach
 
                     </select>
+
                 </div>
 
                 <div>
+
                     <label class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
                         Catatan Perubahan
                     </label>
@@ -1010,6 +1923,7 @@
                     <p class="mt-2 text-xs leading-5 text-slate-500">
                         Catatan ini akan masuk ke transaction logs sebagai audit trail.
                     </p>
+
                 </div>
 
                 <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -1052,15 +1966,20 @@
             <div class="flex items-start justify-between gap-4">
 
                 <div>
+
                     <p class="text-xs font-black uppercase tracking-[0.18em] text-emerald-300">
                         Sync Midtrans Status
                     </p>
 
-                    <h3 class="mt-2 text-xl font-black text-white" x-text="selected?.invoice_code || '-'"></h3>
+                    <h3
+                        class="mt-2 text-xl font-black text-white"
+                        x-text="selected?.invoice_code || selected?.invoice || '-'">
+                    </h3>
 
                     <p class="mt-2 text-sm leading-6 text-slate-400">
                         Sistem akan mengambil status terbaru dari Midtrans berdasarkan invoice code.
                     </p>
+
                 </div>
 
                 <button
@@ -1135,7 +2054,7 @@
             openDetail(id) {
                 this.selected = this.findTransaction(id);
 
-                if (!this.selected) {
+                if (! this.selected) {
                     return;
                 }
 
@@ -1147,13 +2066,21 @@
             openStatus(id) {
                 this.selected = this.findTransaction(id);
 
-                if (!this.selected) {
+                if (! this.selected) {
                     return;
                 }
 
-                this.statusForm.action = this.selected.status_update_url;
-                this.statusForm.status = this.selected.status;
-                this.statusForm.message = 'Update status manual oleh Super Admin.';
+                this.statusForm.action =
+                    this.selected.status_update_url
+                    || this.selected.statusUpdateUrl
+                    || '';
+
+                this.statusForm.status =
+                    this.selected.status
+                    || 'pending';
+
+                this.statusForm.message =
+                    'Update status manual oleh Super Admin.';
 
                 this.statusOpen = true;
                 this.detailOpen = false;
@@ -1163,11 +2090,14 @@
             openSync(id) {
                 this.selected = this.findTransaction(id);
 
-                if (!this.selected) {
+                if (! this.selected) {
                     return;
                 }
 
-                this.syncForm.action = this.selected.midtrans_sync_url;
+                this.syncForm.action =
+                    this.selected.midtrans_sync_url
+                    || this.selected.midtransSyncUrl
+                    || '';
 
                 this.syncOpen = true;
                 this.detailOpen = false;

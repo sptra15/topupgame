@@ -101,4 +101,12 @@ class Game extends Model
             )
             ->withTimestamps();
     }
+
+    /**
+     * Testimoni customer untuk game ini.
+     */
+    public function testimonials(): HasMany
+    {
+        return $this->hasMany(CustomerTestimonial::class);
+    }
 }

@@ -1,209 +1,683 @@
-<footer class="border-t border-white/10 bg-slate-950/90">
-
-    <div class="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-
-        <div class="grid grid-cols-1 gap-10 md:grid-cols-2 xl:grid-cols-4">
-
-            {{-- =================================================
-                BRAND
-            ================================================== --}}
-            <div>
-
-                <x-ui.brand
-                    subtitle="Instant Game Top Up"
-                />
-
-                <p class="mt-5 max-w-sm text-sm leading-relaxed text-gray-400">
-
-                    Platform top up game online yang membantu customer
-                    membeli item game dengan proses cepat, aman, dan praktis.
-
-                </p>
-
-                <div class="mt-5 flex flex-wrap gap-2">
-
-                    <span class="app-badge app-badge-green">
-                        ⚡ Proses Cepat
-                    </span>
-
-                    <span class="app-badge app-badge-cyan">
-                        🔒 Pembayaran Aman
-                    </span>
-
-                </div>
-
-            </div>
-
-            {{-- =================================================
-                CUSTOMER LINKS
-            ================================================== --}}
-            <div>
-
-                <h2 class="text-sm font-black uppercase tracking-widest text-gray-300">
-
-                    Customer Menu
-
-                </h2>
-
-                <nav class="mt-5 space-y-3">
-
-                    <a
-                        href="{{ route('games.index') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-300">
-
-                        Semua Game
-
-                    </a>
-
-                    <a
-                        href="{{ route('promo.index') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-300">
-
-                        Promo & Event
-
-                    </a>
-
-                    <a
-                        href="{{ route('transaction.check') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-300">
-
-                        Cek Transaksi
-
-                    </a>
-
-                    <a
-                        href="{{ route('news') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-300">
-
-                        Blog & News
-
-                    </a>
-
-                </nav>
-
-            </div>
-
-            {{-- =================================================
-                ACCOUNT LINKS
-            ================================================== --}}
-            <div>
-
-                <h2 class="text-sm font-black uppercase tracking-widest text-gray-300">
-
-                    Account
-
-                </h2>
-
-                <nav class="mt-5 space-y-3">
-
-                    @guest
-
-                        <a
-                            href="{{ route('login') }}"
-                            class="block text-sm text-gray-400 transition hover:text-violet-300">
-
-                            Login
-
-                        </a>
-
-                        <a
-                            href="{{ route('register') }}"
-                            class="block text-sm text-gray-400 transition hover:text-violet-300">
-
-                            Register
-
-                        </a>
-
-                    @else
-
-                        <a
-                            href="{{ route('panel') }}"
-                            class="block text-sm text-gray-400 transition hover:text-violet-300">
-
-                            Buka Panel
-
-                        </a>
-
-                    @endguest
-
-                    <a
-                        href="{{ route('transaction.check') }}"
-                        class="block text-sm text-gray-400 transition hover:text-violet-300">
-
-                        Bantuan Transaksi
-
-                    </a>
-
-                    <button
-                        type="button"
-                        onclick="showToast(
-                            'info',
-                            'Customer service akan dihubungkan pada tahap backend berikutnya.'
-                        )"
-                        class="block text-left text-sm text-gray-400 transition hover:text-violet-300">
-
-                        Hubungi Support
-
-                    </button>
-
-                </nav>
-
-            </div>
-
-            {{-- =================================================
-                INFORMATION CARD
-            ================================================== --}}
-            <div>
-
-                <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-5">
-
-                    <div class="text-2xl">
-                        🎮
-                    </div>
-
-                    <h2 class="mt-4 text-lg font-black text-white">
-
-                        Top Up Tanpa Akun
-
-                    </h2>
-
-                    <p class="mt-3 text-sm leading-relaxed text-gray-300">
-
-                        Guest tetap dapat memilih game dan membuat transaksi
-                        tanpa melakukan registrasi terlebih dahulu.
-
+@php
+    /*
+    |--------------------------------------------------------------------------
+    | PUBLIC FOOTER SYSTEM SETTINGS
+    |--------------------------------------------------------------------------
+    |
+    | Variabel ini berasal dari:
+    |
+    | App\View\Composers\SystemSettingViewComposer
+    |
+    */
+
+    $siteSettings =
+        $siteSettings
+        ??
+        [];
+
+    $brandSettings =
+        $brandSettings
+        ??
+        [];
+
+    $contactSettings =
+        $contactSettings
+        ??
+        [];
+
+    $footerSettings =
+        $footerSettings
+        ??
+        [];
+
+    $siteName =
+        trim(
+            (string) (
+                $siteSettings['site_name']
+                ??
+                config(
+                    'app.name',
+                    'IBAYSTORE'
+                )
+            )
+        );
+
+    $siteTagline =
+        trim(
+            (string) (
+                $siteSettings['site_tagline']
+                ??
+                'Top Up Game Online Cepat, Aman, dan Terpercaya'
+            )
+        );
+
+    $logoText =
+        trim(
+            (string) (
+                $brandSettings['logo_text']
+                ??
+                $siteName
+                ??
+                'IBAYSTORE'
+            )
+        );
+
+    $footerText =
+        trim(
+            (string) (
+                $footerSettings['text']
+                ??
+                'Top up game online cepat, aman, dan terpercaya untuk semua gamer Indonesia.'
+            )
+        );
+
+    $copyright =
+        trim(
+            (string) (
+                $footerSettings['copyright']
+                ??
+                '© '.date('Y').' '.$siteName.'. All rights reserved.'
+            )
+        );
+
+    $showSocialLinks =
+        (bool) (
+            $footerSettings['show_social_links']
+            ??
+            true
+        );
+
+    $showTaglineBadge =
+        (bool) (
+            $footerSettings['show_tagline_badge']
+            ??
+            true
+        );
+
+    $showContactCards =
+        (bool) (
+            $footerSettings['show_contact_cards']
+            ??
+            true
+        );
+
+    $showContactDetails =
+        (bool) (
+            $footerSettings['show_contact_details']
+            ??
+            true
+        );
+
+    $instagramUrl =
+        trim(
+            (string) (
+                $footerSettings['instagram_url']
+                ??
+                ''
+            )
+        );
+
+    $tiktokUrl =
+        trim(
+            (string) (
+                $footerSettings['tiktok_url']
+                ??
+                ''
+            )
+        );
+
+    $facebookUrl =
+        trim(
+            (string) (
+                $footerSettings['facebook_url']
+                ??
+                ''
+            )
+        );
+
+    $supportEmail =
+        trim(
+            (string) (
+                $contactSettings['email']
+                ??
+                ''
+            )
+        );
+
+    $supportPhone =
+        trim(
+            (string) (
+                $contactSettings['phone']
+                ??
+                ''
+            )
+        );
+
+    $supportWhatsapp =
+        trim(
+            (string) (
+                $contactSettings['whatsapp']
+                ??
+                ''
+            )
+        );
+
+    $supportWhatsappUrl =
+        trim(
+            (string) (
+                $contactSettings['whatsapp_url']
+                ??
+                '#'
+            )
+        );
+
+    $supportAddress =
+        trim(
+            (string) (
+                $contactSettings['address']
+                ??
+                ''
+            )
+        );
+
+    $supportOperatingHours =
+        trim(
+            (string) (
+                $contactSettings['operating_hours']
+                ??
+                ''
+            )
+        );
+
+    $menuTitle =
+        trim(
+            (string) (
+                $footerSettings['menu_title']
+                ??
+                'Menu'
+            )
+        );
+
+    $supportTitle =
+        trim(
+            (string) (
+                $footerSettings['support_title']
+                ??
+                'Support'
+            )
+        );
+
+    $contactTitle =
+        trim(
+            (string) (
+                $footerSettings['contact_title']
+                ??
+                'Kontak'
+            )
+        );
+
+    $quickLinks =
+        collect(
+            $footerSettings['quick_links']
+            ??
+            [
+                [
+                    'label' => 'Beranda',
+                    'url' => '/',
+                ],
+                [
+                    'label' => 'Daftar Game',
+                    'url' => '/games',
+                ],
+                [
+                    'label' => 'Promo',
+                    'url' => '/promo',
+                ],
+                [
+                    'label' => 'Cek Transaksi',
+                    'url' => '/cek-transaksi',
+                ],
+            ]
+        )
+            ->filter(
+                fn (array $link): bool =>
+                    filled(
+                        $link['label'] ?? null
+                    )
+                    &&
+                    filled(
+                        $link['url'] ?? null
+                    )
+            )
+            ->values()
+            ->all();
+
+    $supportLinks =
+        collect(
+            $footerSettings['support_links']
+            ??
+            [
+                [
+                    'label' => 'Pusat Bantuan',
+                    'url' => $supportWhatsappUrl !== '' ? $supportWhatsappUrl : '#',
+                    'external' => true,
+                ],
+                [
+                    'label' => 'Status Transaksi',
+                    'url' => '/cek-transaksi',
+                    'external' => false,
+                ],
+                [
+                    'label' => 'Berita & Info',
+                    'url' => '/news',
+                    'external' => false,
+                ],
+            ]
+        )
+            ->filter(
+                fn (array $link): bool =>
+                    filled(
+                        $link['label'] ?? null
+                    )
+                    &&
+                    filled(
+                        $link['url'] ?? null
+                    )
+            )
+            ->values()
+            ->all();
+
+    $socialLinks = [
+        [
+            'label' => 'Instagram',
+            'url' => $instagramUrl,
+            'icon' => 'IG',
+        ],
+        [
+            'label' => 'TikTok',
+            'url' => $tiktokUrl,
+            'icon' => 'TT',
+        ],
+        [
+            'label' => 'Facebook',
+            'url' => $facebookUrl,
+            'icon' => 'FB',
+        ],
+    ];
+
+    $socialLinks =
+        collect(
+            $socialLinks
+        )
+            ->filter(
+                fn (array $link): bool =>
+                    filled(
+                        $link['url']
+                    )
+            )
+            ->values()
+            ->all();
+
+    $bottomBadges =
+        collect(
+            $footerSettings['bottom_badges']
+            ??
+            [
+                'Secure Checkout',
+                'Fast Delivery',
+                $logoText,
+            ]
+        )
+            ->filter(
+                fn (mixed $badge): bool =>
+                    filled(
+                        $badge
+                    )
+            )
+            ->values()
+            ->all();
+@endphp
+
+<footer class="relative overflow-hidden border-t border-white/10 bg-slate-950">
+
+    {{-- Background Decoration --}}
+    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+
+        <div class="absolute -left-24 top-10 h-72 w-72 rounded-full bg-violet-600/10 blur-3xl"></div>
+        <div class="absolute -right-24 bottom-10 h-72 w-72 rounded-full bg-cyan-500/10 blur-3xl"></div>
+        <div class="absolute inset-0 bg-linear-to-br from-slate-950 via-slate-950 to-violet-950/30"></div>
+
+    </div>
+
+    <div class="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+
+        <div class="grid gap-10 lg:grid-cols-12">
+
+            {{-- =====================================================
+                BRAND INFO
+            ====================================================== --}}
+            <div class="lg:col-span-5">
+
+                <x-ui.brand />
+
+                @if ($footerText !== '')
+
+                    <p class="mt-5 max-w-md text-sm leading-7 text-slate-400">
+                        {{ $footerText }}
                     </p>
 
-                    <a
-                        href="{{ route('games.index') }}"
-                        class="mt-5 inline-flex items-center gap-2 rounded-2xl bg-violet-600 px-4 py-3 text-sm font-black text-white transition hover:bg-violet-700">
+                @endif
 
-                        Mulai Top Up →
+                @if ($showTaglineBadge && $siteTagline !== '')
 
-                    </a>
+                    <div class="mt-5 inline-flex rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-black uppercase tracking-[0.18em] text-violet-200">
+                        {{ $siteTagline }}
+                    </div>
 
-                </article>
+                @endif
+
+                {{-- Contact Cards --}}
+                @if ($showContactCards)
+
+                    <div class="mt-7 grid gap-3 sm:grid-cols-2">
+
+                        @if ($supportWhatsapp !== '')
+
+                            <a
+                                href="{{ $supportWhatsappUrl ?: '#' }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="group rounded-3xl border border-white/10 bg-white/4 p-4 transition hover:border-emerald-400/30 hover:bg-emerald-500/10">
+
+                                <div class="flex items-center gap-3">
+
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/20 bg-emerald-500/10 text-lg">
+                                        💬
+                                    </div>
+
+                                    <div class="min-w-0">
+
+                                        <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                            WhatsApp
+                                        </p>
+
+                                        <p class="mt-1 truncate text-sm font-black text-white">
+                                            {{ $supportWhatsapp }}
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </a>
+
+                        @endif
+
+                        @if ($supportEmail !== '')
+
+                            <a
+                                href="mailto:{{ $supportEmail }}"
+                                class="group rounded-3xl border border-white/10 bg-white/4 p-4 transition hover:border-cyan-400/30 hover:bg-cyan-500/10">
+
+                                <div class="flex items-center gap-3">
+
+                                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-500/10 text-lg">
+                                        ✉️
+                                    </div>
+
+                                    <div class="min-w-0">
+
+                                        <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                            Email
+                                        </p>
+
+                                        <p class="mt-1 truncate text-sm font-black text-white">
+                                            {{ $supportEmail }}
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </a>
+
+                        @endif
+
+                    </div>
+
+                @endif
+
+            </div>
+
+            {{-- =====================================================
+                QUICK LINKS
+            ====================================================== --}}
+            <div class="lg:col-span-2">
+
+                @if ($menuTitle !== '')
+
+                    <h3 class="text-sm font-black uppercase tracking-[0.2em] text-white">
+                        {{ $menuTitle }}
+                    </h3>
+
+                @endif
+
+                <ul class="mt-5 space-y-3">
+
+                    @foreach ($quickLinks as $link)
+
+                        <li>
+                            <a
+                                href="{{ $link['url'] }}"
+                                class="group inline-flex items-center gap-2 text-sm font-bold text-slate-400 transition hover:text-white">
+
+                                <span class="h-1.5 w-1.5 rounded-full bg-slate-700 transition group-hover:bg-violet-400"></span>
+
+                                {{ $link['label'] }}
+
+                            </a>
+                        </li>
+
+                    @endforeach
+
+                </ul>
+
+            </div>
+
+            {{-- =====================================================
+                SUPPORT LINKS
+            ====================================================== --}}
+            <div class="lg:col-span-2">
+
+                @if ($supportTitle !== '')
+
+                    <h3 class="text-sm font-black uppercase tracking-[0.2em] text-white">
+                        {{ $supportTitle }}
+                    </h3>
+
+                @endif
+
+                <ul class="mt-5 space-y-3">
+
+                    @foreach ($supportLinks as $link)
+
+                        <li>
+                            <a
+                                href="{{ $link['url'] }}"
+                                @if ($link['external'] ?? false)
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                @endif
+                                class="group inline-flex items-center gap-2 text-sm font-bold text-slate-400 transition hover:text-white">
+
+                                <span class="h-1.5 w-1.5 rounded-full bg-slate-700 transition group-hover:bg-cyan-400"></span>
+
+                                {{ $link['label'] }}
+
+                            </a>
+                        </li>
+
+                    @endforeach
+
+                </ul>
+
+            </div>
+
+            {{-- =====================================================
+                CONTACT DETAIL
+            ====================================================== --}}
+            <div class="lg:col-span-3">
+
+                @if ($contactTitle !== '')
+
+                    <h3 class="text-sm font-black uppercase tracking-[0.2em] text-white">
+                        {{ $contactTitle }}
+                    </h3>
+
+                @endif
+
+                @if ($showContactDetails)
+
+                    <div class="mt-5 space-y-4">
+
+                        @if ($supportPhone !== '')
+
+                            <div class="flex gap-3">
+
+                                <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/4 text-sm">
+                                    ☎️
+                                </div>
+
+                                <div>
+                                    <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                        Telepon
+                                    </p>
+
+                                    <p class="mt-1 text-sm font-bold text-slate-300">
+                                        {{ $supportPhone }}
+                                    </p>
+                                </div>
+
+                            </div>
+
+                        @endif
+
+                        @if ($supportOperatingHours !== '')
+
+                            <div class="flex gap-3">
+
+                                <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/4 text-sm">
+                                    🕘
+                                </div>
+
+                                <div>
+                                    <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                        Jam Operasional
+                                    </p>
+
+                                    <p class="mt-1 text-sm font-bold leading-6 text-slate-300">
+                                        {{ $supportOperatingHours }}
+                                    </p>
+                                </div>
+
+                            </div>
+
+                        @endif
+
+                        @if ($supportAddress !== '')
+
+                            <div class="flex gap-3">
+
+                                <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/4 text-sm">
+                                    📍
+                                </div>
+
+                                <div>
+                                    <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                                        Alamat
+                                    </p>
+
+                                    <p class="mt-1 text-sm font-bold leading-6 text-slate-300">
+                                        {{ $supportAddress }}
+                                    </p>
+                                </div>
+
+                            </div>
+
+                        @endif
+
+                    </div>
+
+                @endif
+
+                {{-- Social Links --}}
+                @if ($showSocialLinks && count($socialLinks) > 0)
+
+                    <div class="mt-7">
+
+                        <p class="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
+                            Social Media
+                        </p>
+
+                        <div class="mt-3 flex flex-wrap gap-3">
+
+                            @foreach ($socialLinks as $social)
+
+                                <a
+                                    href="{{ $social['url'] }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="{{ $social['label'] }}"
+                                    class="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/4 text-xs font-black text-slate-300 transition hover:border-violet-400/30 hover:bg-violet-500/10 hover:text-white">
+
+                                    {{ $social['icon'] }}
+
+                                </a>
+
+                            @endforeach
+
+                        </div>
+
+                    </div>
+
+                @endif
 
             </div>
 
         </div>
 
         {{-- =====================================================
-            BOTTOM
+            BOTTOM BAR
         ====================================================== --}}
-        <div class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+        <div class="mt-12 border-t border-white/10 pt-6">
 
-            <p>
+            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 
-                © {{ date('Y') }} IBAYSTORE. All rights reserved.
+                <p class="text-sm font-semibold text-slate-500">
+                    {{ $copyright }}
+                </p>
 
-            </p>
+                @if (count($bottomBadges) > 0)
 
-            <p>
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-500">
 
-                Secure • Fast • Automatic
+                        @foreach ($bottomBadges as $badge)
 
-            </p>
+                            @if (! $loop->first)
+                                <span class="h-1 w-1 rounded-full bg-slate-700"></span>
+                            @endif
+
+                            <span>
+                                {{ $badge }}
+                            </span>
+
+                        @endforeach
+
+                    </div>
+
+                @endif
+
+            </div>
 
         </div>
 

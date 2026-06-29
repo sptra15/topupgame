@@ -548,6 +548,8 @@
 
     </article>
 
+    @include('pages.dashboard.partials.transaction-testimonial')
+
 </section>
 
 @endsection

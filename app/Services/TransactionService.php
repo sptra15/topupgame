@@ -10,7 +10,9 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Repositories\Contracts\TransactionRepositoryInterface;
 use App\Support\MidtransSnapChannel;
+use App\Support\SystemSettingManager;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -100,7 +102,28 @@ class TransactionService
                 ]);
             }
 
-            $expiresAt = now()->addHours(24);
+            /*
+            |--------------------------------------------------------------------------
+            | EXPIRED INVOICE FROM SYSTEM SETTINGS
+            |--------------------------------------------------------------------------
+            |
+            | Sebelumnya invoice dibuat hardcode 24 jam:
+            |
+            | now()->addHours(24)
+            |
+            | Sekarang mengikuti:
+            |
+            | Super Admin → System Settings → Checkout
+            | transaction_expiry_minutes
+            |
+            */
+
+            $expiryMinutes = $this->checkoutExpiryMinutes();
+
+            $expiresAt = now()
+                ->addMinutes(
+                    $expiryMinutes
+                );
 
             $transactionData = $this->buildTransactionData(
                 product: $product,
@@ -124,6 +147,7 @@ class TransactionService
                     : null,
                 isWalletPayment: $isWalletPayment,
                 expiresAt: $expiresAt,
+                expiryMinutes: $expiryMinutes,
             );
 
             if ($isWalletPayment) {
@@ -156,12 +180,14 @@ class TransactionService
                     discountAmount: $discountAmount,
                     voucher: $voucher,
                     expiresAt: $expiresAt,
+                    expiryMinutes: $expiryMinutes,
                 ),
                 logData: $this->buildTransactionCreatedLog(
                     voucher: $voucher,
                     isMemberPrice: $isMemberPrice,
                     paymentMethodCode: $paymentMethod->code,
                     paymentStatus: Payment::STATUS_PENDING,
+                    expiryMinutes: $expiryMinutes,
                 ),
             );
 
@@ -340,6 +366,11 @@ class TransactionService
                 isMemberPrice: $isMemberPrice,
                 paymentMethodCode: Transaction::PAYMENT_METHOD_WALLET,
                 paymentStatus: Transaction::STATUS_PENDING,
+                expiryMinutes: (int) (
+                    $transactionData['metadata_json']['checkout']['expiry_minutes']
+                    ??
+                    $this->checkoutExpiryMinutes()
+                ),
             )
         );
 
@@ -372,7 +403,8 @@ class TransactionService
         float $costPrice,
         ?float $originalPrice,
         bool $isWalletPayment,
-        mixed $expiresAt
+        mixed $expiresAt,
+        int $expiryMinutes
     ): array {
         $paymentMethodSnapshot = $isWalletPayment
             ? [
@@ -447,6 +479,12 @@ class TransactionService
                     voucher: $voucher,
                     discountAmount: $discountAmount,
                 ),
+                'checkout' => [
+                    'expiry_minutes' => $expiryMinutes,
+                    'expires_at' => method_exists($expiresAt, 'toIso8601String')
+                        ? $expiresAt->toIso8601String()
+                        : (string) $expiresAt,
+                ],
             ],
             'expires_at' => $expiresAt,
         ];
@@ -465,7 +503,8 @@ class TransactionService
         float $subtotal,
         float $discountAmount,
         ?Voucher $voucher,
-        mixed $expiresAt
+        mixed $expiresAt,
+        int $expiryMinutes
     ): array {
         return [
             'payment_method_id' => $paymentMethod->id,
@@ -485,6 +524,12 @@ class TransactionService
                 'subtotal_before_discount' => $subtotal,
                 'discount_amount' => $discountAmount,
                 'voucher_code' => $voucher?->code,
+                'checkout' => [
+                    'expiry_minutes' => $expiryMinutes,
+                    'expires_at' => method_exists($expiresAt, 'toIso8601String')
+                        ? $expiresAt->toIso8601String()
+                        : (string) $expiresAt,
+                ],
             ],
             'expired_at' => $expiresAt,
         ];
@@ -497,7 +542,8 @@ class TransactionService
         ?Voucher $voucher,
         bool $isMemberPrice,
         string $paymentMethodCode,
-        string $paymentStatus
+        string $paymentStatus,
+        int $expiryMinutes
     ): array {
         return [
             'event' => 'transaction_created',
@@ -507,12 +553,14 @@ class TransactionService
                 voucher: $voucher,
                 isMemberPrice: $isMemberPrice,
                 isWalletPayment: $paymentMethodCode === Transaction::PAYMENT_METHOD_WALLET,
+                expiryMinutes: $expiryMinutes,
             ),
             'context_json' => [
                 'payment_status' => $paymentStatus,
                 'payment_method_code' => $paymentMethodCode,
                 'is_member_price' => $isMemberPrice,
                 'voucher_code' => $voucher?->code,
+                'expiry_minutes' => $expiryMinutes,
             ],
         ];
     }
@@ -590,7 +638,8 @@ class TransactionService
     private function transactionCreatedMessage(
         ?Voucher $voucher,
         bool $isMemberPrice,
-        bool $isWalletPayment
+        bool $isWalletPayment,
+        int $expiryMinutes
     ): string {
         $priceMessage = $isMemberPrice
             ? ' menggunakan harga khusus member'
@@ -601,14 +650,17 @@ class TransactionService
             : '';
 
         $paymentMessage = $isWalletPayment
-            ? ' Pembayaran akan diproses menggunakan saldo wallet.'
+            ? ' Pembayaran diproses menggunakan saldo wallet.'
             : ' Invoice sedang menunggu pembayaran melalui metode yang dipilih.';
 
         return 'Invoice berhasil dibuat'
             .$priceMessage
             .$voucherMessage
             .'.'
-            .$paymentMessage;
+            .$paymentMessage
+            .' Batas pembayaran '
+            .$expiryMinutes
+            .' menit.';
     }
 
     private function loadCheckoutDetail(Transaction $transaction): Transaction
@@ -623,6 +675,53 @@ class TransactionService
             'voucherRedemption',
             'logs',
         ]);
+    }
+
+    /**
+     * Mengambil batas expired invoice dari System Settings.
+     *
+     * Default fallback: 60 menit.
+     * Batas aman: minimal 5 menit, maksimal 1440 menit.
+     */
+    private function checkoutExpiryMinutes(): int
+    {
+        try {
+            if (
+                ! Schema::hasTable(
+                    'system_settings'
+                )
+            ) {
+                return 60;
+            }
+
+            /** @var SystemSettingManager $settings */
+            $settings =
+                app(
+                    SystemSettingManager::class
+                );
+
+            $checkout =
+                $settings->checkout();
+
+            $minutes =
+                (int) (
+                    $checkout[
+                        'transaction_expiry_minutes'
+                    ]
+                    ??
+                    60
+                );
+
+            return max(
+                5,
+                min(
+                    $minutes,
+                    1440
+                )
+            );
+        } catch (Throwable) {
+            return 60;
+        }
     }
 
     private function generateInvoiceCode(): string

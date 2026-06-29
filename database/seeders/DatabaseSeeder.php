@@ -24,7 +24,9 @@ class DatabaseSeeder extends Seeder
             PromoPermissionSeeder::class,
             MemberUpgradePermissionSeeder::class,
             MembershipPlanSeeder::class,
-            
+            SystemSettingSeeder::class,
+            NotificationSecuritySettingSeeder::class,
+
         ]);
     }
 }

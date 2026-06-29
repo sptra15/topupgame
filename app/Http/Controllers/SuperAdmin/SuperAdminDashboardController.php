@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\ApiIntegration;
 use App\Models\Game;
 use App\Models\MembershipOrder;
+use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Promo;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\WalletDeposit;
+use App\Services\SuperAdminActionCenterService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -57,6 +59,12 @@ class SuperAdminDashboardController extends Controller
 
                 'alerts' =>
                     $this->alerts(),
+
+                'actionCenter' =>
+                    app(
+                        SuperAdminActionCenterService::class
+                    )
+                        ->summary(),
             ]
         );
     }
@@ -73,21 +81,24 @@ class SuperAdminDashboardController extends Controller
 
         $failedJobs =
             $this->tableCount(
-                'failed_jobs'
+                table:
+                    'failed_jobs'
             );
 
         $pendingJobs =
             $this->tableCount(
-                'jobs'
+                table:
+                    'jobs'
             );
 
         $inactiveIntegrations =
-            ApiIntegration::query()
-                ->where(
-                    'is_active',
-                    false
-                )
-                ->count();
+            $this->inactiveIntegrationsCount();
+
+        $manualReviewCount =
+            $this->manualReviewCount();
+
+        $latePaidCount =
+            $this->latePaidAfterExpiredCount();
 
         $criticalAlerts =
             0;
@@ -104,9 +115,18 @@ class SuperAdminDashboardController extends Controller
             $criticalAlerts++;
         }
 
-        $status = $criticalAlerts === 0
-            ? 'operational'
-            : 'warning';
+        if ($manualReviewCount > 0) {
+            $criticalAlerts++;
+        }
+
+        if ($latePaidCount > 0) {
+            $criticalAlerts++;
+        }
+
+        $status =
+            $criticalAlerts === 0
+                ? 'operational'
+                : 'warning';
 
         return [
             'status' =>
@@ -139,11 +159,24 @@ class SuperAdminDashboardController extends Controller
             'inactiveIntegrations' =>
                 $inactiveIntegrations,
 
+            'manualReviewCount' =>
+                $manualReviewCount,
+
+            'latePaidCount' =>
+                $latePaidCount,
+
             'securityScore' =>
                 $this->securityScore(
-                    failedJobs: $failedJobs,
-                    inactiveIntegrations: $inactiveIntegrations,
-                    databaseOnline: $databaseOnline
+                    failedJobs:
+                        $failedJobs,
+                    inactiveIntegrations:
+                        $inactiveIntegrations,
+                    databaseOnline:
+                        $databaseOnline,
+                    manualReviewCount:
+                        $manualReviewCount,
+                    latePaidCount:
+                        $latePaidCount
                 ),
         ];
     }
@@ -161,46 +194,53 @@ class SuperAdminDashboardController extends Controller
             Transaction::STATUS_SUCCESS,
         ];
 
-        $totalRevenue = Transaction::query()
-            ->whereIn(
-                'status',
-                $paidStatuses
-            )
-            ->sum(
-                'total_price'
-            );
+        $totalRevenue =
+            Transaction::query()
+                ->whereIn(
+                    'status',
+                    $paidStatuses
+                )
+                ->sum(
+                    'total_price'
+                );
 
-        $todayRevenue = Transaction::query()
-            ->whereIn(
-                'status',
-                $paidStatuses
-            )
-            ->whereDate(
-                'created_at',
-                today()
-            )
-            ->sum(
-                'total_price'
-            );
+        $todayRevenue =
+            Transaction::query()
+                ->whereIn(
+                    'status',
+                    $paidStatuses
+                )
+                ->whereDate(
+                    'created_at',
+                    today()
+                )
+                ->sum(
+                    'total_price'
+                );
 
-        $monthlyRevenue = Transaction::query()
-            ->whereIn(
-                'status',
-                $paidStatuses
-            )
-            ->whereBetween(
-                'created_at',
-                [
-                    now()->startOfMonth(),
-                    now()->endOfMonth(),
-                ]
-            )
-            ->sum(
-                'total_price'
-            );
+        $monthlyRevenue =
+            Transaction::query()
+                ->whereIn(
+                    'status',
+                    $paidStatuses
+                )
+                ->whereBetween(
+                    'created_at',
+                    [
+                        now()
+                            ->startOfMonth(),
+
+                        now()
+                            ->endOfMonth(),
+                    ]
+                )
+                ->sum(
+                    'total_price'
+                );
 
         $totalTransactions =
-            Transaction::query()->count();
+            Transaction::query()
+                ->count();
 
         $todayTransactions =
             Transaction::query()
@@ -211,7 +251,8 @@ class SuperAdminDashboardController extends Controller
                 ->count();
 
         $totalUsers =
-            User::query()->count();
+            User::query()
+                ->count();
 
         $activeGames =
             Game::query()
@@ -221,6 +262,9 @@ class SuperAdminDashboardController extends Controller
                 )
                 ->count();
 
+        $manualReviewCount =
+            $this->manualReviewCount();
+
         return [
             [
                 'title' =>
@@ -228,7 +272,7 @@ class SuperAdminDashboardController extends Controller
 
                 'value' =>
                     number_format(
-                        $totalTransactions,
+                        (int) $totalTransactions,
                         0,
                         ',',
                         '.'
@@ -250,12 +294,14 @@ class SuperAdminDashboardController extends Controller
 
                 'value' =>
                     $this->rupiahCompact(
-                        (float) $totalRevenue
+                        amount:
+                            (float) $totalRevenue
                     ),
 
                 'subtitle' =>
                     'Bulan ini '.$this->rupiah(
-                        (float) $monthlyRevenue
+                        amount:
+                            (float) $monthlyRevenue
                     ),
 
                 'icon' =>
@@ -271,7 +317,8 @@ class SuperAdminDashboardController extends Controller
 
                 'value' =>
                     $this->rupiahCompact(
-                        (float) $todayRevenue
+                        amount:
+                            (float) $todayRevenue
                     ),
 
                 'subtitle' =>
@@ -290,7 +337,7 @@ class SuperAdminDashboardController extends Controller
 
                 'value' =>
                     number_format(
-                        $totalUsers,
+                        (int) $totalUsers,
                         0,
                         ',',
                         '.'
@@ -312,7 +359,7 @@ class SuperAdminDashboardController extends Controller
 
                 'value' =>
                     number_format(
-                        $activeGames,
+                        (int) $activeGames,
                         0,
                         ',',
                         '.'
@@ -326,6 +373,30 @@ class SuperAdminDashboardController extends Controller
 
                 'tone' =>
                     'fuchsia',
+            ],
+
+            [
+                'title' =>
+                    'Manual Review',
+
+                'value' =>
+                    number_format(
+                        (int) $manualReviewCount,
+                        0,
+                        ',',
+                        '.'
+                    ),
+
+                'subtitle' =>
+                    'Transaksi perlu dicek',
+
+                'icon' =>
+                    '⚠️',
+
+                'tone' =>
+                    $manualReviewCount > 0
+                        ? 'amber'
+                        : 'emerald',
             ],
         ];
     }
@@ -374,6 +445,12 @@ class SuperAdminDashboardController extends Controller
                     )
                     ->count(),
 
+            'manualReviewTransactions' =>
+                $this->manualReviewCount(),
+
+            'latePaidAfterExpired' =>
+                $this->latePaidAfterExpiredCount(),
+
             'activeProducts' =>
                 Product::query()
                     ->where(
@@ -416,14 +493,15 @@ class SuperAdminDashboardController extends Controller
 
             'walletDepositAmount' =>
                 $this->rupiah(
-                    (float) WalletDeposit::query()
-                        ->where(
-                            'status',
-                            WalletDeposit::STATUS_PAID
-                        )
-                        ->sum(
-                            'amount'
-                        )
+                    amount:
+                        (float) WalletDeposit::query()
+                            ->where(
+                                'status',
+                                WalletDeposit::STATUS_PAID
+                            )
+                            ->sum(
+                                'amount'
+                            )
                 ),
 
             'paidMembershipOrders' =>
@@ -436,14 +514,15 @@ class SuperAdminDashboardController extends Controller
 
             'membershipRevenue' =>
                 $this->rupiah(
-                    (float) MembershipOrder::query()
-                        ->where(
-                            'status',
-                            MembershipOrder::STATUS_PAID
-                        )
-                        ->sum(
-                            'amount'
-                        )
+                    amount:
+                        (float) MembershipOrder::query()
+                            ->where(
+                                'status',
+                                MembershipOrder::STATUS_PAID
+                            )
+                            ->sum(
+                                'amount'
+                            )
                 ),
         ];
     }
@@ -460,12 +539,14 @@ class SuperAdminDashboardController extends Controller
 
         $pendingJobs =
             $this->tableCount(
-                'jobs'
+                table:
+                    'jobs'
             );
 
         $failedJobs =
             $this->tableCount(
-                'failed_jobs'
+                table:
+                    'failed_jobs'
             );
 
         $midtrans =
@@ -571,7 +652,7 @@ class SuperAdminDashboardController extends Controller
 
                 'meta' =>
                     $midtrans?->last_test_status
-                    ?: 'untested',
+                        ?: 'untested',
             ],
 
             [
@@ -594,7 +675,7 @@ class SuperAdminDashboardController extends Controller
 
                 'meta' =>
                     $digiflazz?->last_test_status
-                    ?: 'untested',
+                        ?: 'untested',
             ],
 
             [
@@ -616,6 +697,28 @@ class SuperAdminDashboardController extends Controller
                 'meta' =>
                     'Pastikan scheduler aktif di server',
             ],
+
+            [
+                'name' =>
+                    'Manual Review Engine',
+
+                'description' =>
+                    'Pendeteksi pembayaran bermasalah seperti late paid after expired.',
+
+                'icon' =>
+                    '⚠️',
+
+                'status' =>
+                    $this->manualReviewCount() > 0
+                        ? 'Needs Review'
+                        : 'Clear',
+
+                'healthy' =>
+                    $this->manualReviewCount() === 0,
+
+                'meta' =>
+                    $this->manualReviewCount().' active review',
+            ],
         ];
     }
 
@@ -631,6 +734,7 @@ class SuperAdminDashboardController extends Controller
                 'user',
                 'game',
                 'product',
+                'payment',
             ])
             ->latest()
             ->limit(
@@ -638,50 +742,53 @@ class SuperAdminDashboardController extends Controller
             )
             ->get()
             ->map(
-                fn (Transaction $transaction): array =>
-                    [
-                        'invoice' =>
-                            $transaction->invoice_code,
+                fn (Transaction $transaction): array => [
+                    'invoice' =>
+                        $transaction->invoice_code,
 
-                        'customer' =>
-                            $transaction->user?->name
-                            ?: (
-                                $transaction->customer_email
-                                ?: 'Guest'
-                            ),
+                    'customer' =>
+                        $transaction->user?->name
+                        ?: (
+                            $transaction->customer_email
+                            ?: 'Guest'
+                        ),
 
-                        'game' =>
-                            $transaction->game?->name
-                            ?: '-',
+                    'game' =>
+                        $transaction->game?->name
+                        ?: '-',
 
-                        'product' =>
-                            $transaction->product?->name
-                            ?: '-',
+                    'product' =>
+                        $transaction->product?->name
+                        ?: '-',
 
-                        'amount' =>
-                            $this->rupiah(
+                    'amount' =>
+                        $this->rupiah(
+                            amount:
                                 (float) $transaction->total_price
-                            ),
+                        ),
 
-                        'status' =>
-                            $transaction->status,
+                    'status' =>
+                        $transaction->status,
 
-                        'statusLabel' =>
-                            Str::headline(
-                                $transaction->status
-                            ),
+                    'statusLabel' =>
+                        Str::headline(
+                            $transaction->status
+                        ),
 
-                        'createdAt' =>
-                            $transaction
-                                ->created_at
-                                ?->timezone(
-                                    'Asia/Jakarta'
-                                )
-                                ->translatedFormat(
-                                    'd M Y, H:i'
-                                )
-                            .' WIB',
-                    ]
+                    'manualReviewRequired' =>
+                        $transaction->requiresManualReview(),
+
+                    'createdAt' =>
+                        $transaction
+                            ->created_at
+                            ?->timezone(
+                                'Asia/Jakarta'
+                            )
+                            ->translatedFormat(
+                                'd M Y, H:i'
+                            )
+                        .' WIB',
+                ]
             )
             ->values()
             ->all();
@@ -704,40 +811,39 @@ class SuperAdminDashboardController extends Controller
             )
             ->get()
             ->map(
-                fn (User $user): array =>
-                    [
-                        'name' =>
-                            $user->name,
+                fn (User $user): array => [
+                    'name' =>
+                        $user->name,
 
-                        'email' =>
-                            $user->email,
+                    'email' =>
+                        $user->email,
 
-                        'initial' =>
-                            $user->initials(),
+                    'initial' =>
+                        $user->initials(),
 
-                        'status' =>
-                            $user->status,
+                    'status' =>
+                        $user->status,
 
-                        'role' =>
-                            $user
-                                ->roles
-                                ->pluck(
-                                    'name'
-                                )
-                                ->first()
-                            ?: 'user',
+                    'role' =>
+                        $user
+                            ->roles
+                            ->pluck(
+                                'name'
+                            )
+                            ->first()
+                        ?: 'user',
 
-                        'createdAt' =>
-                            $user
-                                ->created_at
-                                ?->timezone(
-                                    'Asia/Jakarta'
-                                )
-                                ->translatedFormat(
-                                    'd M Y, H:i'
-                                )
-                            .' WIB',
-                    ]
+                    'createdAt' =>
+                        $user
+                            ->created_at
+                            ?->timezone(
+                                'Asia/Jakarta'
+                            )
+                            ->translatedFormat(
+                                'd M Y, H:i'
+                            )
+                        .' WIB',
+                ]
             )
             ->values()
             ->all();
@@ -756,44 +862,43 @@ class SuperAdminDashboardController extends Controller
             )
             ->get()
             ->map(
-                fn (ApiIntegration $integration): array =>
-                    [
-                        'id' =>
-                            $integration->id,
+                fn (ApiIntegration $integration): array => [
+                    'id' =>
+                        $integration->id,
 
-                        'service' =>
-                            $integration->service,
+                    'service' =>
+                        $integration->service,
 
-                        'label' =>
-                            $integration->label
-                            ?: Str::headline(
-                                $integration->service
-                            ),
+                    'label' =>
+                        $integration->label
+                        ?: Str::headline(
+                            $integration->service
+                        ),
 
-                        'isActive' =>
-                            (bool) $integration->is_active,
+                    'isActive' =>
+                        (bool) $integration->is_active,
 
-                        'environment' =>
-                            $integration->environment
-                            ?? '-',
+                    'environment' =>
+                        $integration->environment
+                        ?? '-',
 
-                        'lastTestStatus' =>
-                            $integration->last_test_status
-                            ?: 'untested',
+                    'lastTestStatus' =>
+                        $integration->last_test_status
+                        ?: 'untested',
 
-                        'lastTestedAt' =>
-                            $integration->last_tested_at
-                                ? $integration
-                                    ->last_tested_at
-                                    ->timezone(
-                                        'Asia/Jakarta'
-                                    )
-                                    ->translatedFormat(
-                                        'd M Y, H:i'
-                                    )
-                                    .' WIB'
-                                : '-',
-                    ]
+                    'lastTestedAt' =>
+                        $integration->last_tested_at
+                            ? $integration
+                                ->last_tested_at
+                                ->timezone(
+                                    'Asia/Jakarta'
+                                )
+                                ->translatedFormat(
+                                    'd M Y, H:i'
+                                )
+                                .' WIB'
+                            : '-',
+                ]
             )
             ->values()
             ->all();
@@ -813,25 +918,26 @@ class SuperAdminDashboardController extends Controller
                 )
                 ->startOfDay();
 
-        $rows = Transaction::query()
-            ->selectRaw(
-                'DATE(created_at) as trx_date, COUNT(*) as trx_count, COALESCE(SUM(total_price), 0) as revenue'
-            )
-            ->where(
-                'created_at',
-                '>=',
-                $startDate
-            )
-            ->groupByRaw(
-                'DATE(created_at)'
-            )
-            ->orderByRaw(
-                'DATE(created_at)'
-            )
-            ->get()
-            ->keyBy(
-                'trx_date'
-            );
+        $rows =
+            Transaction::query()
+                ->selectRaw(
+                    'DATE(created_at) as trx_date, COUNT(*) as trx_count, COALESCE(SUM(total_price), 0) as revenue'
+                )
+                ->where(
+                    'created_at',
+                    '>=',
+                    $startDate
+                )
+                ->groupByRaw(
+                    'DATE(created_at)'
+                )
+                ->orderByRaw(
+                    'DATE(created_at)'
+                )
+                ->get()
+                ->keyBy(
+                    'trx_date'
+                );
 
         return collect(
             range(
@@ -841,15 +947,17 @@ class SuperAdminDashboardController extends Controller
         )
             ->map(
                 function (int $dayOffset) use ($rows): array {
-                    $date = now()
-                        ->subDays(
-                            6 - $dayOffset
-                        )
-                        ->toDateString();
+                    $date =
+                        now()
+                            ->subDays(
+                                6 - $dayOffset
+                            )
+                            ->toDateString();
 
-                    $row = $rows->get(
-                        $date
-                    );
+                    $row =
+                        $rows->get(
+                            $date
+                        );
 
                     return [
                         'date' =>
@@ -880,11 +988,12 @@ class SuperAdminDashboardController extends Controller
 
                         'revenueLabel' =>
                             $this->rupiahCompact(
-                                (float) (
-                                    $row->revenue
-                                    ??
-                                    0
-                                )
+                                amount:
+                                    (float) (
+                                        $row->revenue
+                                        ??
+                                        0
+                                    )
                             ),
                     ];
                 }
@@ -902,34 +1011,66 @@ class SuperAdminDashboardController extends Controller
     {
         $alerts = [];
 
-        $pendingTransactions = Transaction::query()
-            ->where(
-                'status',
-                Transaction::STATUS_PENDING
-            )
-            ->count();
+        $pendingTransactions =
+            Transaction::query()
+                ->where(
+                    'status',
+                    Transaction::STATUS_PENDING
+                )
+                ->count();
 
-        $failedTransactionsToday = Transaction::query()
-            ->where(
-                'status',
-                Transaction::STATUS_FAILED
-            )
-            ->whereDate(
-                'created_at',
-                today()
-            )
-            ->count();
+        $failedTransactionsToday =
+            Transaction::query()
+                ->where(
+                    'status',
+                    Transaction::STATUS_FAILED
+                )
+                ->whereDate(
+                    'created_at',
+                    today()
+                )
+                ->count();
 
-        $failedJobs = $this->tableCount(
-            'failed_jobs'
-        );
+        $failedJobs =
+            $this->tableCount(
+                table:
+                    'failed_jobs'
+            );
 
-        $inactiveIntegrations = ApiIntegration::query()
-            ->where(
-                'is_active',
-                false
-            )
-            ->count();
+        $inactiveIntegrations =
+            $this->inactiveIntegrationsCount();
+
+        $manualReviewCount =
+            $this->manualReviewCount();
+
+        $latePaidCount =
+            $this->latePaidAfterExpiredCount();
+
+        if ($manualReviewCount > 0) {
+            $alerts[] = [
+                'type' =>
+                    'warning',
+
+                'title' =>
+                    'Manual Review Required',
+
+                'message' =>
+                    $manualReviewCount.' transaksi membutuhkan pengecekan manual Super Admin.',
+            ];
+        }
+
+        if ($latePaidCount > 0) {
+            $alerts[] = [
+                'type' =>
+                    'danger',
+
+                'title' =>
+                    'Late Paid After Expired',
+
+                'message' =>
+                    $latePaidCount.' pembayaran diterima setelah invoice lokal kedaluwarsa.',
+            ];
+        }
 
         if ($pendingTransactions > 0) {
             $alerts[] = [
@@ -1000,6 +1141,54 @@ class SuperAdminDashboardController extends Controller
     }
 
     /**
+     * Hitung manual review aktif.
+     */
+    private function manualReviewCount(): int
+    {
+        try {
+            return Payment::query()
+                ->manualReviewRequired()
+                ->count();
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Hitung late paid after expired aktif.
+     */
+    private function latePaidAfterExpiredCount(): int
+    {
+        try {
+            return Payment::query()
+                ->manualReviewRequired()
+                ->whereRaw(
+                    "payments.metadata_json #> '{midtrans,late_paid_after_expired}' IS NOT NULL"
+                )
+                ->count();
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /**
+     * Hitung integrasi nonaktif secara aman.
+     */
+    private function inactiveIntegrationsCount(): int
+    {
+        try {
+            return ApiIntegration::query()
+                ->where(
+                    'is_active',
+                    false
+                )
+                ->count();
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /**
      * Cek koneksi database.
      */
     private function databaseOnline(): bool
@@ -1024,7 +1213,9 @@ class SuperAdminDashboardController extends Controller
                 return 0;
             }
 
-            return DB::table($table)
+            return DB::table(
+                $table
+            )
                 ->count();
         } catch (Throwable) {
             return 0;
@@ -1037,9 +1228,12 @@ class SuperAdminDashboardController extends Controller
     private function securityScore(
         int $failedJobs,
         int $inactiveIntegrations,
-        bool $databaseOnline
+        bool $databaseOnline,
+        int $manualReviewCount = 0,
+        int $latePaidCount = 0
     ): int {
-        $score = 100;
+        $score =
+            100;
 
         if (! $databaseOnline) {
             $score -= 40;
@@ -1056,6 +1250,20 @@ class SuperAdminDashboardController extends Controller
             $score -= min(
                 20,
                 $inactiveIntegrations * 5
+            );
+        }
+
+        if ($manualReviewCount > 0) {
+            $score -= min(
+                15,
+                $manualReviewCount * 3
+            );
+        }
+
+        if ($latePaidCount > 0) {
+            $score -= min(
+                15,
+                $latePaidCount * 5
             );
         }
 
@@ -1118,7 +1326,8 @@ class SuperAdminDashboardController extends Controller
         }
 
         return $this->rupiah(
-            $amount
+            amount:
+                $amount
         );
     }
 }

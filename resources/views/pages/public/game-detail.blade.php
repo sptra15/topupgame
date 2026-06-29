@@ -3,6 +3,22 @@
 @section('content')
 
 @php
+    /*
+    |--------------------------------------------------------------------------
+    | GAME DETAIL CHECKOUT SYSTEM SETTINGS
+    |--------------------------------------------------------------------------
+    */
+
+    $checkoutSettings =
+        $checkoutSettings
+        ??
+        [];
+
+    $contactSettings =
+        $contactSettings
+        ??
+        [];
+
     /**
      * Email customer login otomatis digunakan sebagai nilai awal.
      *
@@ -14,6 +30,91 @@
             ?->email
         ??
         '';
+
+    $isAuthenticated =
+        auth()
+            ->check();
+
+    $guestCheckoutEnabled =
+        (bool) (
+            $checkoutSettings['guest_checkout_enabled']
+            ??
+            true
+        );
+
+    $userCheckoutEnabled =
+        (bool) (
+            $checkoutSettings['user_checkout_enabled']
+            ??
+            true
+        );
+
+    $walletPaymentEnabled =
+        (bool) (
+            $checkoutSettings['wallet_payment_enabled']
+            ??
+            true
+        );
+
+    $voucherEnabled =
+        (bool) (
+            $checkoutSettings['voucher_enabled']
+            ??
+            true
+        );
+
+    $checkoutNote =
+        trim(
+            (string) (
+                $checkoutSettings['checkout_note']
+                ??
+                'Pastikan data akun game sudah benar sebelum melakukan pembayaran.'
+            )
+        );
+
+    $transactionExpiryMinutes =
+        (int) (
+            $checkoutSettings['transaction_expiry_minutes']
+            ??
+            60
+        );
+
+    $checkoutAllowed =
+        $isAuthenticated
+            ? $userCheckoutEnabled
+            : $guestCheckoutEnabled;
+
+    $checkoutDisabledMessage =
+        $isAuthenticated
+            ? 'User checkout sedang dinonaktifkan oleh administrator.'
+            : 'Guest checkout sedang dinonaktifkan. Silakan login atau hubungi support.';
+
+    $supportWhatsapp =
+        trim(
+            (string) (
+                $contactSettings['whatsapp']
+                ??
+                ''
+            )
+        );
+
+    $supportWhatsappUrl =
+        trim(
+            (string) (
+                $contactSettings['whatsapp_url']
+                ??
+                '#'
+            )
+        );
+
+    $supportEmail =
+        trim(
+            (string) (
+                $contactSettings['email']
+                ??
+                ''
+            )
+        );
 
     /**
      * URL backend.
@@ -60,6 +161,24 @@
 
         csrfToken:
             @js($csrfToken),
+
+        checkoutAllowed:
+            @js($checkoutAllowed),
+
+        checkoutDisabledMessage:
+            @js($checkoutDisabledMessage),
+
+        walletPaymentEnabled:
+            @js($walletPaymentEnabled),
+
+        voucherEnabled:
+            @js($voucherEnabled),
+
+        checkoutNote:
+            @js($checkoutNote),
+
+        transactionExpiryMinutes:
+            @js($transactionExpiryMinutes),
 
         requiresServer:
             @js((bool) $game['requiresServer']),
@@ -205,6 +324,16 @@
         */
 
         selectWallet() {
+            if (! this.walletPaymentEnabled) {
+                this.showMessage(
+                    'warning',
+                    'Wallet Payment Dinonaktifkan',
+                    'Pembayaran menggunakan wallet sedang dinonaktifkan oleh administrator.'
+                );
+
+                return;
+            }
+
             if (! this.wallet.canUse) {
                 this.showMessage(
                     'warning',
@@ -355,6 +484,18 @@
         },
 
         async applyVoucher() {
+            if (! this.voucherEnabled) {
+                this.resetVoucher();
+
+                this.showMessage(
+                    'warning',
+                    'Voucher Dinonaktifkan',
+                    'Fitur voucher sedang dinonaktifkan oleh administrator.'
+                );
+
+                return;
+            }
+
             const normalizedVoucherCode =
                 String(
                     this.voucherCode
@@ -549,6 +690,16 @@
         */
 
         openConfirmation() {
+            if (! this.checkoutAllowed) {
+                this.showMessage(
+                    'warning',
+                    'Checkout Dinonaktifkan',
+                    this.checkoutDisabledMessage
+                );
+
+                return;
+            }
+
             if (
                 String(
                     this.playerId
@@ -649,6 +800,22 @@
                 ===
                 'wallet'
                 &&
+                ! this.walletPaymentEnabled
+            ) {
+                this.showMessage(
+                    'warning',
+                    'Wallet Payment Dinonaktifkan',
+                    'Silakan pilih payment gateway yang tersedia.'
+                );
+
+                return;
+            }
+
+            if (
+                this.selectedPaymentType
+                ===
+                'wallet'
+                &&
                 ! this.wallet.canUse
             ) {
                 this.showMessage(
@@ -703,6 +870,16 @@
             if (
                 this.checkoutLoading
             ) {
+                return;
+            }
+
+            if (! this.checkoutAllowed) {
+                this.showMessage(
+                    'warning',
+                    'Checkout Dinonaktifkan',
+                    this.checkoutDisabledMessage
+                );
+
                 return;
             }
 
@@ -778,14 +955,18 @@
                                             .trim(),
 
                                     voucher_code:
-                                        String(
-                                            this.voucherCode
-                                            ??
-                                            ''
-                                        )
-                                            .trim()
-                                        ||
-                                        null
+                                        this.voucherEnabled
+                                            ? (
+                                                String(
+                                                    this.voucherCode
+                                                    ??
+                                                    ''
+                                                )
+                                                    .trim()
+                                                ||
+                                                null
+                                            )
+                                            : null
                                 })
                         }
                     );
@@ -1213,6 +1394,75 @@
     </section>
 
     {{-- =========================================================
+        CHECKOUT DISABLED ALERT
+    ========================================================== --}}
+    @if (! $checkoutAllowed)
+
+        <section class="border-b border-rose-400/20 bg-rose-500/10">
+
+            <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+
+                <div class="flex flex-col gap-4 rounded-3xl border border-rose-400/20 bg-rose-500/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+
+                    <div class="flex gap-4">
+
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-500/10 text-2xl">
+                            ⛔
+                        </div>
+
+                        <div>
+
+                            <h2 class="font-black text-white">
+                                Checkout Sedang Dinonaktifkan
+                            </h2>
+
+                            <p class="mt-1 text-sm leading-6 text-rose-100/80">
+                                {{ $checkoutDisabledMessage }}
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="flex flex-col gap-3 sm:flex-row">
+
+                        @guest
+
+                            @if (Route::has('login'))
+
+                                <a
+                                    href="{{ route('login') }}"
+                                    class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700">
+                                    Login
+                                </a>
+
+                            @endif
+
+                        @endguest
+
+                        @if ($supportWhatsapp !== '')
+
+                            <a
+                                href="{{ $supportWhatsappUrl ?: '#' }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-black text-slate-200 transition hover:bg-white/10">
+                                Hubungi Support
+                            </a>
+
+                        @endif
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    @endif
+
+    {{-- =========================================================
         CHECKOUT CONTENT
     ========================================================== --}}
     <section class="py-10 sm:py-14 lg:py-16">
@@ -1244,7 +1494,7 @@
                                 </h2>
 
                                 <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                                    Pastikan data akun game sudah benar sebelum melakukan pembayaran.
+                                    {{ $checkoutNote }}
                                 </p>
 
                             </div>
@@ -1480,106 +1730,137 @@
                                 Saldo Akun
                             </p>
 
-                            <button
-                                type="button"
-                                @click="selectWallet()"
-                                :class="selectedPaymentType === 'wallet'
-                                    ? 'border-violet-500 bg-violet-500/15 ring-4 ring-violet-500/10'
-                                    : 'border-white/10 bg-white/5 hover:border-violet-500/40 hover:bg-white/10'"
-                                class="mt-3 w-full rounded-3xl border p-4 text-left transition sm:p-5">
+                            @if ($walletPaymentEnabled)
 
-                                <div class="flex flex-col gap-4 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between">
+                                <button
+                                    type="button"
+                                    @click="selectWallet()"
+                                    :class="selectedPaymentType === 'wallet'
+                                        ? 'border-violet-500 bg-violet-500/15 ring-4 ring-violet-500/10'
+                                        : 'border-white/10 bg-white/5 hover:border-violet-500/40 hover:bg-white/10'"
+                                    class="mt-3 w-full rounded-3xl border p-4 text-left transition sm:p-5">
 
-                                    <div class="flex min-w-0 items-start gap-3">
+                                    <div class="flex flex-col gap-4 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between">
 
-                                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-green-500/20 bg-green-500/10 text-xl">
-                                            💰
-                                        </div>
+                                        <div class="flex min-w-0 items-start gap-3">
 
-                                        <div class="min-w-0">
+                                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-green-500/20 bg-green-500/10 text-xl">
+                                                💰
+                                            </div>
 
-                                            <div class="flex flex-wrap items-center gap-2">
+                                            <div class="min-w-0">
 
-                                                <h3 class="font-black text-white">
-                                                    Saldo Wallet
-                                                </h3>
+                                                <div class="flex flex-wrap items-center gap-2">
 
-                                                <span
-                                                    x-show="wallet.canUse"
-                                                    class="rounded-full border border-green-500/20 bg-green-500/10 px-2.5 py-1 text-[10px] font-black text-green-300">
+                                                    <h3 class="font-black text-white">
+                                                        Saldo Wallet
+                                                    </h3>
 
-                                                    TANPA BIAYA ADMIN
+                                                    <span
+                                                        x-show="wallet.canUse"
+                                                        class="rounded-full border border-green-500/20 bg-green-500/10 px-2.5 py-1 text-[10px] font-black text-green-300">
 
-                                                </span>
+                                                        TANPA BIAYA ADMIN
 
-                                                <span
-                                                    x-show="! wallet.canUse"
-                                                    class="rounded-full border border-yellow-500/20 bg-yellow-500/10 px-2.5 py-1 text-[10px] font-black text-yellow-300">
+                                                    </span>
 
-                                                    TIDAK TERSEDIA
+                                                    <span
+                                                        x-show="! wallet.canUse"
+                                                        class="rounded-full border border-yellow-500/20 bg-yellow-500/10 px-2.5 py-1 text-[10px] font-black text-yellow-300">
 
-                                                </span>
+                                                        TIDAK TERSEDIA
+
+                                                    </span>
+
+                                                </div>
+
+                                                <p
+                                                    x-text="wallet.message"
+                                                    class="mt-2 text-xs leading-relaxed text-gray-500">
+                                                </p>
 
                                             </div>
 
+                                        </div>
+
+                                        <div class="shrink-0 text-left min-[440px]:text-right">
+
+                                            <p class="text-xs text-gray-500">
+                                                Saldo Tersedia
+                                            </p>
+
                                             <p
-                                                x-text="wallet.message"
-                                                class="mt-2 text-xs leading-relaxed text-gray-500">
+                                                x-text="wallet.balanceLabel"
+                                                class="mt-1 text-lg font-black text-green-300">
                                             </p>
 
                                         </div>
 
                                     </div>
 
-                                    <div class="shrink-0 text-left min-[440px]:text-right">
+                                </button>
 
-                                        <p class="text-xs text-gray-500">
-                                            Saldo Tersedia
-                                        </p>
+                                <div
+                                    x-show="! wallet.isAuthenticated"
+                                    class="mt-3 rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-4">
 
-                                        <p
-                                            x-text="wallet.balanceLabel"
-                                            class="mt-1 text-lg font-black text-green-300">
-                                        </p>
+                                    <p class="text-xs leading-relaxed text-cyan-100/70">
+                                        Login terlebih dahulu untuk menyimpan saldo dan membayar
+                                        lebih cepat menggunakan wallet.
+                                    </p>
 
-                                    </div>
+                                    <a
+                                        :href="wallet.loginUrl"
+                                        class="mt-3 inline-flex rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-4 py-2.5 text-xs font-black text-cyan-300 transition hover:bg-cyan-500/20">
+
+                                        Login ke Akun →
+
+                                    </a>
 
                                 </div>
 
-                            </button>
+                                <div
+                                    x-show="wallet.isAuthenticated && wallet.walletUrl"
+                                    class="mt-3">
 
-                            <div
-                                x-show="! wallet.isAuthenticated"
-                                class="mt-3 rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-4">
+                                    <a
+                                        :href="wallet.walletUrl"
+                                        class="text-xs font-black text-violet-300 transition hover:text-violet-200">
 
-                                <p class="text-xs leading-relaxed text-cyan-100/70">
-                                    Login terlebih dahulu untuk menyimpan saldo dan membayar
-                                    lebih cepat menggunakan wallet.
-                                </p>
+                                        ＋ Deposit saldo wallet →
 
-                                <a
-                                    :href="wallet.loginUrl"
-                                    class="mt-3 inline-flex rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-4 py-2.5 text-xs font-black text-cyan-300 transition hover:bg-cyan-500/20">
+                                    </a>
 
-                                    Login ke Akun →
+                                </div>
 
-                                </a>
+                            @else
 
-                            </div>
+                                <article class="mt-3 rounded-3xl border border-amber-400/20 bg-amber-500/10 p-5">
 
-                            <div
-                                x-show="wallet.isAuthenticated && wallet.walletUrl"
-                                class="mt-3">
+                                    <div class="flex gap-3">
 
-                                <a
-                                    :href="wallet.walletUrl"
-                                    class="text-xs font-black text-violet-300 transition hover:text-violet-200">
+                                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-500/10 text-xl">
+                                            💳
+                                        </div>
 
-                                    ＋ Deposit saldo wallet →
+                                        <div>
 
-                                </a>
+                                            <h3 class="font-black text-amber-200">
+                                                Wallet Payment Dinonaktifkan
+                                            </h3>
 
-                            </div>
+                                            <p class="mt-2 text-xs leading-6 text-amber-100/70">
+                                                Pembayaran menggunakan saldo wallet sedang dinonaktifkan.
+                                                Silakan gunakan payment gateway yang tersedia.
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                </article>
+
+                            @endif
 
                         </section>
 
@@ -1737,49 +2018,70 @@
 
                         </div>
 
-                        <div>
+                        @if ($voucherEnabled)
 
-                            <label
-                                for="voucher_code"
-                                class="block text-sm font-semibold text-gray-300">
+                            <div>
 
-                                Kode Voucher
+                                <label
+                                    for="voucher_code"
+                                    class="block text-sm font-semibold text-gray-300">
 
-                                <span class="text-xs font-normal text-gray-500">
-                                    — opsional
-                                </span>
+                                    Kode Voucher
 
-                            </label>
-
-                            <div class="mt-3 flex flex-col gap-3 min-[440px]:flex-row">
-
-                                <input
-                                    id="voucher_code"
-                                    x-model="voucherCode"
-                                    @input="resetVoucher()"
-                                    type="text"
-                                    placeholder="Masukkan kode voucher"
-                                    class="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm uppercase text-white placeholder:normal-case placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                                <button
-                                    type="button"
-                                    @click="applyVoucher()"
-                                    :disabled="voucherLoading"
-                                    class="rounded-2xl border border-violet-500/30 bg-violet-500/10 px-5 py-4 text-sm font-black text-violet-300 transition hover:bg-violet-500/20 disabled:cursor-not-allowed disabled:opacity-50">
-
-                                    <span x-show="! voucherLoading">
-                                        Gunakan Voucher
+                                    <span class="text-xs font-normal text-gray-500">
+                                        — opsional
                                     </span>
 
-                                    <span x-show="voucherLoading">
-                                        Memeriksa...
-                                    </span>
+                                </label>
 
-                                </button>
+                                <div class="mt-3 flex flex-col gap-3 min-[440px]:flex-row">
+
+                                    <input
+                                        id="voucher_code"
+                                        x-model="voucherCode"
+                                        @input="resetVoucher()"
+                                        type="text"
+                                        placeholder="Masukkan kode voucher"
+                                        class="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm uppercase text-white placeholder:normal-case placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
+
+                                    <button
+                                        type="button"
+                                        @click="applyVoucher()"
+                                        :disabled="voucherLoading"
+                                        class="rounded-2xl border border-violet-500/30 bg-violet-500/10 px-5 py-4 text-sm font-black text-violet-300 transition hover:bg-violet-500/20 disabled:cursor-not-allowed disabled:opacity-50">
+
+                                        <span x-show="! voucherLoading">
+                                            Gunakan Voucher
+                                        </span>
+
+                                        <span x-show="voucherLoading">
+                                            Memeriksa...
+                                        </span>
+
+                                    </button>
+
+                                </div>
 
                             </div>
 
-                        </div>
+                        @else
+
+                            <article class="rounded-3xl border border-amber-400/20 bg-amber-500/10 p-4">
+
+                                <p class="text-sm font-black text-amber-200">
+                                    🎟️ Voucher Dinonaktifkan
+                                </p>
+
+                                <p class="mt-2 text-xs leading-6 text-amber-100/70">
+                                    Fitur voucher sedang dinonaktifkan oleh administrator.
+                                    Kode voucher tidak akan diproses saat checkout.
+                                </p>
+
+                            </article>
+
+                        @endif
+
+                        @if ($voucherEnabled)
 
                         <article
                             x-show="voucherApplied"
@@ -1805,6 +2107,8 @@
                             </p>
 
                         </article>
+
+                        @endif
 
                     </div>
 
@@ -1953,9 +2257,19 @@
                 <button
                     type="button"
                     @click="openConfirmation()"
-                    class="mt-6 flex w-full items-center justify-center rounded-2xl bg-violet-600 px-5 py-4 text-sm font-black text-white transition hover:bg-violet-700">
+                    :disabled="! checkoutAllowed"
+                    :class="checkoutAllowed
+                        ? 'bg-violet-600 hover:bg-violet-700'
+                        : 'cursor-not-allowed bg-slate-700 text-slate-400'"
+                    class="mt-6 flex w-full items-center justify-center rounded-2xl px-5 py-4 text-sm font-black text-white transition">
 
-                    Lanjutkan Pembayaran →
+                    <span x-show="checkoutAllowed">
+                        Lanjutkan Pembayaran →
+                    </span>
+
+                    <span x-show="! checkoutAllowed">
+                        Checkout Dinonaktifkan
+                    </span>
 
                 </button>
 
@@ -1966,9 +2280,9 @@
                     </p>
 
                     <p class="mt-2 text-xs leading-relaxed text-gray-500">
-                        Total akhir dihitung kembali oleh backend. Saldo wallet
-                        hanya dipotong pada server dan tidak dapat dimanipulasi
-                        melalui browser.
+                        {{ $checkoutNote }}
+                        Total akhir dihitung kembali oleh backend.
+                        Invoice akan kedaluwarsa dalam {{ $transactionExpiryMinutes }} menit.
                     </p>
 
                 </article>

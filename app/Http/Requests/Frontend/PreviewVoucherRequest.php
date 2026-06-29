@@ -2,9 +2,13 @@
 
 namespace App\Http\Requests\Frontend;
 
+use App\Support\SystemSettingManager;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+use Throwable;
 
 class PreviewVoucherRequest extends FormRequest
 {
@@ -22,21 +26,23 @@ class PreviewVoucherRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'voucher_code' => Str::upper(
-                trim(
-                    (string) $this->input(
-                        'voucher_code'
+            'voucher_code' =>
+                Str::upper(
+                    trim(
+                        (string) $this->input(
+                            'voucher_code'
+                        )
                     )
-                )
-            ),
+                ),
 
-            'customer_email' => Str::lower(
-                trim(
-                    (string) $this->input(
-                        'customer_email'
+            'customer_email' =>
+                Str::lower(
+                    trim(
+                        (string) $this->input(
+                            'customer_email'
+                        )
                     )
-                )
-            ),
+                ),
         ]);
     }
 
@@ -76,6 +82,29 @@ class PreviewVoucherRequest extends FormRequest
     }
 
     /**
+     * Validasi tambahan dari System Settings.
+     */
+    public function after(): array
+    {
+        return [
+            function (
+                Validator $validator
+            ): void {
+                if (
+                    ! $this->isVoucherFeatureEnabled()
+                ) {
+                    $validator
+                        ->errors()
+                        ->add(
+                            'voucher_code',
+                            'Fitur voucher sedang dinonaktifkan oleh administrator.'
+                        );
+                }
+            },
+        ];
+    }
+
+    /**
      * Pesan validasi.
      *
      * @return array<string, string>
@@ -104,5 +133,40 @@ class PreviewVoucherRequest extends FormRequest
             'customer_email.email' =>
                 'Format email invoice belum valid.',
         ];
+    }
+
+    /**
+     * Cek fitur voucher dari System Settings.
+     */
+    private function isVoucherFeatureEnabled(): bool
+    {
+        try {
+            if (
+                ! Schema::hasTable(
+                    'system_settings'
+                )
+            ) {
+                return true;
+            }
+
+            /** @var SystemSettingManager $settings */
+            $settings =
+                app(
+                    SystemSettingManager::class
+                );
+
+            $checkout =
+                $settings->checkout();
+
+            return (bool) (
+                $checkout[
+                    'voucher_enabled'
+                ]
+                ??
+                true
+            );
+        } catch (Throwable) {
+            return true;
+        }
     }
 }

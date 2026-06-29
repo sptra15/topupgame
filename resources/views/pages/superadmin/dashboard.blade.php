@@ -22,6 +22,11 @@
     $recentUsers = $recentUsers ?? [];
     $integrationStatuses = $integrationStatuses ?? [];
     $dailyTransactionChart = $dailyTransactionChart ?? [];
+    $actionCenter = $actionCenter ?? [
+        'cards' => [],
+        'todayHighlights' => [],
+        'recentImportantLogs' => [],
+    ];
     $alerts = $alerts ?? [];
 
     $maxTransactions = collect($dailyTransactionChart)
@@ -111,6 +116,16 @@
                             API Integrations
                         </a>
 
+                        @if (Route::has('superadmin.notification-center.index'))
+
+                            <a
+                                href="{{ route('superadmin.notification-center.index') }}"
+                                class="inline-flex items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10 px-5 py-3 text-sm font-black text-violet-200 transition hover:bg-violet-500/20">
+                                Notification Center
+                            </a>
+
+                        @endif
+
                     </div>
 
                 </div>
@@ -176,6 +191,18 @@
         @endforeach
 
     </section>
+
+    @include('pages.superadmin.partials.action-center', [
+        'actionCenter' => $actionCenter,
+    ])
+
+    @include('pages.superadmin.partials.notification-security-card', [
+        'notificationSecurityQuickCard' => $notificationSecurityQuickCard ?? [],
+    ])
+
+    @include('pages.superadmin.partials.notification-security-health-widget', [
+        'notificationSecurityQuickCard' => $notificationSecurityQuickCard ?? [],
+    ])
 
     {{-- =========================================================
         MAIN STATS

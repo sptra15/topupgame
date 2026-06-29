@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CmsBuilderController;
 use App\Http\Controllers\Admin\GameController;
 use App\Http\Controllers\Admin\MembershipOrderController;
 use App\Http\Controllers\Admin\MembershipPlanController;
+use App\Http\Controllers\Admin\MediaManagerController;
 use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PromoController as AdminPromoController;
@@ -11,6 +14,8 @@ use App\Http\Controllers\Admin\SupplierProductController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Admin\WalletDepositController as AdminWalletDepositController;
+use App\Http\Controllers\Admin\BlogController as AdminBlogController;
+use App\Http\Controllers\Admin\CustomerTestimonialController as AdminCustomerTestimonialController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -22,6 +27,7 @@ use App\Http\Controllers\Dashboard\DashboardController as CustomerDashboardContr
 use App\Http\Controllers\Dashboard\MembershipController;
 use App\Http\Controllers\Dashboard\NotificationController as CustomerNotificationController;
 use App\Http\Controllers\Dashboard\ProfileController as CustomerProfileController;
+use App\Http\Controllers\Dashboard\CustomerTestimonialController as DashboardCustomerTestimonialController;
 use App\Http\Controllers\Dashboard\SettingsController as CustomerSettingsController;
 use App\Http\Controllers\Dashboard\TransactionController as CustomerTransactionController;
 use App\Http\Controllers\Dashboard\VoucherController as CustomerVoucherController;
@@ -33,19 +39,30 @@ use App\Http\Controllers\Frontend\PaymentStatusController;
 use App\Http\Controllers\Frontend\PromoController as FrontendPromoController;
 use App\Http\Controllers\Frontend\TransactionCheckController;
 use App\Http\Controllers\Frontend\VoucherPreviewController;
+use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\GameCatalogController;
+use App\Http\Controllers\Public\NewsController;
 use App\Http\Controllers\SuperAdmin\ActivityLogController;
 use App\Http\Controllers\SuperAdmin\AdminAccountController;
 use App\Http\Controllers\SuperAdmin\ApiIntegrationController;
+use App\Http\Controllers\SuperAdmin\BackupMaintenanceController;
+use App\Http\Controllers\SuperAdmin\CustomerActivityLogController;
+use App\Http\Controllers\SuperAdmin\ManualReviewTransactionController;
 use App\Http\Controllers\SuperAdmin\PromoMonitoringController;
+use App\Http\Controllers\SuperAdmin\QueueMonitoringController;
 use App\Http\Controllers\SuperAdmin\RolePermissionController;
 use App\Http\Controllers\SuperAdmin\SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\SuperAdminTransactionController;
 use App\Http\Controllers\SuperAdmin\SuperAdminCustomerController;
-use App\Http\Controllers\SuperAdmin\CustomerActivityLogController;
+use App\Http\Controllers\SuperAdmin\SuperAdminNotificationCenterController;
+use App\Http\Controllers\SuperAdmin\SuperAdminNotificationSecurityAlertHistoryController;
+use App\Http\Controllers\SuperAdmin\SuperAdminNotificationSecurityAlertController;
+use App\Http\Controllers\SuperAdmin\SuperAdminNotificationSecurityReportController;
 use App\Http\Controllers\SuperAdmin\SystemHealthController;
-use App\Http\Controllers\SuperAdmin\QueueMonitoringController;
-use App\Http\Controllers\SuperAdmin\BackupMaintenanceController;
+use App\Http\Controllers\SuperAdmin\SecurityLogController;
+use App\Http\Controllers\SuperAdmin\SystemSettingController;
+use App\Http\Controllers\SuperAdmin\TransactionAuditController;
+use App\Http\Controllers\SuperAdmin\SuperAdminNotificationActionLogController;
 use App\Http\Controllers\Webhooks\MidtransMembershipWebhookController;
 use App\Http\Controllers\Webhooks\MidtransNotificationController;
 use App\Http\Controllers\Webhooks\MidtransWalletDepositWebhookController;
@@ -114,10 +131,11 @@ Route::post(
 |
 */
 
-Route::view(
-    '/',
-    'pages.public.home'
-)
+Route::get('/', [
+    HomeController::class,
+    'index',
+])
+    ->middleware('maintenance.preview')
     ->name('home');
 
 /*
@@ -130,12 +148,14 @@ Route::get('/games', [
     GameCatalogController::class,
     'index',
 ])
+    ->middleware('maintenance.preview')
     ->name('games.index');
 
 Route::get('/games/{game:slug}', [
     GameCatalogController::class,
     'show',
 ])
+    ->middleware('maintenance.preview')
     ->name('games.show');
 
 /*
@@ -148,6 +168,7 @@ Route::get('/promo', [
     FrontendPromoController::class,
     'index',
 ])
+    ->middleware('maintenance.preview')
     ->name('promo.index');
 
 /*
@@ -156,11 +177,19 @@ Route::get('/promo', [
 |--------------------------------------------------------------------------
 */
 
-Route::view(
-    '/news',
-    'pages.public.news'
-)
+Route::get('/news', [
+    NewsController::class,
+    'index',
+])
+    ->middleware('maintenance.preview')
     ->name('news');
+
+Route::get('/news/{blog:slug}', [
+    NewsController::class,
+    'show',
+])
+    ->middleware('maintenance.preview')
+    ->name('news.show');
 
 /*
 |--------------------------------------------------------------------------
@@ -179,6 +208,7 @@ Route::post('/checkout/order', [
     'store',
 ])
     ->middleware([
+        'maintenance.preview',
         'throttle:10,1',
     ])
     ->name('checkout.store');
@@ -199,6 +229,7 @@ Route::post(
     VoucherPreviewController::class
 )
     ->middleware([
+        'maintenance.preview',
         'throttle:20,1',
     ])
     ->name('voucher.preview');
@@ -213,6 +244,7 @@ Route::get('/payment-status/{invoice}', [
     PaymentStatusController::class,
     'show',
 ])
+    ->middleware('maintenance.preview')
     ->name('payment.status');
 
 /*
@@ -232,6 +264,7 @@ Route::post('/cek-transaksi', [
     'search',
 ])
     ->middleware([
+        'maintenance.preview',
         'throttle:20,1',
     ])
     ->name('transaction.search');
@@ -512,6 +545,27 @@ Route::middleware([
             )
             ->name('transactions.show');
 
+        Route::post('/transactions/{transaction}/testimonial', [
+            DashboardCustomerTestimonialController::class,
+            'store',
+        ])
+            ->whereNumber('transaction')
+            ->name('testimonials.store');
+
+        Route::put('/transactions/{transaction}/testimonial', [
+            DashboardCustomerTestimonialController::class,
+            'update',
+        ])
+            ->whereNumber('transaction')
+            ->name('testimonials.update');
+
+        Route::delete('/transactions/{transaction}/testimonial', [
+            DashboardCustomerTestimonialController::class,
+            'destroy',
+        ])
+            ->whereNumber('transaction')
+            ->name('testimonials.destroy');
+
         /*
         |--------------------------------------------------------------------------
         | CUSTOMER WALLET
@@ -724,10 +778,7 @@ Route::middleware([
         |--------------------------------------------------------------------------
         */
 
-        Route::view(
-            '/dashboard',
-            'pages.admin.dashboard'
-        )
+        Route::get('/dashboard', AdminDashboardController::class)
             ->name('dashboard');
 
         /*
@@ -745,6 +796,12 @@ Route::middleware([
                     'index',
                 ])
                     ->name('supplier-products.index');
+
+                Route::post('/supplier-products/digiflazz/check-balance', [
+                    SupplierProductController::class,
+                    'checkDigiflazzBalance',
+                ])
+                    ->name('supplier-products.digiflazz.check-balance');
             });
 
         Route::middleware(
@@ -756,6 +813,12 @@ Route::middleware([
                     'store',
                 ])
                     ->name('supplier-products.store');
+
+                Route::post('/supplier-products/digiflazz/sync', [
+                    SupplierProductController::class,
+                    'syncDigiflazz',
+                ])
+                    ->name('supplier-products.digiflazz.sync');
             });
 
         Route::middleware(
@@ -1002,6 +1065,34 @@ Route::middleware([
                     'syncMidtrans',
                 ])
                     ->name('transactions.sync-midtrans');
+            });
+
+        Route::middleware('permission:testimonials.view')
+            ->group(function (): void {
+                Route::get('/testimonials', [
+                    AdminCustomerTestimonialController::class,
+                    'index',
+                ])->name('testimonials.index');
+            });
+
+        Route::middleware('permission:testimonials.moderate')
+            ->group(function (): void {
+                Route::patch('/testimonials/{testimonial}/moderate', [
+                    AdminCustomerTestimonialController::class,
+                    'moderate',
+                ])
+                    ->whereNumber('testimonial')
+                    ->name('testimonials.moderate');
+            });
+
+        Route::middleware('permission:testimonials.delete')
+            ->group(function (): void {
+                Route::delete('/testimonials/{testimonial}', [
+                    AdminCustomerTestimonialController::class,
+                    'destroy',
+                ])
+                    ->whereNumber('testimonial')
+                    ->name('testimonials.destroy');
             });
 
         /*
@@ -1331,17 +1422,93 @@ Route::middleware([
         |
         */
 
-        Route::view(
-            '/cms',
-            'pages.admin.cms.index'
+        Route::middleware(
+            'permission:cms.view'
         )
-            ->name('cms.index');
+            ->group(function (): void {
+                Route::get('/cms', [
+                    CmsBuilderController::class,
+                    'index',
+                ])
+                    ->name('cms.index');
+            });
 
-        Route::view(
-            '/media',
-            'pages.admin.media.index'
+        Route::middleware(
+            'permission:cms.manage'
         )
-            ->name('media.index');
+            ->group(function (): void {
+                Route::put('/cms', [
+                    CmsBuilderController::class,
+                    'update',
+                ])
+                    ->name('cms.update');
+            });
+
+        Route::middleware(
+            'permission:media.view'
+        )
+            ->group(function (): void {
+                Route::get('/media', [
+                    MediaManagerController::class,
+                    'index',
+                ])
+                    ->name('media.index');
+            });
+
+        Route::middleware(
+            'permission:media.upload'
+        )
+            ->group(function (): void {
+                Route::post('/media/upload', [
+                    MediaManagerController::class,
+                    'upload',
+                ])
+                    ->name('media.upload');
+
+                Route::post('/media/folders', [
+                    MediaManagerController::class,
+                    'storeFolder',
+                ])
+                    ->name('media.folders.store');
+            });
+
+        Route::middleware(
+            'permission:media.update'
+        )
+            ->group(function (): void {
+                Route::put('/media/{mediaFile}', [
+                    MediaManagerController::class,
+                    'update',
+                ])
+                    ->whereNumber('mediaFile')
+                    ->name('media.update');
+
+                Route::put('/media/folders/{mediaFolder}', [
+                    MediaManagerController::class,
+                    'updateFolder',
+                ])
+                    ->whereNumber('mediaFolder')
+                    ->name('media.folders.update');
+            });
+
+        Route::middleware(
+            'permission:media.delete'
+        )
+            ->group(function (): void {
+                Route::delete('/media/{mediaFile}', [
+                    MediaManagerController::class,
+                    'destroy',
+                ])
+                    ->whereNumber('mediaFile')
+                    ->name('media.destroy');
+
+                Route::delete('/media/folders/{mediaFolder}', [
+                    MediaManagerController::class,
+                    'destroyFolder',
+                ])
+                    ->whereNumber('mediaFolder')
+                    ->name('media.folders.destroy');
+            });
 
         Route::view(
             '/reports',
@@ -1375,11 +1542,43 @@ Route::middleware([
             ->middleware('permission:customers.view')
             ->name('customers.index');
 
-        Route::view(
-            '/blogs',
-            'pages.admin.blogs.index'
-        )
-            ->name('blogs.index');
+        Route::middleware('permission:blogs.view')
+            ->group(function (): void {
+                Route::get('/blogs', [
+                    AdminBlogController::class,
+                    'index',
+                ])
+                    ->name('blogs.index');
+            });
+
+        Route::middleware('permission:blogs.create')
+            ->group(function (): void {
+                Route::post('/blogs', [
+                    AdminBlogController::class,
+                    'store',
+                ])
+                    ->name('blogs.store');
+            });
+
+        Route::middleware('permission:blogs.update')
+            ->group(function (): void {
+                Route::put('/blogs/{blog}', [
+                    AdminBlogController::class,
+                    'update',
+                ])
+                    ->whereNumber('blog')
+                    ->name('blogs.update');
+            });
+
+        Route::middleware('permission:blogs.delete')
+            ->group(function (): void {
+                Route::delete('/blogs/{blog}', [
+                    AdminBlogController::class,
+                    'destroy',
+                ])
+                    ->whereNumber('blog')
+                    ->name('blogs.destroy');
+            });
 
         Route::view(
             '/settings',
@@ -1429,6 +1628,118 @@ Route::middleware([
             ->middleware('permission:superadmin.dashboard.view')
             ->name('dashboard');
 
+        Route::get('/notification-center', [
+            SuperAdminNotificationCenterController::class,
+            'index',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.index');
+
+        Route::get('/notification-center/export', [
+            SuperAdminNotificationCenterController::class,
+            'exportCsv',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.export');
+
+        Route::post('/notification-center/mark-read', [
+            SuperAdminNotificationCenterController::class,
+            'markRead',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.mark-read');
+
+        Route::post('/notification-center/mark-all-read', [
+            SuperAdminNotificationCenterController::class,
+            'markAllRead',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.mark-all-read');
+
+        Route::post('/notification-center/dismiss', [
+            SuperAdminNotificationCenterController::class,
+            'dismiss',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.dismiss');
+
+        Route::post('/notification-center/restore', [
+            SuperAdminNotificationCenterController::class,
+            'restore',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.restore');
+
+        Route::post('/notification-center/bulk-dismiss', [
+            SuperAdminNotificationCenterController::class,
+            'bulkDismiss',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.bulk-dismiss');
+
+        Route::post('/notification-center/bulk-restore', [
+            SuperAdminNotificationCenterController::class,
+            'bulkRestore',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.bulk-restore');
+
+        Route::get('/notification-center/activity-logs', [
+            SuperAdminNotificationActionLogController::class,
+            'index',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.logs.index');
+
+        Route::get('/notification-center/activity-logs/export', [
+            SuperAdminNotificationActionLogController::class,
+            'exportCsv',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.logs.export');
+
+        Route::post('/notification-center/security-alerts/resolve', [
+            SuperAdminNotificationSecurityAlertController::class,
+            'resolve',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.security-alerts.resolve');
+
+        Route::post('/notification-center/security-alerts/reopen', [
+            SuperAdminNotificationSecurityAlertController::class,
+            'reopen',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.security-alerts.reopen');
+
+        Route::get('/notification-center/security-alerts/resolved', [
+            SuperAdminNotificationSecurityAlertHistoryController::class,
+            'index',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.security-alerts.resolved.index');
+
+        Route::get('/notification-center/security-alerts/resolved/export', [
+            SuperAdminNotificationSecurityAlertHistoryController::class,
+            'exportCsv',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.security-alerts.resolved.export');
+
+        Route::get('/notification-center/security-report', [
+            SuperAdminNotificationSecurityReportController::class,
+            'index',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.security-report.index');
+
+        Route::get('/notification-center/security-report/export', [
+            SuperAdminNotificationSecurityReportController::class,
+            'exportCsv',
+        ])
+            ->middleware('permission:notification-settings.view')
+            ->name('notification-center.security-report.export');
+
         /*
         |--------------------------------------------------------------------------
         | SUPER ADMIN UI PREVIEW ROUTES
@@ -1464,6 +1775,20 @@ Route::middleware([
                     ->name('transactions.index');
             });
 
+        Route::get('/transactions/export', [
+            SuperAdminTransactionController::class,
+            'exportCsv',
+        ])
+            ->middleware('permission:transactions.view')
+            ->name('transactions.export');
+
+        Route::get('/transactions/{transaction}/invoice', [
+            SuperAdminTransactionController::class,
+            'invoice',
+        ])
+            ->middleware('permission:transactions.view')
+            ->name('transactions.invoice');
+
         Route::middleware(
             'permission:transactions.update-status'
         )
@@ -1485,6 +1810,55 @@ Route::middleware([
                 ])
                     ->name('transactions.sync-midtrans');
             });
+
+        Route::get('/transactions/manual-review', [
+            ManualReviewTransactionController::class,
+            'index',
+        ])
+            ->middleware('permission:transactions.view')
+            ->name('transactions.manual-review.index');
+
+        Route::get('/transactions/manual-review/export', [
+            ManualReviewTransactionController::class,
+            'exportCsv',
+        ])
+            ->middleware('permission:transactions.view')
+            ->name('transactions.manual-review.export');
+
+        Route::get('/transactions/audit-timeline', [
+            TransactionAuditController::class,
+            'index',
+        ])
+            ->middleware('permission:transactions.view')
+            ->name('transactions.audit.index');
+
+        Route::get('/transactions/audit-timeline/export', [
+            TransactionAuditController::class,
+            'exportCsv',
+        ])
+            ->middleware('permission:transactions.view')
+            ->name('transactions.audit.export');
+
+        Route::get('/transactions/{transaction}/audit-timeline/export', [
+            TransactionAuditController::class,
+            'exportTransactionCsv',
+        ])
+            ->middleware('permission:transactions.view')
+            ->name('transactions.audit.transaction.export');
+
+        Route::get('/transactions/{transaction}/audit-timeline', [
+            TransactionAuditController::class,
+            'show',
+        ])
+            ->middleware('permission:transactions.view')
+            ->name('transactions.audit.show');
+
+        Route::post('/transactions/manual-review/{payment}/resolve', [
+            ManualReviewTransactionController::class,
+            'resolve',
+        ])
+            ->middleware('permission:transactions.manage')
+            ->name('transactions.manual-review.resolve');
 
         Route::view(
             '/customers',
@@ -1630,7 +2004,7 @@ Route::middleware([
             'pages.superadmin.monitoring.index'
         )
             ->name('monitoring.index');
-        
+
         /*
         |--------------------------------------------------------------------------
         | SUPER ADMIN QUEUE MONITORING
@@ -1678,10 +2052,27 @@ Route::middleware([
             ->middleware('permission:activity-logs.view')
             ->name('activity-logs.index');
 
-        Route::view(
-            '/security-logs',
-            'pages.superadmin.security-logs.index'
-        )
+        /*
+        |--------------------------------------------------------------------------
+        | SUPER ADMIN SECURITY LOGS
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk memantau aktivitas keamanan:
+        |
+        | - admin account security snapshot
+        | - status akun admin
+        | - customer suspend / inactive logs
+        | - failed jobs yang berhubungan dengan auth/security
+        | - Laravel log yang berhubungan dengan security
+        | - security configuration check
+        |
+        */
+
+        Route::get('/security-logs', [
+            SecurityLogController::class,
+            'index',
+        ])
+            ->middleware('permission:security-logs.view')
             ->name('security-logs.index');
 
         /*
@@ -1773,11 +2164,43 @@ Route::middleware([
         )
             ->name('api-settings.index');
 
-        Route::view(
-            '/system-settings',
-            'pages.superadmin.system-settings.index'
-        )
+        /*
+        |--------------------------------------------------------------------------
+        | SUPER ADMIN SYSTEM SETTINGS
+        |--------------------------------------------------------------------------
+        |
+        | Modul ini digunakan Super Admin untuk mengatur konfigurasi umum:
+        |
+        | - nama website
+        | - brand
+        | - kontak support
+        | - SEO dasar
+        | - checkout settings
+        | - maintenance preview
+        | - footer
+        |
+        */
+
+        Route::get('/system-settings', [
+            SystemSettingController::class,
+            'index',
+        ])
+            ->middleware('permission:system-settings.view')
             ->name('system-settings.index');
+
+        Route::post('/system-settings/clear-cache', [
+            SystemSettingController::class,
+            'clearCache',
+        ])
+            ->middleware('permission:system-settings.manage')
+            ->name('system-settings.clear-cache');
+
+        Route::put('/system-settings', [
+            SystemSettingController::class,
+            'update',
+        ])
+            ->middleware('permission:system-settings.manage')
+            ->name('system-settings.update');
 
         Route::view(
             '/notification-settings',

@@ -3,2304 +3,1250 @@
 @section('content')
 
 @php
-    /*
-    |--------------------------------------------------------------------------
-    | SAMPLE CMS DATA — UI PREVIEW ONLY
-    |--------------------------------------------------------------------------
-    |
-    | Seluruh pengaturan berikut masih disimpan di Alpine.js.
-    | Pada tahap backend, data akan berasal dari tabel settings, pages,
-    | banners, menus, menu_items, themes, dan theme_settings.
-    |
-    */
+    $inputClass = 'w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/10';
+    $textareaClass = 'w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/10';
+    $selectClass = 'w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/10';
+    $labelClass = 'mb-2 block text-sm font-bold text-slate-200';
+    $cardClass = 'rounded-[28px] border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20';
 
-    $cmsData = [
-        'site' => [
-            'name' => 'TOPUPGAME',
-            'tagline' => 'Top Up Game Cepat, Aman, dan Terpercaya',
-            'logoText' => 'TG',
-            'supportEmail' => 'support@topupgame.com',
-            'supportWhatsapp' => '6281234567890',
+    $setting = function (string $group, string $key, mixed $default = '') use ($cms) {
+        return old($key, data_get($cms, $group.'.'.$key, $default));
+    };
+
+    $plain = function (string $key, mixed $value = '') {
+        return old($key, $value);
+    };
+
+    $tabs = [
+        'website' => [
+            'icon' => '🏪',
+            'label' => 'Website',
+            'description' => 'Brand, kontak, warna, logo.',
         ],
-
         'hero' => [
-            'badge' => '⚡ Proses Otomatis 24 Jam',
-            'title' => 'Top Up Game Favorit Kamu',
-            'highlight' => 'Lebih Cepat & Hemat',
-            'description' => 'Nikmati pengalaman top up game yang cepat, aman, dan praktis dengan berbagai pilihan pembayaran.',
-            'primaryButton' => 'Top Up Sekarang',
-            'secondaryButton' => 'Cek Status Pesanan',
-            'backgroundStyle' => 'violet',
-            'showStats' => true,
+            'icon' => '🚀',
+            'label' => 'Hero',
+            'description' => 'Bagian utama homepage.',
         ],
-
-        'stats' => [
-            [
-                'label' => 'Transaksi Berhasil',
-                'value' => '250K+',
-                'icon' => '✅',
-            ],
-            [
-                'label' => 'Game Tersedia',
-                'value' => '120+',
-                'icon' => '🎮',
-            ],
-            [
-                'label' => 'Metode Pembayaran',
-                'value' => '20+',
-                'icon' => '💳',
-            ],
-            [
-                'label' => 'Support',
-                'value' => '24/7',
-                'icon' => '💬',
-            ],
+        'sections' => [
+            'icon' => '🧩',
+            'label' => 'Section Statis',
+            'description' => 'Trust strip, cara top up, promo CTA.',
         ],
-
-        'banners' => [
-            [
-                'id' => 1,
-                'title' => 'Diskon Mobile Legends Hingga 20%',
-                'subtitle' => 'Gunakan kode MLBB20 sebelum kuota habis.',
-                'buttonText' => 'Ambil Promo',
-                'buttonUrl' => '/promo',
-                'icon' => '⚔️',
-                'gradient' => 'from-violet-600 via-indigo-800 to-slate-950',
-                'status' => 'active',
-            ],
-            [
-                'id' => 2,
-                'title' => 'Cashback Free Fire 30%',
-                'subtitle' => 'Top up Diamond Free Fire dan dapatkan cashback.',
-                'buttonText' => 'Lihat Promo',
-                'buttonUrl' => '/promo',
-                'icon' => '🔥',
-                'gradient' => 'from-red-600 via-orange-800 to-slate-950',
-                'status' => 'active',
-            ],
-            [
-                'id' => 3,
-                'title' => 'Upgrade Member Lebih Hemat',
-                'subtitle' => 'Nikmati harga khusus dan cashback setiap transaksi.',
-                'buttonText' => 'Upgrade Sekarang',
-                'buttonUrl' => '/dashboard/membership',
-                'icon' => '⭐',
-                'gradient' => 'from-yellow-500 via-amber-700 to-slate-950',
-                'status' => 'inactive',
-            ],
+        'dynamic' => [
+            'icon' => '📦',
+            'label' => 'Konten Dinamis',
+            'description' => 'Game, promo, news, member, testimoni.',
         ],
-
-        'featuredGames' => [
-            [
-                'id' => 1,
-                'name' => 'Mobile Legends',
-                'slug' => 'mobile-legends',
-                'icon' => '⚔️',
-                'category' => 'MOBA',
-                'status' => 'active',
-            ],
-            [
-                'id' => 2,
-                'name' => 'Free Fire',
-                'slug' => 'free-fire',
-                'icon' => '🔥',
-                'category' => 'Battle Royale',
-                'status' => 'active',
-            ],
-            [
-                'id' => 3,
-                'name' => 'PUBG Mobile',
-                'slug' => 'pubg-mobile',
-                'icon' => '🎯',
-                'category' => 'Battle Royale',
-                'status' => 'active',
-            ],
-            [
-                'id' => 4,
-                'name' => 'Valorant',
-                'slug' => 'valorant',
-                'icon' => '⚡',
-                'category' => 'FPS',
-                'status' => 'active',
-            ],
-            [
-                'id' => 5,
-                'name' => 'Genshin Impact',
-                'slug' => 'genshin-impact',
-                'icon' => '✨',
-                'category' => 'RPG',
-                'status' => 'active',
-            ],
-            [
-                'id' => 6,
-                'name' => 'Honkai Star Rail',
-                'slug' => 'honkai-star-rail',
-                'icon' => '🌌',
-                'category' => 'RPG',
-                'status' => 'inactive',
-            ],
+        'conversion' => [
+            'icon' => '🎯',
+            'label' => 'Conversion',
+            'description' => 'Membership dan final CTA.',
         ],
-
-        'promoSection' => [
-            'badge' => '🎁 Promo Terbatas',
-            'title' => 'Promo Spesial Setiap Hari',
-            'description' => 'Dapatkan diskon, voucher, cashback, dan penawaran eksklusif khusus pelanggan TOPUPGAME.',
-            'buttonText' => 'Lihat Semua Promo',
-            'showSection' => true,
-        ],
-
-        'navigation' => [
-            [
-                'id' => 1,
-                'label' => 'Home',
-                'url' => '/',
-                'icon' => '🏠',
-                'status' => 'active',
-            ],
-            [
-                'id' => 2,
-                'label' => 'Semua Game',
-                'url' => '/games',
-                'icon' => '🎮',
-                'status' => 'active',
-            ],
-            [
-                'id' => 3,
-                'label' => 'Promo',
-                'url' => '/promo',
-                'icon' => '🎁',
-                'status' => 'active',
-            ],
-            [
-                'id' => 4,
-                'label' => 'News',
-                'url' => '/news',
-                'icon' => '📰',
-                'status' => 'active',
-            ],
-            [
-                'id' => 5,
-                'label' => 'Cek Transaksi',
-                'url' => '/cek-transaksi',
-                'icon' => '🔍',
-                'status' => 'active',
-            ],
-        ],
-
         'footer' => [
-            'description' => 'Platform top up game modern dengan proses otomatis, aman, cepat, dan mudah digunakan.',
-            'copyright' => '© 2026 TOPUPGAME. All rights reserved.',
-            'facebookUrl' => 'https://facebook.com',
-            'instagramUrl' => 'https://instagram.com',
-            'tiktokUrl' => 'https://tiktok.com',
-            'youtubeUrl' => 'https://youtube.com',
+            'icon' => '🦶',
+            'label' => 'Footer',
+            'description' => 'Footer, menu, social, support.',
         ],
-
         'seo' => [
-            'siteTitle' => 'TOPUPGAME — Top Up Game Murah & Cepat',
-            'metaDescription' => 'Top up game murah, cepat, aman, dan otomatis untuk Mobile Legends, Free Fire, PUBG Mobile, Valorant, dan game populer lainnya.',
-            'keywords' => 'top up game, diamond mobile legends, free fire, pubg mobile, valorant points',
-            'ogTitle' => 'TOPUPGAME — Top Up Game Murah & Cepat',
-            'ogDescription' => 'Top up game favorit kamu dengan proses cepat dan pembayaran lengkap.',
-            'robots' => 'index, follow',
+            'icon' => '🔎',
+            'label' => 'SEO',
+            'description' => 'Meta title, description, OG image.',
         ],
     ];
+
+    $trustItems = data_get($cms, 'trust.items', []);
+    $stepItems = data_get($cms, 'steps.items', []);
+    $stats = data_get($cms, 'stats', []);
+    $footerMenuItems = data_get($cms, 'footer.menu_items', []);
+    $footerSupportItems = data_get($cms, 'footer.support_items', []);
+    $footerBadges = data_get($cms, 'footer.bottom_badges', []);
 @endphp
 
+<style>
+    [x-cloak] {
+        display: none !important;
+    }
+</style>
+
 <section
-    x-data="cmsBuilder(@js($cmsData))"
-    class="w-full max-w-full space-y-6 overflow-hidden">
+    x-data="cmsBuilderUi()"
+    class="space-y-8">
 
-    {{-- =========================================================
-        HEADER
-    ========================================================== --}}
-    <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-
-        <div class="min-w-0">
-
-            <p class="text-xs font-semibold uppercase tracking-widest text-violet-400 sm:text-sm">
-                Content Management System
+    {{-- HEADER --}}
+    <div class="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+            <p class="mb-3 inline-flex rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-2 text-sm font-semibold text-violet-200">
+                CMS Builder
             </p>
 
-            <h1 class="mt-2 text-3xl font-black leading-tight sm:text-4xl">
-                CMS Builder
+            <h1 class="text-4xl font-black text-white md:text-5xl">
+                Atur Tampilan Website
             </h1>
 
-            <p class="mt-3 max-w-3xl text-sm leading-relaxed text-gray-400 sm:text-base">
-                Atur tampilan homepage, hero banner, daftar game unggulan, menu navigasi, footer, dan SEO tanpa mengubah coding.
+            <p class="mt-3 max-w-3xl text-slate-400">
+                Semua pengaturan homepage dan footer dibuat lebih rapi dalam tab agar tidak membingungkan.
             </p>
-
         </div>
 
-        <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
+        <div class="flex flex-col gap-3 sm:flex-row">
+            <a
+                href="{{ route('home') }}"
+                target="_blank"
+                class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3 font-bold text-white hover:bg-white/10">
+                Preview Homepage
+            </a>
 
-            <button
-                type="button"
-                @click="resetChanges()"
-                class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">
-
-                ↺ Reset Changes
-
-            </button>
-
-            <button
-                type="button"
-                @click="saveDraft()"
-                class="rounded-2xl border border-violet-500/20 bg-violet-500/10 px-5 py-3.5 text-sm font-bold text-violet-300 transition hover:bg-violet-500/20">
-
-                💾 Save Draft
-
-            </button>
-
-            <button
-                type="button"
-                @click="publishChanges()"
-                class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-                🚀 Publish Changes
-
-            </button>
-
+            @if (Route::has('admin.media.index'))
+                <a
+                    href="{{ route('admin.media.index') }}"
+                    class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3 font-bold text-white hover:bg-white/10">
+                    Media Manager
+                </a>
+            @endif
         </div>
-
     </div>
 
-    {{-- =========================================================
-        BUILDER STATUS
-    ========================================================== --}}
-    <article class="relative overflow-hidden rounded-4xl border border-violet-500/20 bg-linear-to-r from-violet-700 via-violet-950 to-slate-900 p-5 sm:p-7 lg:p-8">
-
-        <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl">
+    {{-- ALERT --}}
+    @if (session('success'))
+        <div class="rounded-3xl border border-emerald-400/30 bg-emerald-500/10 px-5 py-4 text-emerald-100">
+            {{ session('success') }}
         </div>
+    @endif
 
-        <div class="absolute -bottom-24 left-20 h-64 w-64 rounded-full bg-violet-300/10 blur-3xl">
-        </div>
+    @if ($errors->any())
+        <div class="rounded-3xl border border-red-400/30 bg-red-500/10 px-5 py-4 text-red-100">
+            <p class="font-bold">Ada input yang belum benar:</p>
 
-        <div class="relative grid grid-cols-1 gap-7 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
-
-            <div>
-
-                <span class="inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-3 py-2 text-xs font-bold text-green-300">
-                    ✅ CMS Builder Ready
-                </span>
-
-                <h2 class="mt-5 text-3xl font-black leading-tight sm:text-4xl">
-
-                    Kelola Tampilan Frontend
-
-                    <span class="gradient-text block">
-                        Tanpa Mengubah Coding
-                    </span>
-
-                </h2>
-
-                <p class="mt-4 max-w-2xl text-sm leading-relaxed text-gray-300 sm:text-base">
-                    Gunakan editor ini untuk menyesuaikan halaman publik sebelum sistem database dihubungkan pada tahap backend.
-                </p>
-
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:min-w-97.5">
-
-                @foreach([
-                    [
-                        'title' => 'Sections',
-                        'value' => '8 Active',
-                        'icon' => '🧩',
-                        'class' => 'text-cyan-400',
-                    ],
-                    [
-                        'title' => 'Banners',
-                        'value' => '3 Items',
-                        'icon' => '🖼️',
-                        'class' => 'text-violet-400',
-                    ],
-                    [
-                        'title' => 'Menu Items',
-                        'value' => '5 Active',
-                        'icon' => '🧭',
-                        'class' => 'text-green-400',
-                    ],
-                    [
-                        'title' => 'Last Publish',
-                        'value' => '12 Min Ago',
-                        'icon' => '🚀',
-                        'class' => 'text-yellow-400',
-                    ],
-                ] as $overview)
-
-                    <article class="rounded-3xl border border-white/10 bg-white/10 p-4 backdrop-blur-xl sm:p-5">
-
-                        <div class="text-xl sm:text-2xl">
-                            {{ $overview['icon'] }}
-                        </div>
-
-                        <p class="mt-3 text-xs text-gray-300 sm:text-sm">
-                            {{ $overview['title'] }}
-                        </p>
-
-                        <h3 class="mt-1 text-sm font-black sm:text-base {{ $overview['class'] }}">
-                            {{ $overview['value'] }}
-                        </h3>
-
-                    </article>
-
+            <ul class="mt-2 list-inside list-disc text-sm">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
                 @endforeach
-
-            </div>
-
+            </ul>
         </div>
+    @endif
 
-    </article>
+    <form
+        action="{{ route('admin.cms.update') }}"
+        method="POST"
+        class="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)]">
+        @csrf
+        @method('PUT')
 
-    {{-- =========================================================
-        BUILDER GRID
-    ========================================================== --}}
-    <div class="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_420px]">
+        {{-- LEFT MENU --}}
+        <aside class="xl:sticky xl:top-24 xl:h-fit">
+            <div class="rounded-[30px] border border-white/10 bg-slate-900/80 p-4">
+                <div class="mb-4 rounded-3xl border border-violet-500/20 bg-violet-500/10 p-4">
+                    <p class="text-sm font-black text-violet-200">
+                        Struktur CMS
+                    </p>
 
-        {{-- =====================================================
-            LEFT COLUMN — EDITOR
-        ====================================================== --}}
-        <div class="min-w-0 space-y-6">
+                    <p class="mt-1 text-xs leading-relaxed text-slate-400">
+                        Pilih menu di bawah, edit bagian yang dibutuhkan, lalu klik simpan.
+                    </p>
+                </div>
 
-            {{-- =================================================
-                EDITOR NAVIGATION
-            ================================================== --}}
-            <article class="rounded-3xl border border-white/10 bg-slate-900 p-3 sm:p-4">
-
-                <div class="flex gap-2 overflow-x-auto pb-1">
-
-                    <template
-                        x-for="tab in tabs"
-                        :key="tab.key">
-
+                <div class="space-y-2">
+                    @foreach ($tabs as $key => $tab)
                         <button
                             type="button"
-                            @click="activeTab = tab.key"
-                            :class="activeTab === tab.key
-                                ? 'bg-violet-600 text-white'
-                                : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'"
-                            class="shrink-0 rounded-2xl px-4 py-3 text-xs font-bold transition sm:px-5 sm:text-sm">
-
-                            <span x-text="tab.icon"></span>
-
-                            <span
-                                x-text="tab.label"
-                                class="ml-1">
-                            </span>
-
-                        </button>
-
-                    </template>
-
-                </div>
-
-            </article>
-
-            {{-- =================================================
-                BRANDING TAB
-            ================================================== --}}
-            <article
-                x-show="activeTab === 'branding'"
-                x-cloak
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-                <div>
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                        Website Identity
-                    </p>
-
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                        Branding Settings
-                    </h2>
-
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                        Atur nama website, tagline, logo text, dan informasi support.
-                    </p>
-
-                </div>
-
-                <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-                    <div>
-
-                        <label
-                            for="site_name"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Site Name
-
-                        </label>
-
-                        <input
-                            id="site_name"
-                            name="site_name"
-                            x-model="cms.site.name"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="logo_text"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Logo Text
-
-                        </label>
-
-                        <input
-                            id="logo_text"
-                            name="logo_text"
-                            x-model="cms.site.logoText"
-                            type="text"
-                            maxlength="4"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div class="sm:col-span-2">
-
-                        <label
-                            for="site_tagline"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Tagline
-
-                        </label>
-
-                        <input
-                            id="site_tagline"
-                            name="site_tagline"
-                            x-model="cms.site.tagline"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="support_email"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Support Email
-
-                        </label>
-
-                        <input
-                            id="support_email"
-                            name="support_email"
-                            x-model="cms.site.supportEmail"
-                            type="email"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="support_whatsapp"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Support WhatsApp
-
-                        </label>
-
-                        <input
-                            id="support_whatsapp"
-                            name="support_whatsapp"
-                            x-model="cms.site.supportWhatsapp"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                </div>
-
-            </article>
-
-            {{-- =================================================
-                HERO TAB
-            ================================================== --}}
-            <article
-                x-show="activeTab === 'hero'"
-                x-cloak
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-                <div>
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                        Homepage Section
-                    </p>
-
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                        Hero Section
-                    </h2>
-
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                        Hero section tampil pada bagian teratas homepage.
-                    </p>
-
-                </div>
-
-                <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-                    <div class="sm:col-span-2">
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Badge Text
-                        </label>
-
-                        <input
-                            x-model="cms.hero.badge"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Main Heading
-                        </label>
-
-                        <input
-                            x-model="cms.hero.title"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Highlight Text
-                        </label>
-
-                        <input
-                            x-model="cms.hero.highlight"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div class="sm:col-span-2">
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Description
-                        </label>
-
-                        <textarea
-                            x-model="cms.hero.description"
-                            rows="4"
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                        </textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Primary Button
-                        </label>
-
-                        <input
-                            x-model="cms.hero.primaryButton"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Secondary Button
-                        </label>
-
-                        <input
-                            x-model="cms.hero.secondaryButton"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Background Style
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <select
-                                x-model="cms.hero.backgroundStyle"
-                                class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-12 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                                <option value="violet">
-                                    Violet Premium
-                                </option>
-
-                                <option value="cyan">
-                                    Cyan Modern
-                                </option>
-
-                                <option value="red">
-                                    Red Gaming
-                                </option>
-
-                                <option value="green">
-                                    Green Fresh
-                                </option>
-
-                            </select>
-
-                            <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                                ▼
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Display Statistics
-                        </label>
-
-                        <button
-                            type="button"
-                            @click="cms.hero.showStats = !cms.hero.showStats"
-                            :class="cms.hero.showStats
-                                ? 'border-green-500/20 bg-green-500/10 text-green-300'
-                                : 'border-gray-500/20 bg-gray-500/10 text-gray-400'"
-                            class="mt-3 flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-left text-sm font-bold transition">
-
-                            <span>
-                                Show Statistics
-                            </span>
-
-                            <span x-text="cms.hero.showStats ? 'ON' : 'OFF'"></span>
-
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-            {{-- =================================================
-                BANNERS TAB
-            ================================================== --}}
-            <article
-                x-show="activeTab === 'banners'"
-                x-cloak
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-
-                    <div>
-
-                        <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                            Homepage Section
-                        </p>
-
-                        <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                            Banner Editor
-                        </h2>
-
-                        <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                            Atur banner promosi yang tampil pada homepage.
-                        </p>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        @click="openAddBannerModal()"
-                        class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-                        ＋ Tambah Banner
-
-                    </button>
-
-                </div>
-
-                <div class="mt-6 space-y-4">
-
-                    <template
-                        x-for="banner in cms.banners"
-                        :key="banner.id">
-
-                        <article class="overflow-hidden rounded-3xl border border-white/10">
-
-                            <div
-                                :class="banner.gradient"
-                                class="relative overflow-hidden bg-linear-to-br p-5">
-
-                                <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl">
-                                </div>
-
-                                <div class="relative flex flex-col gap-4 min-[480px]:flex-row min-[480px]:items-start min-[480px]:justify-between">
-
-                                    <div class="flex min-w-0 items-start gap-4">
-
-                                        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-2xl">
-                                            <span x-text="banner.icon"></span>
-                                        </div>
-
-                                        <div class="min-w-0">
-
-                                            <h3
-                                                x-text="banner.title"
-                                                class="wrap-break-word text-lg font-black">
-                                            </h3>
-
-                                            <p
-                                                x-text="banner.subtitle"
-                                                class="mt-2 text-sm leading-relaxed text-white/75">
-                                            </p>
-
-                                        </div>
-
-                                    </div>
-
-                                    <span
-                                        x-text="banner.status === 'active' ? 'Active' : 'Inactive'"
-                                        :class="banner.status === 'active'
-                                            ? 'border-green-500/20 bg-green-500/10 text-green-300'
-                                            : 'border-gray-500/20 bg-gray-500/10 text-gray-300'"
-                                        class="inline-flex rounded-full border px-3 py-1 text-[10px] font-bold">
+                            @click="tab = '{{ $key }}'"
+                            :class="tab === '{{ $key }}'
+                                ? 'border-violet-500/40 bg-violet-500/15 text-white'
+                                : 'border-white/10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'"
+                            class="w-full rounded-2xl border px-4 py-3 text-left transition">
+
+                            <span class="flex items-start gap-3">
+                                <span class="text-xl">
+                                    {{ $tab['icon'] }}
+                                </span>
+
+                                <span>
+                                    <span class="block text-sm font-black">
+                                        {{ $tab['label'] }}
                                     </span>
 
-                                </div>
-
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-2 bg-white/5 p-4 min-[440px]:grid-cols-4">
-
-                                <button
-                                    type="button"
-                                    @click="openEditBannerModal(banner)"
-                                    class="rounded-xl border border-violet-500/20 bg-violet-500/10 px-3 py-2.5 text-xs font-bold text-violet-300 transition hover:bg-violet-500/20">
-
-                                    Edit
-
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="toggleBanner(banner)"
-                                    class="rounded-xl border border-yellow-500/20 bg-yellow-500/10 px-3 py-2.5 text-xs font-bold text-yellow-300 transition hover:bg-yellow-500/20">
-
-                                    Toggle
-
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="duplicateBanner(banner)"
-                                    class="rounded-xl border border-cyan-500/20 bg-cyan-500/10 px-3 py-2.5 text-xs font-bold text-cyan-300 transition hover:bg-cyan-500/20">
-
-                                    Copy
-
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="removeBanner(banner)"
-                                    class="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2.5 text-xs font-bold text-red-300 transition hover:bg-red-500/20">
-
-                                    Delete
-
-                                </button>
-
-                            </div>
-
-                        </article>
-
-                    </template>
-
+                                    <span class="mt-1 block text-xs leading-relaxed opacity-70">
+                                        {{ $tab['description'] }}
+                                    </span>
+                                </span>
+                            </span>
+                        </button>
+                    @endforeach
                 </div>
 
-            </article>
-
-            {{-- =================================================
-                FEATURED GAMES TAB
-            ================================================== --}}
-            <article
-                x-show="activeTab === 'games'"
-                x-cloak
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-                <div>
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                        Homepage Section
-                    </p>
-
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                        Featured Games
-                    </h2>
-
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                        Pilih game unggulan yang tampil pada homepage.
-                    </p>
-
+                <div class="mt-5 rounded-3xl border border-yellow-400/20 bg-yellow-500/10 p-4 text-xs leading-relaxed text-yellow-100">
+                    <strong>Tips:</strong>
+                    Tidak perlu isi semua sekaligus. Mulai dari Website, Hero, lalu Dynamic Content.
                 </div>
+            </div>
+        </aside>
 
-                <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {{-- RIGHT CONTENT --}}
+        <div class="min-w-0 space-y-6">
 
-                    <template
-                        x-for="game in cms.featuredGames"
-                        :key="game.id">
-
-                        <article
-                            :class="game.status === 'active'
-                                ? 'border-violet-500/30 bg-violet-500/10'
-                                : 'border-white/10 bg-white/5 opacity-60'"
-                            class="rounded-3xl border p-4 transition">
-
-                            <div class="flex items-start justify-between gap-4">
-
-                                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-xl">
-
-                                    <span x-text="game.icon"></span>
-
-                                </div>
-
-                                <button
-                                    type="button"
-                                    @click="toggleFeaturedGame(game)"
-                                    :class="game.status === 'active'
-                                        ? 'bg-green-500/10 text-green-300'
-                                        : 'bg-gray-500/10 text-gray-400'"
-                                    class="rounded-full px-3 py-1 text-[10px] font-black transition">
-
-                                    <span x-text="game.status === 'active' ? 'ACTIVE' : 'OFF'"></span>
-
-                                </button>
-
-                            </div>
-
-                            <h3
-                                x-text="game.name"
-                                class="mt-4 font-black">
-                            </h3>
-
-                            <p
-                                x-text="game.category"
-                                class="mt-2 text-xs text-gray-400">
-                            </p>
-
-                            <p
-                                x-text="`/${game.slug}`"
-                                class="mt-3 truncate text-xs font-bold text-violet-400">
-                            </p>
-
-                        </article>
-
-                    </template>
-
-                </div>
-
-            </article>
-
-            {{-- =================================================
-                PROMO SECTION TAB
-            ================================================== --}}
-            <article
-                x-show="activeTab === 'promo'"
-                x-cloak
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-                <div>
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                        Homepage Section
-                    </p>
-
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                        Promo Section
-                    </h2>
-
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                        Atur teks promosi yang tampil sebelum daftar promo terbaru.
-                    </p>
-
-                </div>
-
-                <div class="mt-6 space-y-5">
-
+            {{-- STICKY SAVE BAR --}}
+            <div class="sticky top-4 z-30 rounded-[28px] border border-white/10 bg-slate-950/90 p-4 shadow-2xl shadow-black/40 backdrop-blur">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
+                        <p class="text-sm font-black text-white">
+                            Simpan Perubahan CMS
+                        </p>
 
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Badge
-                        </label>
-
-                        <input
-                            x-model="cms.promoSection.badge"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Title
-                        </label>
-
-                        <input
-                            x-model="cms.promoSection.title"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Description
-                        </label>
-
-                        <textarea
-                            x-model="cms.promoSection.description"
-                            rows="4"
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                        </textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Button Text
-                        </label>
-
-                        <input
-                            x-model="cms.promoSection.buttonText"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
+                        <p class="text-xs text-slate-500">
+                            Perubahan akan langsung digunakan oleh homepage dan layout public.
+                        </p>
                     </div>
 
                     <button
-                        type="button"
-                        @click="cms.promoSection.showSection = !cms.promoSection.showSection"
-                        :class="cms.promoSection.showSection
-                            ? 'border-green-500/20 bg-green-500/10 text-green-300'
-                            : 'border-gray-500/20 bg-gray-500/10 text-gray-400'"
-                        class="flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-sm font-bold transition">
-
-                        <span>
-                            Display Promo Section
-                        </span>
-
-                        <span x-text="cms.promoSection.showSection ? 'ON' : 'OFF'"></span>
-
+                        type="submit"
+                        class="rounded-2xl bg-violet-600 px-6 py-3 font-black text-white hover:bg-violet-700">
+                        Simpan Semua
                     </button>
-
                 </div>
+            </div>
 
-            </article>
-
-            {{-- =================================================
-                NAVIGATION TAB
-            ================================================== --}}
-            <article
-                x-show="activeTab === 'navigation'"
-                x-cloak
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-
-                    <div>
-
-                        <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                            Navigation Manager
-                        </p>
-
-                        <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                            Public Menu Editor
-                        </h2>
-
-                        <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                            Atur menu yang tampil pada navbar publik.
-                        </p>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        @click="addNavigationItem()"
-                        class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-                        ＋ Tambah Menu
-
-                    </button>
-
-                </div>
-
-                <div class="mt-6 space-y-3">
-
-                    <template
-                        x-for="(item, index) in cms.navigation"
-                        :key="item.id">
-
-                        <article class="rounded-3xl border border-white/10 bg-white/5 p-4">
-
-                            <div class="grid grid-cols-1 gap-4 md:grid-cols-[80px_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
-
-                                <div>
-
-                                    <label class="block text-xs font-semibold text-gray-400">
-                                        Icon
-                                    </label>
-
-                                    <input
-                                        x-model="item.icon"
-                                        type="text"
-                                        class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                                </div>
-
-                                <div>
-
-                                    <label class="block text-xs font-semibold text-gray-400">
-                                        Menu Label
-                                    </label>
-
-                                    <input
-                                        x-model="item.label"
-                                        type="text"
-                                        class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                                </div>
-
-                                <div>
-
-                                    <label class="block text-xs font-semibold text-gray-400">
-                                        URL
-                                    </label>
-
-                                    <input
-                                        x-model="item.url"
-                                        type="text"
-                                        class="mt-2 w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                                </div>
-
-                                <div class="grid grid-cols-3 gap-2">
-
-                                    <button
-                                        type="button"
-                                        @click="moveNavigationItem(index, -1)"
-                                        class="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-xs font-bold transition hover:bg-white/10">
-
-                                        ↑
-
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        @click="moveNavigationItem(index, 1)"
-                                        class="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-xs font-bold transition hover:bg-white/10">
-
-                                        ↓
-
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        @click="removeNavigationItem(item)"
-                                        class="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-3 text-xs font-bold text-red-300 transition hover:bg-red-500/20">
-
-                                        ✕
-
-                                    </button>
-
-                                </div>
-
-                            </div>
-
-                        </article>
-
-                    </template>
-
-                </div>
-
-            </article>
-
-            {{-- =================================================
-                FOOTER TAB
-            ================================================== --}}
-            <article
-                x-show="activeTab === 'footer'"
-                x-cloak
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-                <div>
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                        Footer Manager
-                    </p>
-
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                        Footer Settings
+            {{-- WEBSITE --}}
+            <div x-show="tab === 'website'" x-cloak class="space-y-6">
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Website Identity
                     </h2>
 
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                        Atur deskripsi footer, copyright, dan tautan media sosial.
+                    <p class="mt-2 text-sm text-slate-400">
+                        Atur nama website, tagline, kontak, logo, dan warna utama.
                     </p>
 
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <div>
+                            <label class="{{ $labelClass }}">Nama Website</label>
+                            <input
+                                type="text"
+                                name="site_name"
+                                value="{{ $setting('site', 'site_name', 'IBAYSTORE') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Tagline</label>
+                            <input
+                                type="text"
+                                name="site_tagline"
+                                value="{{ $setting('site', 'site_tagline', '') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Deskripsi Website</label>
+                            <textarea
+                                name="site_description"
+                                rows="4"
+                                class="{{ $textareaClass }}">{{ $setting('site', 'site_description', '') }}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Support Email</label>
+                            <input
+                                type="email"
+                                name="support_email"
+                                value="{{ $setting('site', 'support_email', '') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Support WhatsApp</label>
+                            <input
+                                type="text"
+                                name="support_whatsapp"
+                                value="{{ $setting('site', 'support_whatsapp', '') }}"
+                                placeholder="628xxxxxxxxxx"
+                                class="{{ $inputClass }}">
+                        </div>
+                    </div>
                 </div>
 
-                <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Branding
+                    </h2>
 
-                    <div class="sm:col-span-2">
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <div>
+                            <label class="{{ $labelClass }}">Logo Text</label>
+                            <input
+                                type="text"
+                                name="brand_logo_text"
+                                value="{{ $setting('brand', 'brand_logo_text', 'IBAYSTORE') }}"
+                                class="{{ $inputClass }}">
+                        </div>
 
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Footer Description
-                        </label>
+                        <div>
+                            <label class="{{ $labelClass }}">Logo URL</label>
+                            <div class="flex gap-2">
+                                <input
+                                    id="brand_logo_url"
+                                    type="text"
+                                    name="brand_logo_url"
+                                    value="{{ $setting('brand', 'brand_logo_url', '') }}"
+                                    class="{{ $inputClass }}">
 
-                        <textarea
-                            x-model="cms.footer.description"
-                            rows="4"
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                        </textarea>
+                                <button
+                                    type="button"
+                                    @click="openMediaPicker('brand_logo_url')"
+                                    class="shrink-0 rounded-2xl border border-white/10 px-4 font-bold text-white hover:bg-white/10">
+                                    Media
+                                </button>
+                            </div>
+                        </div>
 
+                        <div>
+                            <label class="{{ $labelClass }}">Favicon URL</label>
+                            <div class="flex gap-2">
+                                <input
+                                    id="brand_favicon_url"
+                                    type="text"
+                                    name="brand_favicon_url"
+                                    value="{{ $setting('brand', 'brand_favicon_url', '') }}"
+                                    class="{{ $inputClass }}">
+
+                                <button
+                                    type="button"
+                                    @click="openMediaPicker('brand_favicon_url')"
+                                    class="shrink-0 rounded-2xl border border-white/10 px-4 font-bold text-white hover:bg-white/10">
+                                    Media
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="{{ $labelClass }}">Primary</label>
+                                <input
+                                    type="color"
+                                    name="brand_primary_color"
+                                    value="{{ $setting('brand', 'brand_primary_color', '#7C3AED') }}"
+                                    class="h-12 w-full rounded-2xl border border-white/10 bg-slate-950 p-1">
+                            </div>
+
+                            <div>
+                                <label class="{{ $labelClass }}">Secondary</label>
+                                <input
+                                    type="color"
+                                    name="brand_secondary_color"
+                                    value="{{ $setting('brand', 'brand_secondary_color', '#06B6D4') }}"
+                                    class="h-12 w-full rounded-2xl border border-white/10 bg-slate-950 p-1">
+                            </div>
+
+                            <div>
+                                <label class="{{ $labelClass }}">Accent</label>
+                                <input
+                                    type="color"
+                                    name="brand_accent_color"
+                                    value="{{ $setting('brand', 'brand_accent_color', '#F43F5E') }}"
+                                    class="h-12 w-full rounded-2xl border border-white/10 bg-slate-950 p-1">
+                            </div>
+                        </div>
                     </div>
-
-                    <div class="sm:col-span-2">
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Copyright
-                        </label>
-
-                        <input
-                            x-model="cms.footer.copyright"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Facebook URL
-                        </label>
-
-                        <input
-                            x-model="cms.footer.facebookUrl"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Instagram URL
-                        </label>
-
-                        <input
-                            x-model="cms.footer.instagramUrl"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            TikTok URL
-                        </label>
-
-                        <input
-                            x-model="cms.footer.tiktokUrl"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            YouTube URL
-                        </label>
-
-                        <input
-                            x-model="cms.footer.youtubeUrl"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
                 </div>
+            </div>
 
-            </article>
+            {{-- HERO --}}
+            <div x-show="tab === 'hero'" x-cloak class="space-y-6">
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Hero Homepage
+                    </h2>
 
-            {{-- =================================================
-                SEO TAB
-            ================================================== --}}
-            <article
-                x-show="activeTab === 'seo'"
-                x-cloak
-                class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-                <div>
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                        Search Engine Optimization
+                    <p class="mt-2 text-sm text-slate-400">
+                        Bagian paling atas homepage. Isi singkat, jelas, dan fokus pada ajakan top up.
                     </p>
 
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <div>
+                            <label class="{{ $labelClass }}">Badge</label>
+                            <input
+                                type="text"
+                                name="homepage_hero_badge"
+                                value="{{ $setting('hero', 'homepage_hero_badge', '') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Background Style</label>
+                            <select
+                                name="homepage_hero_background_style"
+                                class="{{ $selectClass }}">
+                                @foreach ($backgroundStyles as $value => $label)
+                                    <option
+                                        value="{{ $value }}"
+                                        @selected($setting('hero', 'homepage_hero_background_style', 'violet-cyan') === $value)>
+                                        {{ $label }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Title</label>
+                            <input
+                                type="text"
+                                name="homepage_hero_title"
+                                value="{{ $setting('hero', 'homepage_hero_title', '') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Highlight</label>
+                            <input
+                                type="text"
+                                name="homepage_hero_highlight"
+                                value="{{ $setting('hero', 'homepage_hero_highlight', '') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Deskripsi</label>
+                            <textarea
+                                name="homepage_hero_description"
+                                rows="4"
+                                class="{{ $textareaClass }}">{{ $setting('hero', 'homepage_hero_description', '') }}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Primary Button Text</label>
+                            <input
+                                type="text"
+                                name="homepage_hero_primary_button_text"
+                                value="{{ $setting('hero', 'homepage_hero_primary_button_text', '') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Primary Button URL</label>
+                            <input
+                                type="text"
+                                name="homepage_hero_primary_button_url"
+                                value="{{ $setting('hero', 'homepage_hero_primary_button_url', '/games') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Secondary Button Text</label>
+                            <input
+                                type="text"
+                                name="homepage_hero_secondary_button_text"
+                                value="{{ $setting('hero', 'homepage_hero_secondary_button_text', '') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Secondary Button URL</label>
+                            <input
+                                type="text"
+                                name="homepage_hero_secondary_button_url"
+                                value="{{ $setting('hero', 'homepage_hero_secondary_button_url', '/cek-transaksi') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Hero Image URL</label>
+                            <div class="flex gap-2">
+                                <input
+                                    id="homepage_hero_image_url"
+                                    type="text"
+                                    name="homepage_hero_image_url"
+                                    value="{{ $setting('hero', 'homepage_hero_image_url', '') }}"
+                                    class="{{ $inputClass }}">
+
+                                <button
+                                    type="button"
+                                    @click="openMediaPicker('homepage_hero_image_url')"
+                                    class="shrink-0 rounded-2xl border border-white/10 px-4 font-bold text-white hover:bg-white/10">
+                                    Media
+                                </button>
+                            </div>
+                        </div>
+
+                        <label class="lg:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                            <span>
+                                <span class="block text-sm font-black text-white">Tampilkan Statistik Hero</span>
+                                <span class="block text-xs text-slate-500">Aktifkan 3 angka kecil di bawah hero.</span>
+                            </span>
+
+                            <input
+                                type="checkbox"
+                                name="homepage_hero_show_stats"
+                                value="1"
+                                @checked($setting('hero', 'homepage_hero_show_stats', true))
+                                class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Hero Stats
+                    </h2>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-3">
+                        @foreach ($stats as $index => $stat)
+                            <div class="rounded-3xl border border-white/10 bg-slate-950 p-5">
+                                <p class="mb-4 font-black text-white">
+                                    Statistik {{ $index + 1 }}
+                                </p>
+
+                                <label class="{{ $labelClass }}">Value</label>
+                                <input
+                                    type="text"
+                                    name="{{ $stat['value_key'] }}"
+                                    value="{{ old($stat['value_key'], $stat['value']) }}"
+                                    class="{{ $inputClass }}">
+
+                                <label class="{{ $labelClass }} mt-4">Label</label>
+                                <input
+                                    type="text"
+                                    name="{{ $stat['label_key'] }}"
+                                    value="{{ old($stat['label_key'], $stat['label']) }}"
+                                    class="{{ $inputClass }}">
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            {{-- SECTIONS --}}
+            <div x-show="tab === 'sections'" x-cloak class="space-y-6">
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Trust Strip
+                    </h2>
+
+                    <div class="mt-6">
+                        <label class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                            <span>
+                                <span class="block text-sm font-black text-white">Tampilkan Trust Strip</span>
+                                <span class="block text-xs text-slate-500">Section kecil berisi alasan customer percaya.</span>
+                            </span>
+
+                            <input
+                                type="checkbox"
+                                name="homepage_trust_show"
+                                value="1"
+                                @checked(data_get($cms, 'trust.homepage_trust_show', true))
+                                class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                        </label>
+                    </div>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        @foreach ($trustItems as $index => $item)
+                            <div class="rounded-3xl border border-white/10 bg-slate-950 p-5">
+                                <p class="mb-4 font-black text-white">
+                                    Trust Item {{ $index + 1 }}
+                                </p>
+
+                                <label class="{{ $labelClass }}">Icon</label>
+                                <input
+                                    type="text"
+                                    name="{{ $item['icon_key'] }}"
+                                    value="{{ old($item['icon_key'], $item['icon']) }}"
+                                    class="{{ $inputClass }}">
+
+                                <label class="{{ $labelClass }} mt-4">Judul</label>
+                                <input
+                                    type="text"
+                                    name="{{ $item['title_key'] }}"
+                                    value="{{ old($item['title_key'], $item['title']) }}"
+                                    class="{{ $inputClass }}">
+
+                                <label class="{{ $labelClass }} mt-4">Deskripsi</label>
+                                <textarea
+                                    name="{{ $item['description_key'] }}"
+                                    rows="3"
+                                    class="{{ $textareaClass }}">{{ old($item['description_key'], $item['description']) }}</textarea>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Cara Top Up
+                    </h2>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <label class="lg:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                            <span>
+                                <span class="block text-sm font-black text-white">Tampilkan Cara Top Up</span>
+                                <span class="block text-xs text-slate-500">Panduan 4 langkah di homepage.</span>
+                            </span>
+
+                            <input
+                                type="checkbox"
+                                name="homepage_steps_show"
+                                value="1"
+                                @checked(data_get($cms, 'steps.homepage_steps_show', true))
+                                class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                        </label>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Badge</label>
+                            <input
+                                type="text"
+                                name="homepage_steps_badge"
+                                value="{{ data_get($cms, 'steps.homepage_steps_badge') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Judul</label>
+                            <input
+                                type="text"
+                                name="homepage_steps_title"
+                                value="{{ data_get($cms, 'steps.homepage_steps_title') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Highlight</label>
+                            <input
+                                type="text"
+                                name="homepage_steps_highlight"
+                                value="{{ data_get($cms, 'steps.homepage_steps_highlight') }}"
+                                class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Deskripsi</label>
+                            <textarea
+                                name="homepage_steps_description"
+                                rows="4"
+                                class="{{ $textareaClass }}">{{ data_get($cms, 'steps.homepage_steps_description') }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        @foreach ($stepItems as $item)
+                            <div class="rounded-3xl border border-white/10 bg-slate-950 p-5">
+                                <p class="mb-4 font-black text-white">
+                                    Step {{ $item['number'] }}
+                                </p>
+
+                                <label class="{{ $labelClass }}">Icon</label>
+                                <input
+                                    type="text"
+                                    name="{{ $item['icon_key'] }}"
+                                    value="{{ old($item['icon_key'], $item['icon']) }}"
+                                    class="{{ $inputClass }}">
+
+                                <label class="{{ $labelClass }} mt-4">Judul</label>
+                                <input
+                                    type="text"
+                                    name="{{ $item['title_key'] }}"
+                                    value="{{ old($item['title_key'], $item['title']) }}"
+                                    class="{{ $inputClass }}">
+
+                                <label class="{{ $labelClass }} mt-4">Deskripsi</label>
+                                <textarea
+                                    name="{{ $item['description_key'] }}"
+                                    rows="3"
+                                    class="{{ $textareaClass }}">{{ old($item['description_key'], $item['description']) }}</textarea>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Promo CTA Manual
+                    </h2>
+
+                    <p class="mt-2 text-sm text-slate-400">
+                        Ini CTA promo manual, berbeda dari promo aktif database.
+                    </p>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <label class="lg:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                            <span>
+                                <span class="block text-sm font-black text-white">Tampilkan Promo CTA</span>
+                            </span>
+
+                            <input
+                                type="checkbox"
+                                name="homepage_promo_show"
+                                value="1"
+                                @checked($setting('promo', 'homepage_promo_show', true))
+                                class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                        </label>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Badge</label>
+                            <input type="text" name="homepage_promo_badge" value="{{ $setting('promo', 'homepage_promo_badge', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Title</label>
+                            <input type="text" name="homepage_promo_title" value="{{ $setting('promo', 'homepage_promo_title', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Description</label>
+                            <textarea name="homepage_promo_description" rows="4" class="{{ $textareaClass }}">{{ $setting('promo', 'homepage_promo_description', '') }}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Button Text</label>
+                            <input type="text" name="homepage_promo_button_text" value="{{ $setting('promo', 'homepage_promo_button_text', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Button URL</label>
+                            <input type="text" name="homepage_promo_button_url" value="{{ $setting('promo', 'homepage_promo_button_url', '/promo') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Promo Image URL</label>
+                            <div class="flex gap-2">
+                                <input id="homepage_promo_image_url" type="text" name="homepage_promo_image_url" value="{{ $setting('promo', 'homepage_promo_image_url', '') }}" class="{{ $inputClass }}">
+                                <button type="button" @click="openMediaPicker('homepage_promo_image_url')" class="shrink-0 rounded-2xl border border-white/10 px-4 font-bold text-white hover:bg-white/10">Media</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- DYNAMIC --}}
+            <div x-show="tab === 'dynamic'" x-cloak class="space-y-6">
+
+                @foreach ([
+                    [
+                        'group' => 'featured_games',
+                        'title' => 'Featured Games',
+                        'note' => 'Menampilkan game aktif/featured dari database.',
+                        'show' => 'homepage_featured_games_show',
+                        'badge' => 'homepage_featured_games_badge',
+                        'title_key' => 'homepage_featured_games_title',
+                        'highlight' => 'homepage_featured_games_highlight',
+                        'description' => 'homepage_featured_games_description',
+                        'limit' => 'homepage_featured_games_limit',
+                        'limit_max' => 12,
+                        'button_text' => 'homepage_featured_games_button_text',
+                        'button_url' => 'homepage_featured_games_button_url',
+                    ],
+                    [
+                        'group' => 'active_promos',
+                        'title' => 'Active Promos',
+                        'note' => 'Menampilkan promo aktif dari tabel promos.',
+                        'show' => 'homepage_active_promos_show',
+                        'badge' => 'homepage_active_promos_badge',
+                        'title_key' => 'homepage_active_promos_title',
+                        'highlight' => 'homepage_active_promos_highlight',
+                        'description' => 'homepage_active_promos_description',
+                        'limit' => 'homepage_active_promos_limit',
+                        'limit_max' => 6,
+                        'button_text' => 'homepage_active_promos_button_text',
+                        'button_url' => 'homepage_active_promos_button_url',
+                    ],
+                    [
+                        'group' => 'latest_news',
+                        'title' => 'Latest News',
+                        'note' => 'Menampilkan artikel published dan public terbaru.',
+                        'show' => 'homepage_latest_news_show',
+                        'badge' => 'homepage_latest_news_badge',
+                        'title_key' => 'homepage_latest_news_title',
+                        'highlight' => 'homepage_latest_news_highlight',
+                        'description' => 'homepage_latest_news_description',
+                        'limit' => 'homepage_latest_news_limit',
+                        'limit_max' => 6,
+                        'button_text' => 'homepage_latest_news_button_text',
+                        'button_url' => 'homepage_latest_news_button_url',
+                    ],
+                    [
+                        'group' => 'testimonials',
+                        'title' => 'Customer Testimonials',
+                        'note' => 'Menampilkan testimoni customer yang sudah approved.',
+                        'show' => 'homepage_testimonials_show',
+                        'badge' => 'homepage_testimonials_badge',
+                        'title_key' => 'homepage_testimonials_title',
+                        'highlight' => 'homepage_testimonials_highlight',
+                        'description' => 'homepage_testimonials_description',
+                        'limit' => 'homepage_testimonials_limit',
+                        'limit_max' => 12,
+                        'button_text' => null,
+                        'button_url' => null,
+                    ],
+                ] as $section)
+                    <div class="{{ $cardClass }}">
+                        <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                            <div>
+                                <h2 class="text-2xl font-black text-white">
+                                    {{ $section['title'] }}
+                                </h2>
+
+                                <p class="mt-2 text-sm text-slate-400">
+                                    {{ $section['note'] }}
+                                </p>
+                            </div>
+
+                            <label class="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-slate-200">
+                                <input
+                                    type="checkbox"
+                                    name="{{ $section['show'] }}"
+                                    value="1"
+                                    @checked($setting($section['group'], $section['show'], true))
+                                    class="rounded border-white/10 bg-slate-900 text-violet-600">
+                                Tampilkan
+                            </label>
+                        </div>
+
+                        <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                            <div>
+                                <label class="{{ $labelClass }}">Badge</label>
+                                <input type="text" name="{{ $section['badge'] }}" value="{{ $setting($section['group'], $section['badge'], '') }}" class="{{ $inputClass }}">
+                            </div>
+
+                            <div>
+                                <label class="{{ $labelClass }}">Limit</label>
+                                <input type="number" min="1" max="{{ $section['limit_max'] }}" name="{{ $section['limit'] }}" value="{{ $setting($section['group'], $section['limit'], 3) }}" class="{{ $inputClass }}">
+                            </div>
+
+                            <div>
+                                <label class="{{ $labelClass }}">Title</label>
+                                <input type="text" name="{{ $section['title_key'] }}" value="{{ $setting($section['group'], $section['title_key'], '') }}" class="{{ $inputClass }}">
+                            </div>
+
+                            <div>
+                                <label class="{{ $labelClass }}">Highlight</label>
+                                <input type="text" name="{{ $section['highlight'] }}" value="{{ $setting($section['group'], $section['highlight'], '') }}" class="{{ $inputClass }}">
+                            </div>
+
+                            <div class="lg:col-span-2">
+                                <label class="{{ $labelClass }}">Description</label>
+                                <textarea name="{{ $section['description'] }}" rows="4" class="{{ $textareaClass }}">{{ $setting($section['group'], $section['description'], '') }}</textarea>
+                            </div>
+
+                            @if ($section['button_text'] && $section['button_url'])
+                                <div>
+                                    <label class="{{ $labelClass }}">Button Text</label>
+                                    <input type="text" name="{{ $section['button_text'] }}" value="{{ $setting($section['group'], $section['button_text'], '') }}" class="{{ $inputClass }}">
+                                </div>
+
+                                <div>
+                                    <label class="{{ $labelClass }}">Button URL</label>
+                                    <input type="text" name="{{ $section['button_url'] }}" value="{{ $setting($section['group'], $section['button_url'], '') }}" class="{{ $inputClass }}">
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            {{-- CONVERSION --}}
+            <div x-show="tab === 'conversion'" x-cloak class="space-y-6">
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Membership CTA
+                    </h2>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <label class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                            <span class="text-sm font-black text-white">Tampilkan Membership CTA</span>
+                            <input type="checkbox" name="homepage_membership_cta_show" value="1" @checked($setting('membership_cta', 'homepage_membership_cta_show', true)) class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                        </label>
+
+                        <label class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                            <span class="text-sm font-black text-white">Tampilkan Paket</span>
+                            <input type="checkbox" name="homepage_membership_cta_show_plans" value="1" @checked($setting('membership_cta', 'homepage_membership_cta_show_plans', true)) class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                        </label>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Badge</label>
+                            <input type="text" name="homepage_membership_cta_badge" value="{{ $setting('membership_cta', 'homepage_membership_cta_badge', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Plan Limit</label>
+                            <input type="number" min="1" max="6" name="homepage_membership_cta_plan_limit" value="{{ $setting('membership_cta', 'homepage_membership_cta_plan_limit', 3) }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Title</label>
+                            <input type="text" name="homepage_membership_cta_title" value="{{ $setting('membership_cta', 'homepage_membership_cta_title', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Highlight</label>
+                            <input type="text" name="homepage_membership_cta_highlight" value="{{ $setting('membership_cta', 'homepage_membership_cta_highlight', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Description</label>
+                            <textarea name="homepage_membership_cta_description" rows="4" class="{{ $textareaClass }}">{{ $setting('membership_cta', 'homepage_membership_cta_description', '') }}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Benefit Title</label>
+                            <input type="text" name="homepage_membership_cta_benefit_title" value="{{ $setting('membership_cta', 'homepage_membership_cta_benefit_title', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Button Text</label>
+                            <input type="text" name="homepage_membership_cta_button_text" value="{{ $setting('membership_cta', 'homepage_membership_cta_button_text', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Button URL</label>
+                            <input type="text" name="homepage_membership_cta_button_url" value="{{ $setting('membership_cta', 'homepage_membership_cta_button_url', '/dashboard/membership') }}" class="{{ $inputClass }}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Final CTA
+                    </h2>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <label class="lg:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                            <span class="text-sm font-black text-white">Tampilkan Final CTA</span>
+                            <input type="checkbox" name="homepage_final_cta_show" value="1" @checked($setting('final_cta', 'homepage_final_cta_show', true)) class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                        </label>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Kicker</label>
+                            <input type="text" name="homepage_final_cta_kicker" value="{{ $setting('final_cta', 'homepage_final_cta_kicker', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Title</label>
+                            <input type="text" name="homepage_final_cta_title" value="{{ $setting('final_cta', 'homepage_final_cta_title', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Description</label>
+                            <textarea name="homepage_final_cta_description" rows="4" class="{{ $textareaClass }}">{{ $setting('final_cta', 'homepage_final_cta_description', '') }}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Primary Button Text</label>
+                            <input type="text" name="homepage_final_cta_primary_button_text" value="{{ $setting('final_cta', 'homepage_final_cta_primary_button_text', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Primary Button URL</label>
+                            <input type="text" name="homepage_final_cta_primary_button_url" value="{{ $setting('final_cta', 'homepage_final_cta_primary_button_url', '/games') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Secondary Button Text</label>
+                            <input type="text" name="homepage_final_cta_secondary_button_text" value="{{ $setting('final_cta', 'homepage_final_cta_secondary_button_text', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Secondary Button URL</label>
+                            <input type="text" name="homepage_final_cta_secondary_button_url" value="{{ $setting('final_cta', 'homepage_final_cta_secondary_button_url', '/register') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <label class="lg:col-span-2 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                            <span class="text-sm font-black text-white">Secondary Button khusus Guest</span>
+                            <input type="checkbox" name="homepage_final_cta_secondary_guest_only" value="1" @checked($setting('final_cta', 'homepage_final_cta_secondary_guest_only', true)) class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            {{-- FOOTER --}}
+            <div x-show="tab === 'footer'" x-cloak class="space-y-6">
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Footer Builder
+                    </h2>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Footer Text</label>
+                            <textarea name="footer_text" rows="4" class="{{ $textareaClass }}">{{ $setting('footer', 'footer_text', '') }}</textarea>
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">Copyright</label>
+                            <input type="text" name="footer_copyright" value="{{ $setting('footer', 'footer_copyright', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        @foreach ([
+                            'footer_show_social_links' => 'Social Links',
+                            'footer_show_tagline_badge' => 'Tagline Badge',
+                            'footer_show_contact_cards' => 'Contact Cards',
+                            'footer_show_contact_details' => 'Contact Details',
+                        ] as $name => $label)
+                            <label class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-5 py-4">
+                                <span class="text-sm font-black text-white">{{ $label }}</span>
+                                <input type="checkbox" name="{{ $name }}" value="1" @checked($setting('footer', $name, true)) class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600">
+                            </label>
+                        @endforeach
+
+                        <div>
+                            <label class="{{ $labelClass }}">Instagram URL</label>
+                            <input type="text" name="social_instagram_url" value="{{ $setting('footer', 'social_instagram_url', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">TikTok URL</label>
+                            <input type="text" name="social_tiktok_url" value="{{ $setting('footer', 'social_tiktok_url', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Facebook URL</label>
+                            <input type="text" name="social_facebook_url" value="{{ $setting('footer', 'social_facebook_url', '') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Menu Title</label>
+                            <input type="text" name="footer_menu_title" value="{{ $setting('footer', 'footer_menu_title', 'Menu') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Support Title</label>
+                            <input type="text" name="footer_support_title" value="{{ $setting('footer', 'footer_support_title', 'Support') }}" class="{{ $inputClass }}">
+                        </div>
+
+                        <div>
+                            <label class="{{ $labelClass }}">Contact Title</label>
+                            <input type="text" name="footer_contact_title" value="{{ $setting('footer', 'footer_contact_title', 'Kontak') }}" class="{{ $inputClass }}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Footer Menu Links
+                    </h2>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        @foreach ($footerMenuItems as $index => $item)
+                            <div class="rounded-3xl border border-white/10 bg-slate-950 p-5">
+                                <p class="mb-4 font-black text-white">
+                                    Menu {{ $index + 1 }}
+                                </p>
+
+                                <label class="{{ $labelClass }}">Label</label>
+                                <input type="text" name="{{ $item['label_key'] }}" value="{{ old($item['label_key'], $item['label']) }}" class="{{ $inputClass }}">
+
+                                <label class="{{ $labelClass }} mt-4">URL</label>
+                                <input type="text" name="{{ $item['url_key'] }}" value="{{ old($item['url_key'], $item['url']) }}" class="{{ $inputClass }}">
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Footer Support Links
+                    </h2>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-3">
+                        @foreach ($footerSupportItems as $index => $item)
+                            <div class="rounded-3xl border border-white/10 bg-slate-950 p-5">
+                                <p class="mb-4 font-black text-white">
+                                    Support {{ $index + 1 }}
+                                </p>
+
+                                <label class="{{ $labelClass }}">Label</label>
+                                <input type="text" name="{{ $item['label_key'] }}" value="{{ old($item['label_key'], $item['label']) }}" class="{{ $inputClass }}">
+
+                                <label class="{{ $labelClass }} mt-4">URL</label>
+                                <input type="text" name="{{ $item['url_key'] }}" value="{{ old($item['url_key'], $item['url']) }}" class="{{ $inputClass }}">
+
+                                <label class="mt-4 flex items-center gap-3 text-sm text-slate-300">
+                                    <input type="checkbox" name="{{ $item['external_key'] }}" value="1" @checked(old($item['external_key'], $item['external'])) class="rounded border-white/10 bg-slate-900 text-violet-600">
+                                    External Link
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
+                        Bottom Badges
+                    </h2>
+
+                    <div class="mt-6 grid gap-5 lg:grid-cols-3">
+                        @foreach ($footerBadges as $index => $badge)
+                            <div>
+                                <label class="{{ $labelClass }}">Badge {{ $index + 1 }}</label>
+                                <input type="text" name="{{ $badge['key'] }}" value="{{ old($badge['key'], $badge['value']) }}" class="{{ $inputClass }}">
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+
+            {{-- SEO --}}
+            <div x-show="tab === 'seo'" x-cloak class="space-y-6">
+                <div class="{{ $cardClass }}">
+                    <h2 class="text-2xl font-black text-white">
                         SEO Settings
                     </h2>
 
-                    <p class="mt-2 text-sm leading-relaxed text-gray-400">
-                        Atur metadata utama yang nantinya digunakan pada halaman publik.
+                    <p class="mt-2 text-sm text-slate-400">
+                        Atur meta title, description, keywords, robots, dan OG image.
                     </p>
 
-                </div>
-
-                <div class="mt-6 space-y-5">
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Site Title
-                        </label>
-
-                        <input
-                            x-model="cms.seo.siteTitle"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Meta Description
-                        </label>
-
-                        <textarea
-                            x-model="cms.seo.metaDescription"
-                            rows="4"
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                        </textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Keywords
-                        </label>
-
-                        <textarea
-                            x-model="cms.seo.keywords"
-                            rows="3"
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                        </textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Open Graph Title
-                        </label>
-
-                        <input
-                            x-model="cms.seo.ogTitle"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Open Graph Description
-                        </label>
-
-                        <textarea
-                            x-model="cms.seo.ogDescription"
-                            rows="3"
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                        </textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Robots
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <select
-                                x-model="cms.seo.robots"
-                                class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-12 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                                <option value="index, follow">
-                                    index, follow
-                                </option>
-
-                                <option value="noindex, follow">
-                                    noindex, follow
-                                </option>
-
-                                <option value="noindex, nofollow">
-                                    noindex, nofollow
-                                </option>
-
-                            </select>
-
-                            <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                                ▼
-                            </div>
-
+                    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+                        <div>
+                            <label class="{{ $labelClass }}">SEO Title</label>
+                            <input type="text" name="seo_title" value="{{ $setting('seo', 'seo_title', '') }}" class="{{ $inputClass }}">
                         </div>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-        </div>
-
-        {{-- =====================================================
-            RIGHT COLUMN — LIVE PREVIEW
-        ====================================================== --}}
-        <aside class="min-w-0">
-
-            <div class="sticky top-24 space-y-4">
-
-                <article class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-5">
-
-                    <div class="flex items-center justify-between gap-4">
 
                         <div>
-
-                            <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                                Live Preview
-                            </p>
-
-                            <h2 class="mt-2 text-lg font-black">
-                                Homepage Preview
-                            </h2>
-
+                            <label class="{{ $labelClass }}">Robots</label>
+                            <select name="seo_robots" class="{{ $selectClass }}">
+                                @foreach ([
+                                    'index,follow' => 'index,follow',
+                                    'index,nofollow' => 'index,nofollow',
+                                    'noindex,follow' => 'noindex,follow',
+                                    'noindex,nofollow' => 'noindex,nofollow',
+                                ] as $value => $label)
+                                    <option value="{{ $value }}" @selected($setting('seo', 'seo_robots', 'index,follow') === $value)>
+                                        {{ $label }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
-                        <button
-                            type="button"
-                            @click="previewMode = previewMode === 'desktop' ? 'mobile' : 'desktop'"
-                            class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-bold transition hover:bg-white/10">
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">SEO Description</label>
+                            <textarea name="seo_description" rows="4" class="{{ $textareaClass }}">{{ $setting('seo', 'seo_description', '') }}</textarea>
+                        </div>
 
-                            <span x-text="previewMode === 'desktop' ? '📱 Mobile' : '🖥️ Desktop'"></span>
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">SEO Keywords</label>
+                            <input type="text" name="seo_keywords" value="{{ $setting('seo', 'seo_keywords', '') }}" class="{{ $inputClass }}">
+                        </div>
 
-                        </button>
-
-                    </div>
-
-                </article>
-
-                <article
-                    :class="previewMode === 'mobile'
-                        ? 'mx-auto max-w-85'
-                        : 'w-full'"
-                    class="overflow-hidden rounded-3xl border border-white/10 bg-slate-950 shadow-2xl transition-all">
-
-                    {{-- Preview Navbar --}}
-                    <div class="border-b border-white/10 bg-slate-950/90 px-4 py-3">
-
-                        <div class="flex items-center justify-between gap-3">
-
-                            <div class="flex items-center gap-2">
-
-                                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-violet-600 to-cyan-500 text-xs font-black">
-
-                                    <span x-text="cms.site.logoText"></span>
-
-                                </div>
-
-                                <h3
-                                    x-text="cms.site.name"
-                                    class="truncate text-sm font-black">
-                                </h3>
-
+                        <div class="lg:col-span-2">
+                            <label class="{{ $labelClass }}">OG Image URL</label>
+                            <div class="flex gap-2">
+                                <input id="seo_og_image_url" type="text" name="seo_og_image_url" value="{{ $setting('seo', 'seo_og_image_url', '') }}" class="{{ $inputClass }}">
+                                <button type="button" @click="openMediaPicker('seo_og_image_url')" class="shrink-0 rounded-2xl border border-white/10 px-4 font-bold text-white hover:bg-white/10">Media</button>
                             </div>
-
-                            <div class="text-lg">
-                                ☰
-                            </div>
-
                         </div>
-
                     </div>
+                </div>
+            </div>
 
-                    {{-- Preview Hero --}}
-                    <div
-                        :class="heroPreviewClass()"
-                        class="relative overflow-hidden bg-linear-to-br p-5">
+            {{-- BOTTOM SAVE --}}
+            <div class="rounded-[28px] border border-white/10 bg-slate-900/80 p-5">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="text-sm text-slate-400">
+                        Sudah selesai mengatur CMS? Klik tombol simpan.
+                    </p>
 
-                        <div class="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-white/10 blur-3xl">
-                        </div>
+                    <button
+                        type="submit"
+                        class="rounded-2xl bg-violet-600 px-6 py-3 font-black text-white hover:bg-violet-700">
+                        Simpan Semua Perubahan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
 
-                        <div class="relative">
+    {{-- MEDIA PICKER MODAL --}}
+    <div
+        x-show="mediaPickerOpen"
+        x-cloak
+        class="fixed inset-0 z-[120] overflow-y-auto bg-black/70 px-4 py-8 backdrop-blur-sm">
 
-                            <p
-                                x-text="cms.hero.badge"
-                                class="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold">
-                            </p>
+        <div class="mx-auto max-w-5xl rounded-[32px] border border-white/10 bg-slate-900 shadow-2xl shadow-black/50">
+            <div class="flex items-start justify-between gap-4 border-b border-white/10 p-6">
+                <div>
+                    <h2 class="text-2xl font-black text-white">
+                        Pilih Media
+                    </h2>
 
-                            <h2
-                                x-text="cms.hero.title"
-                                class="mt-4 text-xl font-black leading-tight">
-                            </h2>
+                    <p class="mt-1 text-sm text-slate-400">
+                        Klik gambar untuk memasukkan URL ke field aktif.
+                    </p>
+                </div>
 
-                            <h3
-                                x-text="cms.hero.highlight"
-                                class="mt-1 text-lg font-black text-cyan-300">
-                            </h3>
+                <button
+                    type="button"
+                    @click="mediaPickerOpen = false"
+                    class="rounded-2xl border border-white/10 px-4 py-2 font-black text-white hover:bg-white/10">
+                    ✕
+                </button>
+            </div>
 
-                            <p
-                                x-text="cms.hero.description"
-                                class="mt-3 text-xs leading-relaxed text-white/75">
-                            </p>
-
-                            <div class="mt-4 flex flex-col gap-2 min-[390px]:flex-row">
-
-                                <button
-                                    type="button"
-                                    class="rounded-xl bg-white px-4 py-2.5 text-xs font-black text-slate-950">
-
-                                    <span x-text="cms.hero.primaryButton"></span>
-
-                                </button>
-
-                                <button
-                                    type="button"
-                                    class="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-black">
-
-                                    <span x-text="cms.hero.secondaryButton"></span>
-
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    {{-- Preview Games --}}
-                    <div class="p-4">
-
-                        <div class="flex items-center justify-between gap-3">
-
-                            <h3 class="text-sm font-black">
-                                Game Populer
-                            </h3>
-
-                            <span class="text-[10px] font-bold text-violet-400">
-                                Lihat Semua
-                            </span>
-
-                        </div>
-
-                        <div class="mt-3 grid grid-cols-3 gap-2">
-
-                            <template
-                                x-for="game in activeFeaturedGames().slice(0, 6)"
-                                :key="game.id">
-
-                                <article class="rounded-xl border border-white/10 bg-white/5 p-2 text-center">
-
-                                    <div class="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/20 text-base">
-
-                                        <span x-text="game.icon"></span>
-
-                                    </div>
-
-                                    <p
-                                        x-text="game.name"
-                                        class="mt-2 truncate text-[9px] font-bold">
-                                    </p>
-
-                                </article>
-
-                            </template>
-
-                        </div>
-
-                    </div>
-
-                    {{-- Preview Promo --}}
-                    <div
-                        x-show="cms.promoSection.showSection"
-                        class="border-t border-white/10 p-4">
-
-                        <article class="rounded-2xl border border-violet-500/20 bg-violet-500/10 p-4">
-
-                            <p
-                                x-text="cms.promoSection.badge"
-                                class="text-[10px] font-bold text-violet-300">
-                            </p>
-
-                            <h3
-                                x-text="cms.promoSection.title"
-                                class="mt-2 text-sm font-black">
-                            </h3>
-
-                            <p
-                                x-text="cms.promoSection.description"
-                                class="mt-2 text-[10px] leading-relaxed text-gray-400">
-                            </p>
-
+            <div class="max-h-[72vh] overflow-y-auto p-6">
+                @if ($mediaFiles->count() > 0)
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach ($mediaFiles as $media)
                             <button
                                 type="button"
-                                class="mt-3 rounded-xl bg-violet-600 px-3 py-2 text-[10px] font-bold">
+                                @click="chooseMedia('{{ $media->publicUrl() }}')"
+                                class="group overflow-hidden rounded-3xl border border-white/10 bg-slate-950 text-left hover:border-violet-500/40">
 
-                                <span x-text="cms.promoSection.buttonText"></span>
+                                <img
+                                    src="{{ $media->publicUrl() }}"
+                                    alt="{{ $media->alt_text ?? $media->name }}"
+                                    class="h-36 w-full object-cover transition group-hover:scale-105">
 
+                                <div class="p-4">
+                                    <p class="truncate text-sm font-black text-white">
+                                        {{ $media->name }}
+                                    </p>
+
+                                    <p class="mt-1 truncate text-xs text-slate-500">
+                                        {{ $media->folder?->name ?? 'Root' }}
+                                    </p>
+                                </div>
                             </button>
-
-                        </article>
-
+                        @endforeach
                     </div>
-
-                    {{-- Preview Footer --}}
-                    <div class="border-t border-white/10 bg-slate-900 px-4 py-4">
-
-                        <h3
-                            x-text="cms.site.name"
-                            class="text-sm font-black">
+                @else
+                    <div class="rounded-3xl border border-dashed border-white/10 bg-slate-950 p-10 text-center">
+                        <h3 class="text-2xl font-black text-white">
+                            Belum ada media
                         </h3>
 
-                        <p
-                            x-text="cms.footer.description"
-                            class="mt-2 text-[10px] leading-relaxed text-gray-400">
+                        <p class="mt-2 text-slate-400">
+                            Upload gambar dari Media Manager terlebih dahulu.
                         </p>
-
-                        <p
-                            x-text="cms.footer.copyright"
-                            class="mt-3 text-[9px] text-gray-500">
-                        </p>
-
                     </div>
-
-                </article>
-
+                @endif
             </div>
-
-        </aside>
-
-    </div>
-
-    {{-- =========================================================
-        ADD BANNER MODAL
-    ========================================================== --}}
-    <div
-        id="addBannerModal"
-        class="fixed inset-0 z-100 hidden items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
-
-        <div
-            onclick="event.stopPropagation()"
-            class="animate-modal my-auto w-full max-w-2xl overflow-hidden rounded-4xl border border-white/10 bg-slate-900 shadow-2xl">
-
-            <div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7 sm:py-6">
-
-                <div>
-
-                    <p class="text-xs font-semibold text-violet-400">
-                        Banner Editor
-                    </p>
-
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                        Tambah Banner
-                    </h2>
-
-                </div>
-
-                <button
-                    type="button"
-                    onclick="closeModal('addBannerModal')"
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/5 transition hover:bg-white/10">
-
-                    ✕
-
-                </button>
-
-            </div>
-
-            <div class="max-h-[72vh] space-y-5 overflow-y-auto p-5 sm:p-7">
-
-                <div>
-
-                    <label class="block text-sm font-semibold text-gray-300">
-                        Banner Title *
-                    </label>
-
-                    <input
-                        x-model="newBanner.title"
-                        type="text"
-                        class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                </div>
-
-                <div>
-
-                    <label class="block text-sm font-semibold text-gray-300">
-                        Subtitle
-                    </label>
-
-                    <textarea
-                        x-model="newBanner.subtitle"
-                        rows="3"
-                        class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                    </textarea>
-
-                </div>
-
-                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Button Text
-                        </label>
-
-                        <input
-                            x-model="newBanner.buttonText"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Button URL
-                        </label>
-
-                        <input
-                            x-model="newBanner.buttonUrl"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Icon Emoji
-                        </label>
-
-                        <input
-                            x-model="newBanner.icon"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Gradient Style
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <select
-                                x-model="newBanner.gradient"
-                                class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-12 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                                <option value="from-violet-600 via-indigo-800 to-slate-950">
-                                    Violet
-                                </option>
-
-                                <option value="from-red-600 via-orange-800 to-slate-950">
-                                    Red
-                                </option>
-
-                                <option value="from-yellow-500 via-amber-700 to-slate-950">
-                                    Yellow
-                                </option>
-
-                                <option value="from-cyan-600 via-blue-800 to-slate-950">
-                                    Cyan
-                                </option>
-
-                            </select>
-
-                            <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                                ▼
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
-
-                <button
-                    type="button"
-                    onclick="closeModal('addBannerModal')"
-                    class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">
-
-                    Cancel
-
-                </button>
-
-                <button
-                    type="button"
-                    @click="createBanner()"
-                    class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-                    Simpan Banner
-
-                </button>
-
-            </div>
-
         </div>
-
     </div>
-
-    {{-- =========================================================
-        EDIT BANNER MODAL
-    ========================================================== --}}
-    <div
-        id="editBannerModal"
-        class="fixed inset-0 z-100 hidden items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
-
-        <div
-            onclick="event.stopPropagation()"
-            class="animate-modal my-auto w-full max-w-2xl overflow-hidden rounded-4xl border border-white/10 bg-slate-900 shadow-2xl">
-
-            <div class="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-5 sm:px-7 sm:py-6">
-
-                <div>
-
-                    <p class="text-xs font-semibold text-violet-400">
-                        Banner Editor
-                    </p>
-
-                    <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                        Edit Banner
-                    </h2>
-
-                </div>
-
-                <button
-                    type="button"
-                    onclick="closeModal('editBannerModal')"
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/5 transition hover:bg-white/10">
-
-                    ✕
-
-                </button>
-
-            </div>
-
-            <div class="max-h-[72vh] space-y-5 overflow-y-auto p-5 sm:p-7">
-
-                <div>
-
-                    <label class="block text-sm font-semibold text-gray-300">
-                        Banner Title *
-                    </label>
-
-                    <input
-                        x-model="editBanner.title"
-                        type="text"
-                        class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                </div>
-
-                <div>
-
-                    <label class="block text-sm font-semibold text-gray-300">
-                        Subtitle
-                    </label>
-
-                    <textarea
-                        x-model="editBanner.subtitle"
-                        rows="3"
-                        class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                    </textarea>
-
-                </div>
-
-                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Button Text
-                        </label>
-
-                        <input
-                            x-model="editBanner.buttonText"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Button URL
-                        </label>
-
-                        <input
-                            x-model="editBanner.buttonUrl"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Icon Emoji
-                        </label>
-
-                        <input
-                            x-model="editBanner.icon"
-                            type="text"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label class="block text-sm font-semibold text-gray-300">
-                            Gradient Style
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <select
-                                x-model="editBanner.gradient"
-                                class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-12 text-sm text-white transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                                <option value="from-violet-600 via-indigo-800 to-slate-950">
-                                    Violet
-                                </option>
-
-                                <option value="from-red-600 via-orange-800 to-slate-950">
-                                    Red
-                                </option>
-
-                                <option value="from-yellow-500 via-amber-700 to-slate-950">
-                                    Yellow
-                                </option>
-
-                                <option value="from-cyan-600 via-blue-800 to-slate-950">
-                                    Cyan
-                                </option>
-
-                            </select>
-
-                            <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                                ▼
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <div class="grid grid-cols-1 gap-3 border-t border-white/10 px-5 py-5 min-[440px]:grid-cols-2 sm:px-7">
-
-                <button
-                    type="button"
-                    onclick="closeModal('editBannerModal')"
-                    class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">
-
-                    Cancel
-
-                </button>
-
-                <button
-                    type="button"
-                    @click="saveBannerEdit()"
-                    class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-                    Simpan Perubahan
-
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
 </section>
 
 <script>
-    function cmsBuilder(initialData)
-    {
+    function cmsBuilderUi() {
         return {
-            cms: structuredClone(initialData),
-            originalData: structuredClone(initialData),
+            tab: 'website',
+            mediaPickerOpen: false,
+            mediaTarget: null,
 
-            activeTab: 'branding',
-            previewMode: 'desktop',
-
-            tabs: [
-                {
-                    key: 'branding',
-                    label: 'Branding',
-                    icon: '🏷️',
-                },
-                {
-                    key: 'hero',
-                    label: 'Hero',
-                    icon: '🚀',
-                },
-                {
-                    key: 'banners',
-                    label: 'Banners',
-                    icon: '🖼️',
-                },
-                {
-                    key: 'games',
-                    label: 'Featured Games',
-                    icon: '🎮',
-                },
-                {
-                    key: 'promo',
-                    label: 'Promo Section',
-                    icon: '🎁',
-                },
-                {
-                    key: 'navigation',
-                    label: 'Navigation',
-                    icon: '🧭',
-                },
-                {
-                    key: 'footer',
-                    label: 'Footer',
-                    icon: '📄',
-                },
-                {
-                    key: 'seo',
-                    label: 'SEO',
-                    icon: '🔍',
-                },
-            ],
-
-            newBanner: {
-                title: '',
-                subtitle: '',
-                buttonText: '',
-                buttonUrl: '',
-                icon: '🎁',
-                gradient: 'from-violet-600 via-indigo-800 to-slate-950',
-                status: 'active',
+            openMediaPicker(targetId) {
+                this.mediaTarget = targetId;
+                this.mediaPickerOpen = true;
             },
 
-            editBanner: {
-                id: null,
-                title: '',
-                subtitle: '',
-                buttonText: '',
-                buttonUrl: '',
-                icon: '',
-                gradient: '',
-                status: 'active',
-            },
-
-            selectedBanner: null,
-
-            heroPreviewClass()
-            {
-                const classes = {
-                    violet: 'from-violet-700 via-indigo-900 to-slate-950',
-                    cyan: 'from-cyan-700 via-blue-900 to-slate-950',
-                    red: 'from-red-700 via-orange-900 to-slate-950',
-                    green: 'from-green-700 via-emerald-900 to-slate-950',
-                };
-
-                return classes[this.cms.hero.backgroundStyle]
-                    ?? classes.violet;
-            },
-
-            activeFeaturedGames()
-            {
-                return this.cms.featuredGames.filter((game) => {
-                    return game.status === 'active';
-                });
-            },
-
-            toggleFeaturedGame(game)
-            {
-                game.status =
-                    game.status === 'active'
-                        ? 'inactive'
-                        : 'active';
-
-                showToast(
-                    'success',
-                    `Status featured game ${game.name} berhasil diperbarui.`
-                );
-            },
-
-            openAddBannerModal()
-            {
-                this.newBanner = {
-                    title: '',
-                    subtitle: '',
-                    buttonText: '',
-                    buttonUrl: '',
-                    icon: '🎁',
-                    gradient: 'from-violet-600 via-indigo-800 to-slate-950',
-                    status: 'active',
-                };
-
-                openModal('addBannerModal');
-            },
-
-            createBanner()
-            {
-                if (this.newBanner.title.trim() === '')
-                {
-                    showToast(
-                        'warning',
-                        'Judul banner wajib diisi.'
-                    );
-
+            chooseMedia(url) {
+                if (!this.mediaTarget) {
                     return;
                 }
 
-                const createdBanner = {
-                    id: Date.now(),
-                    title: this.newBanner.title.trim(),
-                    subtitle:
-                        this.newBanner.subtitle.trim()
-                        || 'Banner baru belum memiliki subtitle.',
-                    buttonText:
-                        this.newBanner.buttonText.trim()
-                        || 'Lihat Selengkapnya',
-                    buttonUrl:
-                        this.newBanner.buttonUrl.trim()
-                        || '/promo',
-                    icon:
-                        this.newBanner.icon.trim()
-                        || '🎁',
-                    gradient: this.newBanner.gradient,
-                    status: 'active',
-                };
+                const input = document.getElementById(this.mediaTarget);
 
-                this.cms.banners.unshift(createdBanner);
-
-                closeModal('addBannerModal');
-
-                showToast(
-                    'success',
-                    `Banner ${createdBanner.title} berhasil ditambahkan sebagai preview UI.`
-                );
-            },
-
-            openEditBannerModal(banner)
-            {
-                this.selectedBanner = banner;
-
-                this.editBanner = {
-                    id: banner.id,
-                    title: banner.title,
-                    subtitle: banner.subtitle,
-                    buttonText: banner.buttonText,
-                    buttonUrl: banner.buttonUrl,
-                    icon: banner.icon,
-                    gradient: banner.gradient,
-                    status: banner.status,
-                };
-
-                openModal('editBannerModal');
-            },
-
-            saveBannerEdit()
-            {
-                const banner = this.cms.banners.find((item) => {
-                    return item.id === this.editBanner.id;
-                });
-
-                if (!banner)
-                {
-                    return;
+                if (input) {
+                    input.value = url;
+                    input.dispatchEvent(new Event('input'));
                 }
 
-                if (this.editBanner.title.trim() === '')
-                {
-                    showToast(
-                        'warning',
-                        'Judul banner wajib diisi.'
-                    );
-
-                    return;
-                }
-
-                Object.assign(banner, {
-                    title: this.editBanner.title.trim(),
-                    subtitle: this.editBanner.subtitle.trim(),
-                    buttonText: this.editBanner.buttonText.trim(),
-                    buttonUrl: this.editBanner.buttonUrl.trim(),
-                    icon: this.editBanner.icon.trim() || '🎁',
-                    gradient: this.editBanner.gradient,
-                });
-
-                closeModal('editBannerModal');
-
-                showToast(
-                    'success',
-                    `Banner ${banner.title} berhasil diperbarui sebagai preview UI.`
-                );
-            },
-
-            toggleBanner(banner)
-            {
-                banner.status =
-                    banner.status === 'active'
-                        ? 'inactive'
-                        : 'active';
-
-                showToast(
-                    'success',
-                    `Status banner ${banner.title} berhasil diperbarui.`
-                );
-            },
-
-            duplicateBanner(banner)
-            {
-                this.cms.banners.unshift({
-                    ...banner,
-                    id: Date.now(),
-                    title: `${banner.title} Copy`,
-                    status: 'inactive',
-                });
-
-                showToast(
-                    'success',
-                    `Banner ${banner.title} berhasil diduplikasi.`
-                );
-            },
-
-            removeBanner(banner)
-            {
-                this.cms.banners =
-                    this.cms.banners.filter((item) => {
-                        return item.id !== banner.id;
-                    });
-
-                showToast(
-                    'success',
-                    `Banner ${banner.title} berhasil dihapus sebagai preview UI.`
-                );
-            },
-
-            addNavigationItem()
-            {
-                this.cms.navigation.push({
-                    id: Date.now(),
-                    label: 'Menu Baru',
-                    url: '/',
-                    icon: '🔗',
-                    status: 'active',
-                });
-
-                showToast(
-                    'success',
-                    'Menu navigasi baru berhasil ditambahkan.'
-                );
-            },
-
-            moveNavigationItem(index, direction)
-            {
-                const targetIndex = index + direction;
-
-                if (
-                    targetIndex < 0 ||
-                    targetIndex >= this.cms.navigation.length
-                )
-                {
-                    return;
-                }
-
-                const items = [...this.cms.navigation];
-
-                [
-                    items[index],
-                    items[targetIndex],
-                ] = [
-                    items[targetIndex],
-                    items[index],
-                ];
-
-                this.cms.navigation = items;
-            },
-
-            removeNavigationItem(item)
-            {
-                this.cms.navigation =
-                    this.cms.navigation.filter((menuItem) => {
-                        return menuItem.id !== item.id;
-                    });
-
-                showToast(
-                    'success',
-                    `Menu ${item.label} berhasil dihapus sebagai preview UI.`
-                );
-            },
-
-            resetChanges()
-            {
-                this.cms = structuredClone(this.originalData);
-
-                showToast(
-                    'info',
-                    'Seluruh perubahan CMS berhasil direset.'
-                );
-            },
-
-            saveDraft()
-            {
-                showToast(
-                    'success',
-                    'Draft CMS berhasil disimpan sebagai preview UI.'
-                );
-            },
-
-            publishChanges()
-            {
-                this.originalData = structuredClone(this.cms);
-
-                showToast(
-                    'success',
-                    'Perubahan CMS berhasil dipublikasikan sebagai preview UI.'
-                );
-            },
+                this.mediaPickerOpen = false;
+                this.mediaTarget = null;
+            }
         };
     }
 </script>

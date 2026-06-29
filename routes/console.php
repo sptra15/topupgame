@@ -73,3 +73,43 @@ Schedule::command(
 )
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+/*
+|--------------------------------------------------------------------------
+| TOP UP TRANSACTION EXPIRATION SCHEDULER
+|--------------------------------------------------------------------------
+|
+| Memeriksa invoice top up setiap 5 menit.
+|
+| Invoice yang masih pending tetapi melewati expires_at akan:
+|
+| - diubah menjadi expired
+| - payment gateway ikut diubah menjadi expired jika masih pending
+| - dibuatkan transaction log
+| - user login menerima notifikasi dashboard
+|
+*/
+
+Schedule::command(
+    'transactions:expire'
+)
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+Schedule::command(
+    'superadmin:cleanup-notification-states --read-days=90 --dismissed-days=30 --orphan'
+)
+    ->dailyAt(
+        '03:30'
+    )
+    ->withoutOverlapping()
+    ->runInBackground();
+
+Schedule::command(
+    'superadmin:cleanup-resolved-security-alerts'
+)
+    ->dailyAt(
+        '03:45'
+    )
+    ->withoutOverlapping()
+    ->runInBackground();

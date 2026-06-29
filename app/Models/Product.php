@@ -102,4 +102,12 @@ class Product extends Model
             ProductSupplierMapping::class
         );
     }
+
+    /**
+     * Testimoni customer untuk produk ini.
+     */
+    public function testimonials(): HasMany
+    {
+        return $this->hasMany(CustomerTestimonial::class);
+    }
 }

@@ -53,6 +53,88 @@
             )
         );
 
+    $remainingSeconds =
+        (int) (
+            $remainingSeconds
+            ??
+            0
+        );
+
+    $isPending =
+        $status
+        ===
+        'pending';
+
+    $isExpiredByTime =
+        $isPending
+        &&
+        $remainingSeconds
+        <=
+        0;
+
+    $canActuallyResumePayment =
+        $canResumePayment
+        &&
+        ! $isExpiredByTime;
+
+    $gamesUrl =
+        Route::has('games.index')
+            ? route('games.index')
+            : url('/games');
+
+    $transactionCheckUrl =
+        Route::has('transaction.check')
+            ? route('transaction.check')
+            : url('/cek-transaksi');
+
+    $homeUrl =
+        Route::has('home')
+            ? route('home')
+            : url('/');
+
+    $refreshUrl =
+        $refreshUrl
+        ??
+        url()->current();
+
+    $contactSettings =
+        $contactSettings
+        ??
+        [];
+
+    $supportWhatsapp =
+        trim(
+            (string) (
+                $contactSettings[
+                    'whatsapp'
+                ]
+                ??
+                ''
+            )
+        );
+
+    $supportWhatsappUrl =
+        trim(
+            (string) (
+                $contactSettings[
+                    'whatsapp_url'
+                ]
+                ??
+                '#'
+            )
+        );
+
+    $supportEmail =
+        trim(
+            (string) (
+                $contactSettings[
+                    'email'
+                ]
+                ??
+                ''
+            )
+        );
+
     /*
     |--------------------------------------------------------------------------
     | FORMAT HELPERS
@@ -121,75 +203,125 @@
     |--------------------------------------------------------------------------
     */
 
-    $primaryAction =
-        match (
-            $status
-        ) {
-            'pending' => [
-                'type' =>
-                    $canResumePayment
-                        ? 'resume-payment'
-                        : 'refresh',
+    if (
+        $status
+        ===
+        'pending'
+        &&
+        $canActuallyResumePayment
+    ) {
+        $primaryAction = [
+            'type' =>
+                'resume-payment',
 
-                'label' =>
-                    $canResumePayment
-                        ? 'Bayar Sekarang'
-                        : 'Refresh Status',
+            'label' =>
+                'Bayar Sekarang',
 
-                'class' =>
-                    $canResumePayment
-                        ? 'bg-violet-600 hover:bg-violet-700'
-                        : 'bg-yellow-600 hover:bg-yellow-700',
+            'class' =>
+                'bg-violet-600 hover:bg-violet-700',
 
-                'icon' =>
-                    $canResumePayment
-                        ? '💳'
-                        : '🔄',
+            'icon' =>
+                '💳',
+        ];
+    } elseif (
+        $status
+        ===
+        'pending'
+    ) {
+        $primaryAction = [
+            'type' =>
+                'refresh',
+
+            'label' =>
+                'Refresh Status',
+
+            'class' =>
+                'bg-amber-600 hover:bg-amber-700',
+
+            'icon' =>
+                '🔄',
+        ];
+    } elseif (
+        in_array(
+            $status,
+            [
+                'paid',
+                'processing',
             ],
+            true
+        )
+    ) {
+        $primaryAction = [
+            'type' =>
+                'refresh',
 
-            'paid',
-            'processing' => [
-                'type' =>
-                    'refresh',
+            'label' =>
+                'Refresh Status',
 
-                'label' =>
-                    'Refresh Status',
+            'class' =>
+                'bg-blue-600 hover:bg-blue-700',
 
-                'class' =>
-                    'bg-blue-600 hover:bg-blue-700',
+            'icon' =>
+                '🔄',
+        ];
+    } elseif (
+        $status
+        ===
+        'success'
+    ) {
+        $primaryAction = [
+            'type' =>
+                'topup-again',
 
-                'icon' =>
-                    '🔄',
-            ],
+            'label' =>
+                'Top Up Lagi',
 
-            'success' => [
-                'type' =>
-                    'topup-again',
+            'class' =>
+                'bg-emerald-600 hover:bg-emerald-700',
 
-                'label' =>
-                    'Top Up Lagi',
+            'icon' =>
+                '🎮',
+        ];
+    } else {
+        $primaryAction = [
+            'type' =>
+                'topup-again',
 
-                'class' =>
-                    'bg-green-600 hover:bg-green-700',
+            'label' =>
+                'Buat Transaksi Baru',
 
-                'icon' =>
-                    '🎮',
-            ],
+            'class' =>
+                'bg-violet-600 hover:bg-violet-700',
 
-            default => [
-                'type' =>
-                    'topup-again',
+            'icon' =>
+                '🛒',
+        ];
+    }
 
-                'label' =>
-                    'Buat Transaksi Baru',
+    $statusPresentation =
+        $statusPresentation
+        ??
+        [
+            'icon' =>
+                '⏳',
 
-                'class' =>
-                    'bg-violet-600 hover:bg-violet-700',
+            'badge' =>
+                ucfirst(
+                    $status
+                ),
 
-                'icon' =>
-                    '🛒',
-            ],
-        };
+            'title' =>
+                'Status Transaksi',
+
+            'description' =>
+                'Pantau status transaksi kamu melalui halaman ini.',
+
+            'badge_class' =>
+                'border-violet-500/20 bg-violet-500/10 text-violet-300',
+
+            'icon_class' =>
+                'bg-violet-500/20',
+        ];
 @endphp
 
 <script
@@ -201,17 +333,20 @@
                 $status,
 
             'remainingSeconds' =>
-                (int) $remainingSeconds,
+                $remainingSeconds,
 
             'refreshUrl' =>
                 $refreshUrl,
+
+            'gamesUrl' =>
+                $gamesUrl,
 
             'shouldAutoRefresh' =>
                 $shouldAutoRefresh,
 
             'resumePayment' => [
                 'canResume' =>
-                    $canResumePayment,
+                    $canActuallyResumePayment,
 
                 'snapToken' =>
                     $snapToken !== ''
@@ -231,40 +366,59 @@
     )
 </script>
 
-<section class="py-10 sm:py-14 lg:py-20">
+<section class="relative overflow-hidden py-10 sm:py-14 lg:py-20">
 
-    <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="pointer-events-none absolute inset-0 overflow-hidden">
+
+        <div class="absolute -left-32 top-24 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl"></div>
+        <div class="absolute -right-32 bottom-20 h-80 w-80 rounded-full bg-cyan-500/20 blur-3xl"></div>
+        <div class="absolute inset-0 bg-linear-to-br from-slate-950 via-slate-950 to-violet-950/25"></div>
+
+    </div>
+
+    <div class="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
 
         {{-- =====================================================
             HEADER
         ====================================================== --}}
-        <section class="relative mb-6 overflow-hidden rounded-[28px] border border-white/10 bg-slate-900 p-6 sm:mb-8 sm:rounded-[36px] sm:p-10 lg:p-14">
+        <section class="relative mb-6 overflow-hidden rounded-4xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/20 backdrop-blur-xl sm:mb-8 sm:p-10 lg:p-14">
 
-            <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl">
-            </div>
+            <div class="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-violet-600/20 blur-3xl"></div>
+            <div class="absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl"></div>
 
-            <div class="absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl">
-            </div>
+            <div class="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
 
-            <div class="relative z-10 max-w-4xl">
+                <div class="max-w-4xl">
 
-                <span class="inline-flex rounded-full border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-xs font-black uppercase tracking-widest text-violet-300 sm:px-5 sm:py-3">
+                    <span class="inline-flex rounded-full border border-violet-500/20 bg-violet-500/10 px-4 py-2 text-xs font-black uppercase tracking-widest text-violet-300 sm:px-5 sm:py-3">
+                        Transaction Status
+                    </span>
 
-                    Transaction Status
+                    <h1 class="mt-5 text-3xl font-black leading-tight text-white sm:text-5xl lg:text-6xl">
+                        Status Pembayaran
+                    </h1>
 
-                </span>
+                    <p class="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+                        Pantau pembayaran dan proses pengiriman top up melalui invoice berikut.
+                    </p>
 
-                <h1 class="mt-5 text-3xl font-black leading-tight text-white sm:text-5xl lg:text-6xl">
+                </div>
 
-                    Status Pembayaran
+                <div class="flex flex-col gap-3 sm:flex-row">
 
-                </h1>
+                    <a
+                        href="{{ $transactionCheckUrl }}"
+                        class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-black text-slate-200 transition hover:bg-white/10">
+                        Cek Transaksi
+                    </a>
 
-                <p class="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400 sm:text-base">
+                    <a
+                        href="{{ $gamesUrl }}"
+                        class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700">
+                        Top Up Lagi
+                    </a>
 
-                    Pantau pembayaran dan proses pengiriman top up melalui invoice berikut.
-
-                </p>
+                </div>
 
             </div>
 
@@ -273,7 +427,7 @@
         {{-- =====================================================
             STATUS LAYOUT
         ====================================================== --}}
-        <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_370px] xl:gap-8">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-8">
 
             {{-- =================================================
                 MAIN CONTENT
@@ -283,499 +437,326 @@
                 {{-- =============================================
                     STATUS HERO
                 ============================================== --}}
-                <article class="overflow-hidden rounded-[28px] border border-white/10 bg-slate-900 p-5 sm:rounded-[36px] sm:p-8">
+                <article class="overflow-hidden rounded-4xl border border-white/10 bg-slate-900/80 shadow-2xl shadow-black/10 backdrop-blur-xl">
 
-                    <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
+                    <div class="border-b border-white/10 p-6 sm:p-8">
 
-                        <div class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full text-5xl {{ $statusPresentation['icon_class'] }}">
+                        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 
-                            {{ $statusPresentation['icon'] }}
+                            <div class="flex gap-5">
 
-                        </div>
-
-                        <div class="min-w-0 flex-1">
-
-                            <span class="inline-flex rounded-full border px-4 py-2 text-xs font-black uppercase tracking-widest {{ $statusPresentation['badge_class'] }}">
-
-                                {{ $statusPresentation['badge'] }}
-
-                            </span>
-
-                            <h2 class="mt-4 text-2xl font-black leading-tight text-white sm:text-4xl">
-
-                                {{ $statusPresentation['title'] }}
-
-                            </h2>
-
-                            <p class="mt-3 text-sm leading-relaxed text-gray-400 sm:text-base">
-
-                                {{ $statusPresentation['description'] }}
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    {{-- =========================================
-                        PAYMENT COUNTDOWN
-                    ========================================== --}}
-                    @if (
-                        $status
-                        ===
-                        'pending'
-                    )
-
-                        <section class="mt-7 rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-5">
-
-                            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl {{ $statusPresentation['icon_class'] }} text-4xl">
+                                    {{ $statusPresentation['icon'] }}
+                                </div>
 
                                 <div>
 
-                                    <p class="text-sm font-semibold text-yellow-200">
+                                    <span class="inline-flex rounded-full border px-3 py-1.5 text-xs font-black uppercase tracking-widest {{ $statusPresentation['badge_class'] }}">
+                                        {{ $statusPresentation['badge'] }}
+                                    </span>
 
-                                        Batas Waktu Pembayaran
+                                    <h2 class="mt-4 text-2xl font-black text-white sm:text-3xl">
+                                        {{ $statusPresentation['title'] }}
+                                    </h2>
 
+                                    <p class="mt-3 max-w-2xl text-sm leading-7 text-slate-400">
+                                        {{ $statusPresentation['description'] }}
                                     </p>
-
-                                    <h3
-                                        id="paymentCountdown"
-                                        class="mt-2 text-2xl font-black tracking-wide text-yellow-300 sm:text-3xl">
-
-                                        00 : 00 : 00
-
-                                    </h3>
 
                                 </div>
 
-                                <p class="text-xs leading-relaxed text-yellow-100/70 sm:text-right">
+                            </div>
 
-                                    @if (
-                                        filled(
-                                            $invoice[
-                                                'expires_at_label'
-                                            ]
-                                            ??
-                                            null
-                                        )
-                                    )
+                            <div class="shrink-0">
 
-                                        Bayar sebelum:
+                                @if ($primaryAction['type'] === 'resume-payment')
 
-                                        <span class="block pt-1 font-black text-yellow-100">
+                                    <button
+                                        type="button"
+                                        id="resumePaymentButton"
+                                        class="inline-flex w-full items-center justify-center rounded-2xl px-6 py-4 text-sm font-black text-white shadow-xl shadow-black/20 transition sm:w-auto {{ $primaryAction['class'] }}">
 
-                                            {{ $invoice['expires_at_label'] }}
-
+                                        <span class="mr-2">
+                                            {{ $primaryAction['icon'] }}
                                         </span>
 
-                                    @else
+                                        {{ $primaryAction['label'] }}
 
-                                        Segera selesaikan pembayaran sebelum invoice kedaluwarsa.
+                                    </button>
 
-                                    @endif
+                                @elseif ($primaryAction['type'] === 'refresh')
 
-                                </p>
+                                    <a
+                                        href="{{ $refreshUrl }}"
+                                        class="inline-flex w-full items-center justify-center rounded-2xl px-6 py-4 text-sm font-black text-white shadow-xl shadow-black/20 transition sm:w-auto {{ $primaryAction['class'] }}">
+
+                                        <span class="mr-2">
+                                            {{ $primaryAction['icon'] }}
+                                        </span>
+
+                                        {{ $primaryAction['label'] }}
+
+                                    </a>
+
+                                @else
+
+                                    <a
+                                        href="{{ $gamesUrl }}"
+                                        class="inline-flex w-full items-center justify-center rounded-2xl px-6 py-4 text-sm font-black text-white shadow-xl shadow-black/20 transition sm:w-auto {{ $primaryAction['class'] }}">
+
+                                        <span class="mr-2">
+                                            {{ $primaryAction['icon'] }}
+                                        </span>
+
+                                        {{ $primaryAction['label'] }}
+
+                                    </a>
+
+                                @endif
 
                             </div>
 
-                        </section>
-
-                    @endif
-
-                    {{-- =========================================
-                        WALLET INFORMATION
-                    ========================================== --}}
-                    @if (
-                        $invoice[
-                            'is_wallet_payment'
-                        ]
-                        ??
-                        false
-                    )
-
-                        <section class="mt-7 rounded-3xl border border-green-500/20 bg-green-500/10 p-5">
-
-                            <p class="text-sm font-black text-green-200">
-
-                                💰 Pembayaran Menggunakan Saldo Wallet
-
-                            </p>
-
-                            <p class="mt-2 text-xs leading-relaxed text-green-100/70">
-
-                                Saldo akun telah dipotong langsung oleh sistem.
-                                Pembayaran wallet tidak memerlukan popup Midtrans.
-
-                            </p>
-
-                        </section>
-
-                    @endif
-
-                    {{-- =========================================
-                        ACTION BUTTONS
-                    ========================================== --}}
-                    <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-
-                        @if (
-                            $primaryAction[
-                                'type'
-                            ]
-                            ===
-                            'resume-payment'
-                        )
-
-                            <button
-                                id="resumePaymentButton"
-                                type="button"
-                                onclick="resumeMidtransPayment()"
-                                class="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm font-black text-white transition {{ $primaryAction['class'] }}">
-
-                                <span>
-                                    {{ $primaryAction['icon'] }}
-                                </span>
-
-                                <span>
-                                    {{ $primaryAction['label'] }}
-                                </span>
-
-                            </button>
-
-                        @elseif (
-                            $primaryAction[
-                                'type'
-                            ]
-                            ===
-                            'refresh'
-                        )
-
-                            <button
-                                type="button"
-                                onclick="refreshPaymentStatus()"
-                                class="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm font-black text-white transition {{ $primaryAction['class'] }}">
-
-                                <span>
-                                    {{ $primaryAction['icon'] }}
-                                </span>
-
-                                <span>
-                                    {{ $primaryAction['label'] }}
-                                </span>
-
-                            </button>
-
-                        @else
-
-                            <a
-                                href="{{ route('games.index') }}"
-                                class="inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm font-black text-white transition {{ $primaryAction['class'] }}">
-
-                                <span>
-                                    {{ $primaryAction['icon'] }}
-                                </span>
-
-                                <span>
-                                    {{ $primaryAction['label'] }}
-                                </span>
-
-                            </a>
-
-                        @endif
-
-                        <a
-                            href="{{ route('transaction.check') }}"
-                            class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-6 py-4 text-sm font-black text-white transition hover:bg-white/10">
-
-                            Cek Invoice Lain
-
-                        </a>
+                        </div>
 
                     </div>
 
-                    {{-- =========================================
-                        MIDTRANS FALLBACK
-                    ========================================== --}}
-                    @if (
-                        $status
-                        ===
-                        'pending'
-                        &&
-                        $canResumePayment
-                        &&
-                        $paymentUrl
-                        !==
-                        ''
-                    )
+                    <div class="grid gap-4 p-6 sm:grid-cols-2 sm:p-8 lg:grid-cols-4">
 
-                        <p class="mt-4 text-xs leading-relaxed text-gray-500">
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
 
-                            Popup pembayaran tidak terbuka?
+                            <p class="text-xs font-bold text-slate-500">
+                                Invoice
+                            </p>
 
-                            <a
-                                href="{{ $paymentUrl }}"
-                                class="font-black text-violet-300 transition hover:text-violet-200">
+                            <h3 class="mt-2 break-all font-mono text-sm font-black text-white">
+                                {{ $invoice['invoice_code'] }}
+                            </h3>
 
-                                Buka halaman pembayaran Midtrans →
+                        </article>
 
-                            </a>
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
 
-                        </p>
+                            <p class="text-xs font-bold text-slate-500">
+                                Game
+                            </p>
 
-                    @endif
+                            <h3 class="mt-2 text-sm font-black text-white">
+                                {{ $invoice['game_name'] }}
+                            </h3>
+
+                        </article>
+
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
+
+                            <p class="text-xs font-bold text-slate-500">
+                                Produk
+                            </p>
+
+                            <h3 class="mt-2 text-sm font-black text-white">
+                                {{ $invoice['product_name'] }}
+                            </h3>
+
+                        </article>
+
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
+
+                            <p class="text-xs font-bold text-slate-500">
+                                Total Bayar
+                            </p>
+
+                            <h3 class="mt-2 text-sm font-black text-violet-300">
+                                {{ $formatRupiah($invoice['total_price'] ?? 0) }}
+                            </h3>
+
+                        </article>
+
+                    </div>
 
                 </article>
 
                 {{-- =============================================
-                    INVOICE DETAILS
+                    COUNTDOWN / EXPIRED BOX
                 ============================================== --}}
-                <article class="rounded-[28px] border border-white/10 bg-slate-900 p-5 sm:rounded-[36px] sm:p-8">
+                @if ($status === 'pending')
 
-                    <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <article
+                        id="countdownCard"
+                        class="rounded-4xl border {{ $isExpiredByTime ? 'border-rose-400/20 bg-rose-500/10' : 'border-amber-400/20 bg-amber-500/10' }} p-6 shadow-2xl shadow-black/10 sm:p-8">
+
+                        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+
+                            <div class="flex gap-4">
+
+                                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border {{ $isExpiredByTime ? 'border-rose-400/20 bg-rose-500/10 text-rose-200' : 'border-amber-400/20 bg-amber-500/10 text-amber-200' }} text-2xl">
+                                    ⏱️
+                                </div>
+
+                                <div>
+
+                                    <h2
+                                        id="countdownTitle"
+                                        class="text-xl font-black {{ $isExpiredByTime ? 'text-rose-200' : 'text-amber-200' }}">
+
+                                        {{ $isExpiredByTime ? 'Invoice Sudah Melewati Batas Waktu' : 'Selesaikan Pembayaran Sebelum Expired' }}
+
+                                    </h2>
+
+                                    <p
+                                        id="countdownDescription"
+                                        class="mt-2 max-w-3xl text-sm leading-7 {{ $isExpiredByTime ? 'text-rose-100/70' : 'text-amber-100/70' }}">
+
+                                        {{ $isExpiredByTime ? 'Silakan refresh status atau buat transaksi baru jika invoice sudah tidak bisa dibayar.' : 'Invoice akan otomatis kedaluwarsa jika pembayaran tidak diselesaikan sebelum waktu habis.' }}
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <div class="rounded-3xl border border-white/10 bg-slate-950/50 px-6 py-5 text-center">
+
+                                <p class="text-xs font-black uppercase tracking-widest text-slate-500">
+                                    Sisa Waktu
+                                </p>
+
+                                <p
+                                    id="paymentCountdown"
+                                    class="mt-2 font-mono text-3xl font-black {{ $isExpiredByTime ? 'text-rose-300' : 'text-white' }}"
+                                    data-countdown>
+                                    00 : 00 : 00
+                                </p>
+
+                                <p class="mt-2 text-xs text-slate-500">
+                                    Expired:
+                                    {{ $invoice['expires_at_label'] ?? '-' }}
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+                @endif
+
+                {{-- =============================================
+                    INVOICE DETAIL
+                ============================================== --}}
+                <article class="rounded-4xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl sm:p-8">
+
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 
                         <div>
 
                             <p class="text-xs font-black uppercase tracking-widest text-violet-400">
-
-                                Invoice Information
-
+                                Invoice Detail
                             </p>
 
-                            <h2 class="mt-2 text-2xl font-black text-white sm:text-3xl">
-
-                                Detail Invoice
-
+                            <h2 class="mt-2 text-2xl font-black text-white">
+                                Detail Transaksi
                             </h2>
-
-                            <p class="mt-2 text-sm leading-relaxed text-gray-400">
-
-                                Simpan nomor invoice untuk pengecekan transaksi atau bantuan customer support.
-
-                            </p>
 
                         </div>
 
-                        <button
-                            type="button"
-                            onclick="copyInvoiceCode()"
-                            class="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-black text-white transition hover:bg-white/10">
-
-                            📋 Salin Invoice
-
-                        </button>
-
-                    </header>
-
-                    <div class="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-                        <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-
-                                Nomor Invoice
-
-                            </p>
-
-                            <h3
-                                id="invoiceCode"
-                                class="mt-2 wrap-break-word font-mono text-sm font-black text-white">
-
-                                {{ $invoice['invoice_code'] }}
-
-                            </h3>
-
-                        </article>
-
-                        <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-
-                                Status Transaksi
-
-                            </p>
-
-                            <div class="mt-2">
-
-                                @include(
-                                    'components.badges.status-badge',
-                                    [
-                                        'status' =>
-                                            $status,
-                                    ]
-                                )
-
-                            </div>
-
-                        </article>
-
-                        <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-
-                                Game
-
-                            </p>
-
-                            <h3 class="mt-2 wrap-break-word text-sm font-black text-white">
-
-                                {{ $invoice['game_name'] }}
-
-                            </h3>
-
-                        </article>
-
-                        <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-
-                                Produk
-
-                            </p>
-
-                            <h3 class="mt-2 wrap-break-word text-sm font-black text-white">
-
-                                {{ $invoice['product_name'] }}
-
-                            </h3>
-
-                        </article>
-
-                        <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-
-                                ID Akun Game
-
-                            </p>
-
-                            <h3 class="mt-2 wrap-break-word text-sm font-black text-white">
-
-                                {{ $playerAccount !== ''
-                                    ? $playerAccount
-                                    : '-' }}
-
-                            </h3>
-
-                        </article>
-
-                        <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-
-                                Email Invoice
-
-                            </p>
-
-                            <h3 class="mt-2 wrap-break-word text-sm font-black text-white">
-
-                                {{ $invoice['customer_email']
-                                    ?? '-' }}
-
-                            </h3>
-
-                        </article>
-
-                        <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
-
-                            <p class="text-xs text-gray-500">
-
-                                Metode Pembayaran
-
-                            </p>
-
-                            <h3 class="mt-2 wrap-break-word text-sm font-black text-white">
-
-                                {{ $invoice['payment_method_label'] }}
-
-                            </h3>
-
-                            @if (
-                                filled(
+                        @include(
+                            'components.badges.status-badge',
+                            [
+                                'status' =>
                                     $invoice[
-                                        'payment_provider'
+                                        'status'
                                     ]
                                     ??
-                                    null
-                                )
-                            )
+                                    $status,
+                            ]
+                        )
 
-                                <p class="mt-2 text-xs uppercase tracking-wider text-gray-600">
+                    </div>
 
+                    <div class="mt-7 grid gap-4 md:grid-cols-2">
+
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
+
+                            <p class="text-xs text-slate-500">
+                                Akun Game
+                            </p>
+
+                            <h3 class="mt-2 break-words text-sm font-black text-white">
+                                {{ $playerAccount !== '' ? $playerAccount : '-' }}
+                            </h3>
+
+                        </article>
+
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
+
+                            <p class="text-xs text-slate-500">
+                                Email Invoice
+                            </p>
+
+                            <h3 class="mt-2 break-words text-sm font-black text-white">
+                                {{ $invoice['customer_email'] ?? '-' }}
+                            </h3>
+
+                        </article>
+
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
+
+                            <p class="text-xs text-slate-500">
+                                Metode Pembayaran
+                            </p>
+
+                            <h3 class="mt-2 break-words text-sm font-black text-white">
+                                {{ $invoice['payment_method_label'] }}
+                            </h3>
+
+                            @if (filled($invoice['payment_provider'] ?? null))
+
+                                <p class="mt-2 text-xs uppercase tracking-wider text-slate-600">
                                     Provider:
                                     {{ $invoice['payment_provider'] }}
-
                                 </p>
 
                             @endif
 
                         </article>
 
-                        <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
+                        <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
 
-                            <p class="text-xs text-gray-500">
-
+                            <p class="text-xs text-slate-500">
                                 Tanggal Transaksi
-
                             </p>
 
                             <h3 class="mt-2 text-sm font-black text-white">
-
-                                {{ $invoice['created_at_label']
-                                    ?? '-' }}
-
+                                {{ $invoice['created_at_label'] ?? '-' }}
                             </h3>
 
                         </article>
 
-                        @if (
-                            filled(
-                                $invoice[
-                                    'paid_at_label'
-                                ]
-                                ??
-                                null
-                            )
-                        )
+                        @if (filled($invoice['paid_at_label'] ?? null))
 
-                            <article class="rounded-3xl border border-green-500/10 bg-green-500/5 p-5">
+                            <article class="rounded-3xl border border-emerald-500/20 bg-emerald-500/10 p-5">
 
-                                <p class="text-xs text-green-200/60">
-
+                                <p class="text-xs text-emerald-200/70">
                                     Pembayaran Diterima
-
                                 </p>
 
-                                <h3 class="mt-2 text-sm font-black text-green-200">
-
+                                <h3 class="mt-2 text-sm font-black text-emerald-200">
                                     {{ $invoice['paid_at_label'] }}
-
                                 </h3>
 
                             </article>
 
                         @endif
 
-                        @if (
-                            filled(
-                                $invoice[
-                                    'provider_transaction_id'
-                                ]
-                                ??
-                                null
-                            )
-                        )
+                        @if (filled($invoice['provider_transaction_id'] ?? null))
 
-                            <article class="rounded-3xl border border-white/5 bg-white/5 p-5">
+                            <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
 
-                                <p class="text-xs text-gray-500">
-
+                                <p class="text-xs text-slate-500">
                                     ID Transaksi Provider
-
                                 </p>
 
-                                <h3 class="mt-2 wrap-break-word font-mono text-xs font-black text-white">
-
+                                <h3 class="mt-2 break-all font-mono text-xs font-black text-white">
                                     {{ $invoice['provider_transaction_id'] }}
-
                                 </h3>
 
                             </article>
@@ -787,28 +768,22 @@
                 </article>
 
                 {{-- =============================================
-                    DYNAMIC TRANSACTION TIMELINE
+                    TIMELINE
                 ============================================== --}}
-                <article class="rounded-[28px] border border-white/10 bg-slate-900 p-5 sm:rounded-[36px] sm:p-8">
+                <article class="rounded-4xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl sm:p-8">
 
                     <div>
 
                         <p class="text-xs font-black uppercase tracking-widest text-violet-400">
-
                             Transaction History
-
                         </p>
 
-                        <h2 class="mt-2 text-2xl font-black text-white sm:text-3xl">
-
+                        <h2 class="mt-2 text-2xl font-black text-white">
                             Timeline Transaksi
-
                         </h2>
 
-                        <p class="mt-2 text-sm leading-relaxed text-gray-400">
-
+                        <p class="mt-2 text-sm leading-relaxed text-slate-400">
                             Timeline diperbarui otomatis berdasarkan aktivitas sistem.
-
                         </p>
 
                     </div>
@@ -821,38 +796,23 @@
 
                                 @if (! $loop->last)
 
-                                    <div class="absolute left-6 top-12 h-full w-px bg-violet-500/40">
-                                    </div>
+                                    <div class="absolute left-6 top-12 h-full w-px bg-violet-500/40"></div>
 
                                 @endif
 
                                 <div class="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-violet-500/30 bg-violet-500/15 text-lg">
-
-                                    {{ $loop->first
-                                        ? '⚡'
-                                        : '🧾' }}
-
+                                    {{ $loop->first ? '⚡' : '🧾' }}
                                 </div>
 
                                 <div class="min-w-0 pb-8">
 
                                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
 
-                                        <h3 class="wrap-break-word text-sm font-black text-white">
-
+                                        <h3 class="break-words text-sm font-black text-white">
                                             {{ $timelineItem['message'] }}
-
                                         </h3>
 
-                                        @if (
-                                            filled(
-                                                $timelineItem[
-                                                    'to_status'
-                                                ]
-                                                ??
-                                                null
-                                            )
-                                        )
+                                        @if (filled($timelineItem['to_status'] ?? null))
 
                                             @include(
                                                 'components.badges.status-badge',
@@ -868,22 +828,15 @@
 
                                     </div>
 
-                                    <p class="mt-2 text-xs leading-relaxed text-gray-500">
-
+                                    <p class="mt-2 text-xs leading-relaxed text-slate-500">
                                         Event:
-                                        <span class="font-mono text-gray-400">
-
+                                        <span class="font-mono text-slate-400">
                                             {{ $timelineItem['event'] }}
-
                                         </span>
-
                                     </p>
 
-                                    <p class="mt-1 text-xs text-gray-600">
-
-                                        {{ $timelineItem['created_at_label']
-                                            ?? '-' }}
-
+                                    <p class="mt-1 text-xs text-slate-600">
+                                        {{ $timelineItem['created_at_label'] ?? '-' }}
                                     </p>
 
                                 </div>
@@ -894,16 +847,12 @@
 
                             <article class="rounded-3xl border border-white/10 bg-white/5 p-5">
 
-                                <p class="text-sm font-black text-gray-300">
-
+                                <p class="text-sm font-black text-slate-300">
                                     Belum Ada Timeline
-
                                 </p>
 
-                                <p class="mt-2 text-xs leading-relaxed text-gray-500">
-
+                                <p class="mt-2 text-xs leading-relaxed text-slate-500">
                                     Aktivitas transaksi akan muncul setelah sistem mencatat perubahan status.
-
                                 </p>
 
                             </article>
@@ -917,83 +866,49 @@
             </div>
 
             {{-- =================================================
-                SIDEBAR SUMMARY
+                SIDEBAR
             ================================================== --}}
             <aside class="h-fit space-y-6 xl:sticky xl:top-24">
 
                 {{-- =============================================
                     PAYMENT SUMMARY
                 ============================================== --}}
-                <article class="rounded-[28px] border border-white/10 bg-slate-900 p-5 sm:rounded-[32px] sm:p-6">
+                <article class="rounded-4xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl">
 
                     <p class="text-xs font-black uppercase tracking-widest text-violet-400">
-
                         Payment Summary
-
                     </p>
 
                     <h2 class="mt-2 text-xl font-black text-white">
-
                         Ringkasan Pembayaran
-
                     </h2>
 
                     <div class="mt-6 space-y-4">
 
                         <div class="flex items-center justify-between gap-4 text-sm">
 
-                            <span class="text-gray-500">
-
+                            <span class="text-slate-500">
                                 Harga Produk
-
                             </span>
 
-                            <span class="text-right font-black text-gray-200">
-
-                                {{ $formatRupiah(
-                                    $invoice[
-                                        'subtotal'
-                                    ]
-                                    ??
-                                    0
-                                ) }}
-
+                            <span class="text-right font-black text-slate-200">
+                                {{ $formatRupiah($invoice['subtotal'] ?? 0) }}
                             </span>
 
                         </div>
 
                         <div class="flex items-center justify-between gap-4 text-sm">
 
-                            <span class="text-gray-500">
-
+                            <span class="text-slate-500">
                                 Biaya Admin
-
                             </span>
 
-                            <span class="text-right font-black text-gray-200">
+                            <span class="text-right font-black text-slate-200">
 
-                                @if (
-                                    (float) (
-                                        $invoice[
-                                            'admin_fee'
-                                        ]
-                                        ??
-                                        0
-                                    )
-                                    >
-                                    0
-                                )
-
-                                    {{ $formatRupiah(
-                                        $invoice[
-                                            'admin_fee'
-                                        ]
-                                    ) }}
-
+                                @if ((float) ($invoice['admin_fee'] ?? 0) > 0)
+                                    {{ $formatRupiah($invoice['admin_fee']) }}
                                 @else
-
                                     Gratis
-
                                 @endif
 
                             </span>
@@ -1002,44 +917,24 @@
 
                         <div class="flex items-center justify-between gap-4 text-sm">
 
-                            <span class="text-gray-500">
-
+                            <span class="text-slate-500">
                                 Diskon
-
                             </span>
 
-                            <span class="text-right font-black text-green-300">
-
-                                - {{ $formatRupiah(
-                                    $invoice[
-                                        'discount_amount'
-                                    ]
-                                    ??
-                                    0
-                                ) }}
-
+                            <span class="text-right font-black text-emerald-300">
+                                - {{ $formatRupiah($invoice['discount_amount'] ?? 0) }}
                             </span>
 
                         </div>
 
                         <div class="flex items-end justify-between gap-4 border-t border-white/10 pt-5">
 
-                            <span class="text-sm font-black text-gray-300">
-
+                            <span class="text-sm font-black text-slate-300">
                                 Total Bayar
-
                             </span>
 
                             <span class="text-right text-2xl font-black text-violet-300">
-
-                                {{ $formatRupiah(
-                                    $invoice[
-                                        'total_price'
-                                    ]
-                                    ??
-                                    0
-                                ) }}
-
+                                {{ $formatRupiah($invoice['total_price'] ?? 0) }}
                             </span>
 
                         </div>
@@ -1049,22 +944,85 @@
                 </article>
 
                 {{-- =============================================
+                    PAYMENT ACTIONS
+                ============================================== --}}
+                <article class="rounded-4xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl">
+
+                    <p class="text-xs font-black uppercase tracking-widest text-violet-400">
+                        Action
+                    </p>
+
+                    <h2 class="mt-2 text-xl font-black text-white">
+                        Aksi Pembayaran
+                    </h2>
+
+                    <div class="mt-6 space-y-3">
+
+                        @if ($canActuallyResumePayment)
+
+                            <button
+                                type="button"
+                                id="resumePaymentButtonSidebar"
+                                class="flex w-full items-center justify-center rounded-2xl bg-violet-600 px-5 py-4 text-sm font-black text-white transition hover:bg-violet-700">
+                                💳 Bayar Sekarang
+                            </button>
+
+                            @if ($paymentUrl !== '')
+
+                                <a
+                                    href="{{ $paymentUrl }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="flex w-full items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-500/10 px-5 py-4 text-sm font-black text-violet-200 transition hover:bg-violet-500/20">
+                                    Buka Link Pembayaran
+                                </a>
+
+                            @endif
+
+                        @endif
+
+                        <a
+                            href="{{ $refreshUrl }}"
+                            class="flex w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm font-black text-slate-200 transition hover:bg-white/10">
+                            🔄 Refresh Status
+                        </a>
+
+                        <a
+                            href="{{ $gamesUrl }}"
+                            class="flex w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-sm font-black text-slate-200 transition hover:bg-white/10">
+                            🎮 Top Up Lagi
+                        </a>
+
+                    </div>
+
+                    @if ($status === 'pending' && ! $canActuallyResumePayment)
+
+                        <div class="mt-5 rounded-3xl border border-amber-400/20 bg-amber-500/10 p-4">
+
+                            <p class="text-xs leading-6 text-amber-100/70">
+                                Tombol bayar belum tersedia atau invoice sudah melewati batas pembayaran.
+                                Silakan refresh status atau buat transaksi baru.
+                            </p>
+
+                        </div>
+
+                    @endif
+
+                </article>
+
+                {{-- =============================================
                     AUTO REFRESH INFORMATION
                 ============================================== --}}
                 @if ($shouldAutoRefresh)
 
-                    <article class="rounded-[28px] border border-blue-500/20 bg-blue-500/10 p-5 sm:rounded-[32px] sm:p-6">
+                    <article class="rounded-4xl border border-blue-500/20 bg-blue-500/10 p-6 shadow-2xl shadow-black/10">
 
                         <p class="text-sm font-black text-blue-200">
-
                             🔄 Status Diperbarui Otomatis
-
                         </p>
 
                         <p class="mt-2 text-xs leading-relaxed text-blue-100/70">
-
-                            Halaman akan memeriksa perubahan status transaksi secara berkala.
-
+                            Halaman akan refresh otomatis setiap beberapa detik untuk memeriksa perubahan status transaksi.
                         </p>
 
                     </article>
@@ -1074,24 +1032,18 @@
                 {{-- =============================================
                     SECURITY INFORMATION
                 ============================================== --}}
-                <article class="rounded-[28px] border border-white/10 bg-slate-900 p-5 sm:rounded-[32px] sm:p-6">
+                <article class="rounded-4xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl">
 
-                    <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-green-500/15 text-2xl">
-
+                    <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-2xl">
                         🔐
-
                     </div>
 
                     <h3 class="mt-5 text-lg font-black text-white">
-
                         Invoice Terlindungi
-
                     </h3>
 
-                    <p class="mt-3 text-xs leading-relaxed text-gray-500">
-
+                    <p class="mt-3 text-xs leading-relaxed text-slate-500">
                         Invoice hanya dapat dibuka oleh pemilik akun atau melalui tautan transaksi yang memiliki token rahasia.
-
                     </p>
 
                 </article>
@@ -1099,34 +1051,45 @@
                 {{-- =============================================
                     CUSTOMER SUPPORT
                 ============================================== --}}
-                <article class="rounded-[28px] border border-white/10 bg-slate-900 p-5 sm:rounded-[32px] sm:p-6">
+                <article class="rounded-4xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl shadow-black/10 backdrop-blur-xl">
 
                     <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/15 text-2xl">
-
                         💬
-
                     </div>
 
                     <h3 class="mt-5 text-lg font-black text-white">
-
                         Butuh Bantuan?
-
                     </h3>
 
-                    <p class="mt-3 text-xs leading-relaxed text-gray-500">
-
+                    <p class="mt-3 text-xs leading-relaxed text-slate-500">
                         Simpan nomor invoice dan sampaikan kepada customer support jika transaksi mengalami kendala.
-
                     </p>
 
-                    <button
-                        type="button"
-                        onclick="showSupportInformation()"
-                        class="mt-5 w-full rounded-2xl bg-cyan-500 px-5 py-3.5 text-sm font-black text-white transition hover:bg-cyan-600">
+                    <div class="mt-5 space-y-3">
 
-                        Hubungi Support
+                        @if ($supportWhatsapp !== '')
 
-                    </button>
+                            <a
+                                href="{{ $supportWhatsappUrl ?: '#' }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="flex w-full items-center justify-center rounded-2xl bg-emerald-600 px-5 py-3.5 text-sm font-black text-white transition hover:bg-emerald-700">
+                                WhatsApp Support
+                            </a>
+
+                        @endif
+
+                        @if ($supportEmail !== '')
+
+                            <a
+                                href="mailto:{{ $supportEmail }}"
+                                class="flex w-full items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-black text-slate-200 transition hover:bg-white/10">
+                                Email Support
+                            </a>
+
+                        @endif
+
+                    </div>
 
                 </article>
 
@@ -1174,10 +1137,7 @@
     |--------------------------------------------------------------------------
     */
 
-    function formatCountdown(
-        seconds
-    )
-    {
+    function formatCountdown(seconds) {
         const safeSeconds =
             Math.max(
                 0,
@@ -1219,16 +1179,17 @@
             remaining,
         ]
             .map(
-                (
+                function (
                     value
-                ) =>
-                    String(
+                ) {
+                    return String(
                         value
                     )
                         .padStart(
                             2,
                             '0'
-                        )
+                        );
+                }
             )
             .join(
                 ' : '
@@ -1241,16 +1202,13 @@
     |--------------------------------------------------------------------------
     */
 
-    function updatePaymentCountdown()
-    {
+    function updateCountdown() {
         const countdownElement =
-            document
-                .getElementById(
-                    'paymentCountdown'
-                );
+            document.querySelector(
+                '[data-countdown]'
+            );
 
-        if (! countdownElement)
-        {
+        if (! countdownElement) {
             return;
         }
 
@@ -1263,23 +1221,14 @@
             remainingSeconds
             <=
             0
-        )
-        {
-            clearInterval(
-                countdownInterval
-            );
+        ) {
+            markInvoiceAsExpiredClientSide();
 
-            showToast(
-                'warning',
-                'Batas waktu pembayaran telah berakhir. Status invoice sedang diperbarui.'
-            );
-
-            setTimeout(
-                () => {
-                    refreshPaymentStatus();
-                },
-                900
-            );
+            if (countdownInterval) {
+                clearInterval(
+                    countdownInterval
+                );
+            }
 
             return;
         }
@@ -1288,61 +1237,81 @@
             1;
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | REFRESH STATUS
-    |--------------------------------------------------------------------------
-    */
-
-    function refreshPaymentStatus()
-    {
-        const refreshUrl =
-            paymentStatusFrontendData
-                .refreshUrl;
-
-        if (! refreshUrl)
-        {
-            showToast(
-                'warning',
-                'URL refresh status transaksi belum tersedia.'
+    function markInvoiceAsExpiredClientSide() {
+        const countdownTitle =
+            document.getElementById(
+                'countdownTitle'
             );
 
-            return;
+        const countdownDescription =
+            document.getElementById(
+                'countdownDescription'
+            );
+
+        const countdownCard =
+            document.getElementById(
+                'countdownCard'
+            );
+
+        if (countdownTitle) {
+            countdownTitle.textContent =
+                'Invoice Sudah Melewati Batas Waktu';
         }
 
-        window.location.href =
-            refreshUrl;
+        if (countdownDescription) {
+            countdownDescription.textContent =
+                'Silakan refresh status atau buat transaksi baru jika invoice sudah tidak bisa dibayar.';
+        }
+
+        if (countdownCard) {
+            countdownCard.classList.remove(
+                'border-amber-400/20',
+                'bg-amber-500/10'
+            );
+
+            countdownCard.classList.add(
+                'border-rose-400/20',
+                'bg-rose-500/10'
+            );
+        }
     }
 
     /*
     |--------------------------------------------------------------------------
-    | RESUME MIDTRANS PAYMENT
+    | RESUME PAYMENT
     |--------------------------------------------------------------------------
     */
 
-    function resumeMidtransPayment()
-    {
+    function resumePayment() {
         const resumePayment =
             paymentStatusFrontendData
                 .resumePayment
             ??
             {};
 
-        if (! resumePayment.canResume)
-        {
-            showToast(
+        if (! resumePayment.canResume) {
+            showStatusAlert(
                 'warning',
-                'Invoice ini sudah tidak tersedia untuk pembayaran.'
+                'Pembayaran Tidak Tersedia',
+                'Invoice tidak dapat dilanjutkan. Silakan refresh status atau buat transaksi baru.'
             );
 
             return;
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | OPEN SNAP POPUP
-        |--------------------------------------------------------------------------
-        */
+        if (
+            remainingSeconds
+            <=
+            0
+        ) {
+            showStatusAlert(
+                'warning',
+                'Invoice Kedaluwarsa',
+                'Invoice sudah melewati batas pembayaran. Silakan buat transaksi baru.'
+            );
+
+            return;
+        }
 
         if (
             resumePayment.snapToken
@@ -1352,192 +1321,60 @@
             typeof window.snap.pay
             ===
             'function'
-        )
-        {
+        ) {
             window.snap.pay(
                 resumePayment.snapToken,
                 {
                     onSuccess:
-                        () => {
-                            showToast(
-                                'success',
-                                'Pembayaran berhasil. Status transaksi sedang diperbarui.'
-                            );
-
-                            setTimeout(
-                                () => {
-                                    refreshPaymentStatus();
-                                },
-                                500
+                        function () {
+                            redirectToRefresh(
+                                300
                             );
                         },
 
                     onPending:
-                        () => {
-                            showToast(
-                                'info',
-                                'Pembayaran masih menunggu penyelesaian.'
-                            );
-
-                            setTimeout(
-                                () => {
-                                    refreshPaymentStatus();
-                                },
-                                800
+                        function () {
+                            redirectToRefresh(
+                                300
                             );
                         },
 
                     onError:
-                        () => {
-                            showToast(
+                        function () {
+                            showStatusAlert(
                                 'error',
-                                'Pembayaran belum berhasil. Silakan mencoba kembali.'
+                                'Pembayaran Gagal',
+                                'Pembayaran belum berhasil. Silakan coba kembali atau pilih transaksi baru.'
                             );
                         },
 
                     onClose:
-                        () => {
-                            showToast(
+                        function () {
+                            showStatusAlert(
                                 'info',
-                                'Popup pembayaran ditutup. Invoice tetap tersimpan.'
+                                'Popup Pembayaran Ditutup',
+                                'Invoice tetap tersimpan selama belum melewati batas pembayaran.'
                             );
-                        },
+                        }
                 }
             );
 
             return;
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | FALLBACK PAYMENT URL
-        |--------------------------------------------------------------------------
-        */
-
         if (
             resumePayment.paymentUrl
-        )
-        {
-            showToast(
-                'info',
-                'Popup Midtrans belum tersedia. Membuka halaman pembayaran.'
-            );
-
-            setTimeout(
-                () => {
-                    window.location.href =
-                        resumePayment
-                            .paymentUrl;
-                },
-                600
-            );
+        ) {
+            window.location.href =
+                resumePayment.paymentUrl;
 
             return;
         }
 
-        showToast(
+        showStatusAlert(
             'warning',
-            'Tautan pembayaran belum tersedia. Silakan refresh status transaksi.'
-        );
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | COPY INVOICE
-    |--------------------------------------------------------------------------
-    */
-
-    async function copyInvoiceCode()
-    {
-        const invoiceCode =
-            document
-                .getElementById(
-                    'invoiceCode'
-                )
-                ?.textContent
-                ?.trim();
-
-        if (! invoiceCode)
-        {
-            showToast(
-                'warning',
-                'Nomor invoice tidak ditemukan.'
-            );
-
-            return;
-        }
-
-        try
-        {
-            await navigator
-                .clipboard
-                .writeText(
-                    invoiceCode
-                );
-
-            showToast(
-                'success',
-                'Nomor invoice berhasil disalin.'
-            );
-        }
-        catch (
-            error
-        )
-        {
-            /*
-            |--------------------------------------------------------------------------
-            | FALLBACK FOR OLDER BROWSERS OR HTTP LOCALHOST
-            |--------------------------------------------------------------------------
-            */
-
-            const textarea =
-                document
-                    .createElement(
-                        'textarea'
-                    );
-
-            textarea.value =
-                invoiceCode;
-
-            textarea.style.position =
-                'fixed';
-
-            textarea.style.opacity =
-                '0';
-
-            document
-                .body
-                .appendChild(
-                    textarea
-                );
-
-            textarea.select();
-
-            document
-                .execCommand(
-                    'copy'
-                );
-
-            textarea.remove();
-
-            showToast(
-                'success',
-                'Nomor invoice berhasil disalin.'
-            );
-        }
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | SUPPORT INFORMATION
-    |--------------------------------------------------------------------------
-    */
-
-    function showSupportInformation()
-    {
-        showToast(
-            'info',
-            'Hubungi customer support dan sertakan nomor invoice agar transaksi dapat diperiksa lebih cepat.'
+            'Link Pembayaran Tidak Tersedia',
+            'Silakan refresh status atau buat transaksi baru.'
         );
     }
 
@@ -1547,76 +1384,169 @@
     |--------------------------------------------------------------------------
     */
 
-    function startAutoRefresh()
-    {
+    function startAutoRefresh() {
         if (
             ! paymentStatusFrontendData
                 .shouldAutoRefresh
-        )
-        {
+        ) {
             return;
         }
 
-        /**
-         * Refresh setiap 15 detik untuk mengambil status terbaru
-         * dari database setelah webhook Midtrans diproses.
-         */
         autoRefreshInterval =
             setInterval(
-                () => {
-                    refreshPaymentStatus();
+                function () {
+                    if (
+                        document.hidden
+                    ) {
+                        return;
+                    }
+
+                    /**
+                     * Jangan refresh ketika popup Snap sedang dipakai.
+                     */
+                    if (
+                        document.body.classList.contains(
+                            'snap-open'
+                        )
+                    ) {
+                        return;
+                    }
+
+                    window.location.href =
+                        paymentStatusFrontendData
+                            .refreshUrl;
                 },
-                15000
+                30000
             );
+    }
+
+    function redirectToRefresh(delay) {
+        setTimeout(
+            function () {
+                window.location.href =
+                    paymentStatusFrontendData
+                        .refreshUrl;
+            },
+            delay
+            ??
+            700
+        );
     }
 
     /*
     |--------------------------------------------------------------------------
-    | PAGE INITIALIZATION
+    | ALERT HELPER
     |--------------------------------------------------------------------------
     */
 
-    document
-        .addEventListener(
-            'DOMContentLoaded',
-            () => {
-                if (
-                    document
-                        .getElementById(
-                            'paymentCountdown'
-                        )
-                )
-                {
-                    updatePaymentCountdown();
+    function showStatusAlert(
+        type,
+        title,
+        message
+    ) {
+        if (
+            window.Swal
+            &&
+            typeof window.Swal.fire
+            ===
+            'function'
+        ) {
+            window.Swal.fire({
+                icon:
+                    type,
 
-                    countdownInterval =
-                        setInterval(
-                            updatePaymentCountdown,
-                            1000
-                        );
-                }
+                title:
+                    title,
 
-                startAutoRefresh();
-            }
+                text:
+                    message,
+
+                confirmButtonText:
+                    'Oke',
+
+                background:
+                    '#0f172a',
+
+                color:
+                    '#ffffff',
+
+                confirmButtonColor:
+                    '#7c3aed'
+            });
+
+            return;
+        }
+
+        if (
+            typeof window.showToast
+            ===
+            'function'
+        ) {
+            window.showToast(
+                type,
+                `${title}: ${message}`
+            );
+
+            return;
+        }
+
+        window.alert(
+            `${title}\n\n${message}`
         );
+    }
 
     /*
     |--------------------------------------------------------------------------
-    | GLOBAL ACCESS
+    | INIT
     |--------------------------------------------------------------------------
     */
 
-    window.refreshPaymentStatus =
-        refreshPaymentStatus;
+    document.addEventListener(
+        'DOMContentLoaded',
+        function () {
+            updateCountdown();
 
-    window.resumeMidtransPayment =
-        resumeMidtransPayment;
+            if (
+                document.querySelector(
+                    '[data-countdown]'
+                )
+            ) {
+                countdownInterval =
+                    setInterval(
+                        updateCountdown,
+                        1000
+                    );
+            }
 
-    window.copyInvoiceCode =
-        copyInvoiceCode;
+            const resumeButtons =
+                [
+                    document.getElementById(
+                        'resumePaymentButton'
+                    ),
 
-    window.showSupportInformation =
-        showSupportInformation;
+                    document.getElementById(
+                        'resumePaymentButtonSidebar'
+                    ),
+                ];
+
+            resumeButtons.forEach(
+                function (
+                    button
+                ) {
+                    if (! button) {
+                        return;
+                    }
+
+                    button.addEventListener(
+                        'click',
+                        resumePayment
+                    );
+                }
+            );
+
+            startAutoRefresh();
+        }
+    );
 </script>
 
 @endsection

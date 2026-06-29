@@ -2,2116 +2,1074 @@
 
 @section('content')
 
-<section
-    x-data="systemSettingsManager()"
-    class="w-full max-w-full space-y-6 overflow-hidden">
+@php
+    $groups = $groups ?? [];
+    $activeGroup = $activeGroup ?? 'general';
+    $groupedSettings = $groupedSettings ?? [];
+    $settingData = $settingData ?? [];
+    $stats = $stats ?? [];
+    $publicSettingsPreview = $publicSettingsPreview ?? [];
+    $types = $types ?? [];
+
+    $activeGroupData = $groupedSettings[$activeGroup] ?? null;
+
+    $groupBadgeClass = function (string $group): string {
+        return match ($group) {
+            'general' => 'border-violet-400/20 bg-violet-500/10 text-violet-200',
+            'brand' => 'border-fuchsia-400/20 bg-fuchsia-500/10 text-fuchsia-200',
+            'contact' => 'border-cyan-400/20 bg-cyan-500/10 text-cyan-200',
+            'seo' => 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200',
+            'checkout' => 'border-sky-400/20 bg-sky-500/10 text-sky-200',
+            'maintenance' => 'border-amber-400/20 bg-amber-500/10 text-amber-200',
+            'footer' => 'border-rose-400/20 bg-rose-500/10 text-rose-200',
+            'notification_security' => 'border-rose-400/20 bg-rose-500/10 text-rose-200',
+            default => 'border-slate-400/20 bg-slate-500/10 text-slate-200',
+        };
+    };
+
+    $typeBadgeClass = function (?string $type): string {
+        return match ($type) {
+            'text' => 'border-violet-400/20 bg-violet-500/10 text-violet-200',
+            'textarea' => 'border-fuchsia-400/20 bg-fuchsia-500/10 text-fuchsia-200',
+            'email' => 'border-cyan-400/20 bg-cyan-500/10 text-cyan-200',
+            'url' => 'border-sky-400/20 bg-sky-500/10 text-sky-200',
+            'number' => 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200',
+            'boolean' => 'border-amber-400/20 bg-amber-500/10 text-amber-200',
+            'select' => 'border-indigo-400/20 bg-indigo-500/10 text-indigo-200',
+            'color' => 'border-rose-400/20 bg-rose-500/10 text-rose-200',
+            'image' => 'border-purple-400/20 bg-purple-500/10 text-purple-200',
+            'phone' => 'border-lime-400/20 bg-lime-500/10 text-lime-200',
+            default => 'border-slate-400/20 bg-slate-500/10 text-slate-200',
+        };
+    };
+
+    $statusBadgeClass = function (bool $locked): string {
+        return $locked
+            ? 'border-amber-400/20 bg-amber-500/10 text-amber-200'
+            : 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200';
+    };
+
+    $visibilityBadgeClass = function (bool $public): string {
+        return $public
+            ? 'border-cyan-400/20 bg-cyan-500/10 text-cyan-200'
+            : 'border-slate-400/20 bg-slate-500/10 text-slate-200';
+    };
+@endphp
+
+<div
+    x-data="systemSettingsPage(@js($settingData))"
+    class="space-y-6">
 
     {{-- =========================================================
-        PAGE HEADER
+        HEADER
     ========================================================== --}}
-    <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+    <section class="overflow-hidden rounded-4xl border border-white/10 bg-slate-900/70 shadow-2xl shadow-black/20">
 
-        <div class="min-w-0">
+        <div class="relative overflow-hidden p-6 sm:p-8">
 
-            <p class="text-xs font-semibold uppercase tracking-widest text-violet-400 sm:text-sm">
-                System Configuration
-            </p>
+            <div class="absolute inset-0 bg-linear-to-br from-violet-600/20 via-fuchsia-500/10 to-cyan-500/10"></div>
+            <div class="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl"></div>
+            <div class="absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl"></div>
 
-            <h1 class="mt-2 text-3xl font-black leading-tight sm:text-4xl">
-                System Settings
-            </h1>
+            <div class="relative z-10 flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
 
-            <p class="mt-3 max-w-3xl text-sm leading-relaxed text-gray-400 sm:text-base">
-                Kelola identitas website, branding, SEO, transaksi, maintenance mode, dan pengaturan akses pengguna.
-            </p>
+                <div>
+
+                    <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-black uppercase tracking-[0.22em] text-violet-200">
+                        <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-lg shadow-emerald-400/40"></span>
+                        Website Configuration
+                    </div>
+
+                    <h1 class="text-3xl font-black tracking-tight text-white sm:text-4xl">
+                        System Settings
+                    </h1>
+
+                    <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-300">
+                        Kelola konfigurasi utama website seperti nama brand, kontak support, SEO,
+                        checkout, maintenance preview, dan footer langsung dari Super Admin.
+                    </p>
+
+                    <p class="mt-3 text-xs font-bold text-slate-500">
+                        Last updated:
+                        {{ $stats['last_updated'] ?? '-' }}
+                    </p>
+
+                </div>
+
+                <div class="flex flex-wrap gap-3">
+
+                    <a
+                        href="{{ route('superadmin.system-health.index') }}"
+                        class="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/4 px-5 py-3 text-sm font-black text-slate-200 transition hover:bg-white/8">
+                        System Health
+                    </a>
+
+                    @can('system-settings.manage')
+
+                        <form
+                            method="POST"
+                            action="{{ route('superadmin.system-settings.clear-cache') }}"
+                            onsubmit="return confirm('Yakin ingin membersihkan cache System Settings?')">
+
+                            @csrf
+
+                            <input
+                                type="hidden"
+                                name="group"
+                                value="{{ $activeGroup }}">
+
+                            <button
+                                type="submit"
+                                class="inline-flex items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-500/10 px-5 py-3 text-sm font-black text-amber-200 transition hover:bg-amber-500/20">
+                                Clear Cache
+                            </button>
+
+                        </form>
+
+                    @endcan
+
+                    <a
+                        href="{{ route('superadmin.system-settings.index', ['group' => $activeGroup]) }}"
+                        class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-violet-500/20 transition hover:bg-violet-500">
+                        Refresh
+                    </a>
+
+                </div>
+
+            </div>
 
         </div>
 
-        <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:flex sm:flex-wrap">
+    </section>
 
-            <button
-                type="button"
-                @click="resetSettings()"
-                class="rounded-2xl border border-white/10 bg-white/5 px-5 py-3.5 text-sm font-bold transition hover:bg-white/10">
+    {{-- =========================================================
+        FLASH MESSAGE
+    ========================================================== --}}
+    @if (session('success'))
 
-                ↺ Reset Preview
+        <div class="rounded-3xl border border-emerald-400/20 bg-emerald-500/10 px-5 py-4 text-sm font-bold text-emerald-200">
+            {{ session('success') }}
+        </div>
 
-            </button>
+    @endif
 
-            <button
-                type="button"
-                @click="saveAllSettings()"
-                class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
+    @if (session('error'))
 
-                💾 Save Settings
+        <div class="rounded-3xl border border-rose-400/20 bg-rose-500/10 px-5 py-4 text-sm font-bold text-rose-200">
+            {{ session('error') }}
+        </div>
 
-            </button>
+    @endif
+
+    @if ($errors->any())
+
+        <div class="rounded-3xl border border-rose-400/20 bg-rose-500/10 px-5 py-4 text-sm text-rose-200">
+
+            <p class="font-black">
+                Ada data yang perlu diperbaiki:
+            </p>
+
+            <ul class="mt-3 list-inside list-disc space-y-1 font-semibold">
+                @foreach ($errors->all() as $error)
+                    <li>
+                        {{ $error }}
+                    </li>
+                @endforeach
+            </ul>
+
+        </div>
+
+    @endif
+
+    {{-- =========================================================
+        STATS
+    ========================================================== --}}
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-8">
+
+        @foreach ([
+            [
+                'label' => 'Total',
+                'value' => $stats['total'] ?? 0,
+                'icon' => '⚙️',
+                'class' => 'border-violet-400/20 bg-violet-500/10 text-violet-200',
+            ],
+            [
+                'label' => 'Groups',
+                'value' => $stats['groups'] ?? 0,
+                'icon' => '🧩',
+                'class' => 'border-fuchsia-400/20 bg-fuchsia-500/10 text-fuchsia-200',
+            ],
+            [
+                'label' => 'Editable',
+                'value' => $stats['editable'] ?? 0,
+                'icon' => '✍️',
+                'class' => 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200',
+            ],
+            [
+                'label' => 'Locked',
+                'value' => $stats['locked'] ?? 0,
+                'icon' => '🔒',
+                'class' => 'border-amber-400/20 bg-amber-500/10 text-amber-200',
+            ],
+            [
+                'label' => 'Public',
+                'value' => $stats['public'] ?? 0,
+                'icon' => '🌐',
+                'class' => 'border-cyan-400/20 bg-cyan-500/10 text-cyan-200',
+            ],
+            [
+                'label' => 'Private',
+                'value' => $stats['private'] ?? 0,
+                'icon' => '🛡️',
+                'class' => 'border-slate-400/20 bg-slate-500/10 text-slate-200',
+            ],
+            [
+                'label' => 'Enabled',
+                'value' => $stats['boolean_enabled'] ?? 0,
+                'icon' => '✅',
+                'class' => 'border-sky-400/20 bg-sky-500/10 text-sky-200',
+            ],
+            [
+                'label' => 'Active Tab',
+                'value' => $stats['active_group_total'] ?? 0,
+                'icon' => '📌',
+                'class' => 'border-rose-400/20 bg-rose-500/10 text-rose-200',
+            ],
+        ] as $item)
+
+            <article class="rounded-4xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-black/10">
+
+                <div class="flex items-start justify-between gap-4">
+
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                            {{ $item['label'] }}
+                        </p>
+
+                        <p class="mt-4 text-2xl font-black text-white">
+                            {{ number_format((int) $item['value'], 0, ',', '.') }}
+                        </p>
+                    </div>
+
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-2xl {{ $item['class'] }}">
+                        {{ $item['icon'] }}
+                    </div>
+
+                </div>
+
+            </article>
+
+        @endforeach
+
+    </section>
+
+    {{-- =========================================================
+        GROUP NAVIGATION
+    ========================================================== --}}
+    <section class="rounded-4xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-black/10 sm:p-6">
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+                <h2 class="text-xl font-black text-white">
+                    Setting Groups
+                </h2>
+
+                <p class="mt-1 text-sm text-slate-400">
+                    Pilih kategori pengaturan yang ingin Anda ubah.
+                </p>
+            </div>
+
+            <span class="rounded-full border border-violet-400/20 bg-violet-500/10 px-4 py-2 text-xs font-black text-violet-200">
+                {{ $activeGroupData['label'] ?? 'General' }}
+            </span>
+
+        </div>
+
+        <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+
+            @foreach ($groupedSettings as $groupKey => $group)
+
+                @php
+                    $isActive = $activeGroup === $groupKey;
+                @endphp
+
+                <a
+                    href="{{ route('superadmin.system-settings.index', ['group' => $groupKey]) }}"
+                    class="group rounded-4xl border p-5 transition {{ $isActive ? 'border-violet-400/40 bg-violet-500/10 shadow-xl shadow-violet-500/10' : 'border-white/10 bg-slate-950/50 hover:bg-white/4' }}">
+
+                    <div class="flex items-start justify-between gap-4">
+
+                        <div class="flex min-w-0 gap-4">
+
+                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border {{ $groupBadgeClass($groupKey) }} text-2xl">
+                                {{ $group['icon'] ?? '⚙️' }}
+                            </div>
+
+                            <div class="min-w-0">
+
+                                <p class="font-black text-white">
+                                    {{ $group['label'] ?? '-' }}
+                                </p>
+
+                                <p class="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">
+                                    {{ $group['description'] ?? '-' }}
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        @if ($isActive)
+
+                            <span class="shrink-0 rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1 text-2xs font-black text-emerald-200">
+                                Active
+                            </span>
+
+                        @endif
+
+                    </div>
+
+                    <div class="mt-5 grid grid-cols-4 gap-2 text-center">
+
+                        <div class="rounded-2xl border border-white/10 bg-black/20 px-2 py-2">
+                            <p class="text-sm font-black text-white">
+                                {{ $group['count'] ?? 0 }}
+                            </p>
+                            <p class="mt-1 text-2xs font-bold text-slate-500">
+                                Total
+                            </p>
+                        </div>
+
+                        <div class="rounded-2xl border border-white/10 bg-black/20 px-2 py-2">
+                            <p class="text-sm font-black text-emerald-200">
+                                {{ $group['editable_count'] ?? 0 }}
+                            </p>
+                            <p class="mt-1 text-2xs font-bold text-slate-500">
+                                Edit
+                            </p>
+                        </div>
+
+                        <div class="rounded-2xl border border-white/10 bg-black/20 px-2 py-2">
+                            <p class="text-sm font-black text-amber-200">
+                                {{ $group['locked_count'] ?? 0 }}
+                            </p>
+                            <p class="mt-1 text-2xs font-bold text-slate-500">
+                                Lock
+                            </p>
+                        </div>
+
+                        <div class="rounded-2xl border border-white/10 bg-black/20 px-2 py-2">
+                            <p class="text-sm font-black text-cyan-200">
+                                {{ $group['public_count'] ?? 0 }}
+                            </p>
+                            <p class="mt-1 text-2xs font-bold text-slate-500">
+                                Public
+                            </p>
+                        </div>
+
+                    </div>
+
+                </a>
+
+            @endforeach
+
+        </div>
+
+    </section>
+
+    {{-- =========================================================
+        ACTIVE GROUP FORM
+    ========================================================== --}}
+    <section class="overflow-hidden rounded-4xl border border-white/10 bg-slate-900/70 shadow-2xl shadow-black/10">
+
+        <div class="border-b border-white/10 p-5 sm:p-6">
+
+            <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+
+                <div class="flex gap-4">
+
+                    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl border {{ $groupBadgeClass($activeGroup) }} text-3xl">
+                        {{ $activeGroupData['icon'] ?? '⚙️' }}
+                    </div>
+
+                    <div>
+
+                        <h2 class="text-xl font-black text-white">
+                            {{ $activeGroupData['label'] ?? 'General' }} Settings
+                        </h2>
+
+                        <p class="mt-1 max-w-3xl text-sm leading-7 text-slate-400">
+                            {{ $activeGroupData['description'] ?? 'Pengaturan sistem website.' }}
+                        </p>
+
+                        <div class="mt-3 flex flex-wrap gap-2">
+
+                            <span class="rounded-full border border-white/10 bg-white/4 px-3 py-1 text-[11px] font-black text-slate-300">
+                                {{ $activeGroupData['count'] ?? 0 }} Total
+                            </span>
+
+                            <span class="rounded-full border border-emerald-400/20 bg-emerald-500/10 px-3 py-1 text-[11px] font-black text-emerald-200">
+                                {{ $activeGroupData['editable_count'] ?? 0 }} Editable
+                            </span>
+
+                            <span class="rounded-full border border-amber-400/20 bg-amber-500/10 px-3 py-1 text-[11px] font-black text-amber-200">
+                                {{ $activeGroupData['locked_count'] ?? 0 }} Locked
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                @can('system-settings.manage')
+
+                    <button
+                        type="submit"
+                        form="system-settings-form"
+                        class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-violet-500/20 transition hover:bg-violet-500">
+                        Simpan Perubahan
+                    </button>
+
+                @endcan
+
+            </div>
+
+        </div>
+
+        <form
+            id="system-settings-form"
+            method="POST"
+            action="{{ route('superadmin.system-settings.update') }}"
+            class="p-5 sm:p-6">
+
+            @csrf
+            @method('PUT')
+
+            <input
+                type="hidden"
+                name="active_group"
+                value="{{ $activeGroup }}">
+
+            <div class="grid gap-5 xl:grid-cols-2">
+
+                @forelse (($activeGroupData['settings'] ?? []) as $setting)
+
+                    @php
+                        $isLocked = (bool) ($setting['is_locked'] ?? false);
+                        $key = $setting['key'] ?? '';
+                        $type = $setting['type'] ?? 'text';
+                        $value = old("settings.{$key}", $setting['value'] ?? '');
+                    @endphp
+
+                    <article class="rounded-4xl border border-white/10 bg-slate-950/50 p-5">
+
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+
+                            <div class="min-w-0">
+
+                                <div class="flex flex-wrap items-center gap-2">
+
+                                    <h3 class="font-black text-white">
+                                        {{ $setting['label'] ?? '-' }}
+                                    </h3>
+
+                                    <span class="rounded-full border px-2.5 py-1 text-2xs font-black {{ $typeBadgeClass($type) }}">
+                                        {{ $setting['type_label'] ?? strtoupper($type) }}
+                                    </span>
+
+                                    <span class="rounded-full border px-2.5 py-1 text-2xs font-black {{ $statusBadgeClass($isLocked) }}">
+                                        {{ $setting['status_label'] ?? ($isLocked ? 'Locked' : 'Editable') }}
+                                    </span>
+
+                                    <span class="rounded-full border px-2.5 py-1 text-2xs font-black {{ $visibilityBadgeClass((bool) ($setting['is_public'] ?? false)) }}">
+                                        {{ $setting['visibility_label'] ?? 'Private' }}
+                                    </span>
+
+                                </div>
+
+                                <p class="mt-2 break-all text-xs font-bold text-slate-500">
+                                    {{ $key }}
+                                </p>
+
+                                @if (! empty($setting['description']))
+
+                                    <p class="mt-3 text-sm leading-6 text-slate-400">
+                                        {{ $setting['description'] }}
+                                    </p>
+
+                                @endif
+
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="openDetail(@js($key))"
+                                class="shrink-0 rounded-2xl border border-white/10 bg-white/4 px-4 py-2 text-xs font-black text-slate-200 transition hover:bg-white/8">
+                                Detail
+                            </button>
+
+                        </div>
+
+                        <div class="mt-5">
+
+                            @if ($isLocked)
+
+                                <div class="rounded-2xl border border-amber-400/20 bg-amber-500/10 px-4 py-3 text-sm font-bold text-amber-200">
+                                    🔒 Setting ini dikunci dan tidak bisa diubah dari form.
+                                </div>
+
+                                <div class="mt-3 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm font-bold text-slate-300">
+                                    {{ $setting['display_value'] ?? '-' }}
+                                </div>
+
+                            @else
+
+                                @if ($type === 'textarea')
+
+                                    <textarea
+                                        name="settings[{{ $key }}]"
+                                        rows="5"
+                                        class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm leading-7 text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">{{ $value }}</textarea>
+
+                                @elseif ($type === 'boolean')
+
+                                    <input
+                                        type="hidden"
+                                        name="settings[{{ $key }}]"
+                                        value="0">
+
+                                    <label class="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950 px-4 py-4">
+
+                                        <div>
+                                            <p class="text-sm font-black text-white">
+                                                {{ (string) $value === '1' ? 'Aktif' : 'Nonaktif' }}
+                                            </p>
+
+                                            <p class="mt-1 text-xs text-slate-500">
+                                                Centang untuk mengaktifkan pengaturan ini.
+                                            </p>
+                                        </div>
+
+                                        <input
+                                            type="checkbox"
+                                            name="settings[{{ $key }}]"
+                                            value="1"
+                                            @checked((string) $value === '1')
+                                            class="h-5 w-5 rounded border-white/10 bg-slate-900 text-violet-600 focus:ring-violet-500">
+
+                                    </label>
+
+                                @elseif ($type === 'select')
+
+                                    <select
+                                        name="settings[{{ $key }}]"
+                                        class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white focus:border-violet-500 focus:outline-none">
+
+                                        @foreach (($setting['options'] ?? []) as $optionValue => $optionLabel)
+
+                                            <option
+                                                value="{{ $optionValue }}"
+                                                @selected((string) $value === (string) $optionValue)>
+                                                {{ $optionLabel }}
+                                            </option>
+
+                                        @endforeach
+
+                                    </select>
+
+                                @elseif ($type === 'color')
+
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+
+                                        <input
+                                            type="color"
+                                            value="{{ $value ?: '#7C3AED' }}"
+                                            class="h-12 w-full rounded-2xl border border-white/10 bg-slate-950 px-2 py-2 sm:w-24"
+                                            oninput="this.nextElementSibling.value = this.value.toUpperCase()">
+
+                                        <input
+                                            type="text"
+                                            name="settings[{{ $key }}]"
+                                            value="{{ $value }}"
+                                            placeholder="#7C3AED"
+                                            class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">
+
+                                    </div>
+
+                                @elseif ($type === 'number')
+
+                                    <input
+                                        type="number"
+                                        name="settings[{{ $key }}]"
+                                        value="{{ $value }}"
+                                        min="{{ $key === 'transaction_expiry_minutes' ? 5 : 0 }}"
+                                        max="{{ $key === 'transaction_expiry_minutes' ? 1440 : null }}"
+                                        class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">
+
+                                @elseif ($type === 'email')
+
+                                    <input
+                                        type="email"
+                                        name="settings[{{ $key }}]"
+                                        value="{{ $value }}"
+                                        placeholder="support@example.com"
+                                        class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">
+
+                                @elseif ($type === 'url')
+
+                                    <input
+                                        type="url"
+                                        name="settings[{{ $key }}]"
+                                        value="{{ $value }}"
+                                        placeholder="https://example.com"
+                                        class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">
+
+                                @elseif ($type === 'image')
+
+                                    <input
+                                        type="text"
+                                        name="settings[{{ $key }}]"
+                                        value="{{ $value }}"
+                                        placeholder="/storage/logo.png atau https://example.com/logo.png"
+                                        class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">
+
+                                    @if (! empty($setting['value']))
+
+                                        <div class="mt-3 rounded-2xl border border-white/10 bg-black/20 p-3">
+
+                                            <p class="break-all text-xs font-bold text-slate-500">
+                                                Preview URL:
+                                                {{ $setting['value'] }}
+                                            </p>
+
+                                        </div>
+
+                                    @endif
+
+                                @elseif ($type === 'phone')
+
+                                    <input
+                                        type="text"
+                                        name="settings[{{ $key }}]"
+                                        value="{{ $value }}"
+                                        placeholder="6281234567890"
+                                        class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">
+
+                                @else
+
+                                    <input
+                                        type="text"
+                                        name="settings[{{ $key }}]"
+                                        value="{{ $value }}"
+                                        class="w-full rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-violet-500 focus:outline-none">
+
+                                @endif
+
+                                @error("settings.{$key}")
+
+                                    <p class="mt-3 text-sm font-bold text-rose-300">
+                                        {{ $message }}
+                                    </p>
+
+                                @enderror
+
+                            @endif
+
+                        </div>
+
+                        <div class="mt-5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+
+                            <span>
+                                Updated:
+                                {{ $setting['updated_at'] ?? '-' }}
+                            </span>
+
+                            <span>
+                                •
+                            </span>
+
+                            <span>
+                                Sort:
+                                {{ $setting['sort_order'] ?? 0 }}
+                            </span>
+
+                        </div>
+
+                    </article>
+
+                @empty
+
+                    <div class="xl:col-span-2 rounded-4xl border border-amber-400/20 bg-amber-500/10 p-8 text-center">
+
+                        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl border border-amber-400/20 bg-amber-500/10 text-3xl">
+                            ⚙️
+                        </div>
+
+                        <h3 class="mt-5 text-lg font-black text-white">
+                            Belum ada setting
+                        </h3>
+
+                        <p class="mt-2 text-sm leading-6 text-amber-100/80">
+                            Jalankan seeder SystemSettingSeeder untuk mengisi data default.
+                        </p>
+
+                    </div>
+
+                @endforelse
+
+            </div>
+
+            @can('system-settings.manage')
+
+                <div class="mt-6 flex flex-col gap-3 rounded-4xl border border-white/10 bg-slate-950/50 p-5 sm:flex-row sm:items-center sm:justify-between">
+
+                    <div>
+                        <p class="font-black text-white">
+                            Simpan perubahan {{ $activeGroupData['label'] ?? 'General' }} Settings
+                        </p>
+
+                        <p class="mt-1 text-sm text-slate-500">
+                            Cache system settings akan dibersihkan otomatis setelah update.
+                        </p>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="inline-flex items-center justify-center rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-violet-500/20 transition hover:bg-violet-500">
+                        Simpan Perubahan
+                    </button>
+
+                </div>
+
+            @else
+
+                <div class="mt-6 rounded-4xl border border-amber-400/20 bg-amber-500/10 px-5 py-4 text-sm font-bold text-amber-200">
+                    Anda hanya memiliki akses melihat system settings.
+                </div>
+
+            @endcan
+
+        </form>
+
+    </section>
+
+    {{-- =========================================================
+        PUBLIC SETTINGS PREVIEW
+    ========================================================== --}}
+    <section class="rounded-4xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-black/10 sm:p-6">
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+                <h2 class="text-xl font-black text-white">
+                    Public Settings Preview
+                </h2>
+
+                <p class="mt-1 text-sm text-slate-400">
+                    Contoh setting public yang nantinya bisa dipakai oleh frontend.
+                </p>
+            </div>
+
+            <span class="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-4 py-2 text-xs font-black text-cyan-200">
+                Frontend Ready
+            </span>
+
+        </div>
+
+        <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+
+            @forelse ($publicSettingsPreview as $setting)
+
+                <div class="rounded-3xl border border-white/10 bg-slate-950/50 p-5">
+
+                    <div class="flex items-start justify-between gap-3">
+
+                        <div class="min-w-0">
+
+                            <p class="truncate font-black text-white">
+                                {{ $setting['label'] ?? '-' }}
+                            </p>
+
+                            <p class="mt-1 break-all text-xs font-bold text-slate-500">
+                                {{ $setting['key'] ?? '-' }}
+                            </p>
+
+                        </div>
+
+                        <span class="shrink-0 rounded-full border px-2.5 py-1 text-2xs font-black {{ $typeBadgeClass($setting['type'] ?? null) }}">
+                            {{ $setting['type_label'] ?? '-' }}
+                        </span>
+
+                    </div>
+
+                    <p class="mt-4 wrap-break-word text-sm leading-6 text-slate-300">
+                        {{ $setting['display_value'] ?? '-' }}
+                    </p>
+
+                </div>
+
+            @empty
+
+                <div class="rounded-3xl border border-white/10 bg-slate-950/50 p-5 text-sm text-slate-400">
+                    Belum ada public settings.
+                </div>
+
+            @endforelse
+
+        </div>
+
+    </section>
+
+    {{-- =========================================================
+        CACHE INFORMATION
+    ========================================================== --}}
+    <section class="rounded-4xl border border-white/10 bg-slate-900/70 p-5 shadow-2xl shadow-black/10 sm:p-6">
+
+        <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+
+            <div>
+
+                <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/20 bg-amber-500/10 px-4 py-2 text-xs font-black uppercase tracking-[0.18em] text-amber-200">
+                    ⚡ Cache Control
+                </div>
+
+                <h2 class="text-xl font-black text-white">
+                    System Settings Cache
+                </h2>
+
+                <p class="mt-2 max-w-3xl text-sm leading-7 text-slate-400">
+                    System Settings memakai cache agar frontend lebih cepat.
+                    Jika data sudah diubah tetapi belum tampil di halaman publik,
+                    bersihkan cache melalui tombol ini.
+                </p>
+
+            </div>
+
+            @can('system-settings.manage')
+
+                <form
+                    method="POST"
+                    action="{{ route('superadmin.system-settings.clear-cache') }}"
+                    onsubmit="return confirm('Yakin ingin membersihkan cache System Settings?')"
+                    class="shrink-0">
+
+                    @csrf
+
+                    <input
+                        type="hidden"
+                        name="group"
+                        value="{{ $activeGroup }}">
+
+                    <button
+                        type="submit"
+                        class="inline-flex w-full items-center justify-center rounded-2xl bg-amber-600 px-5 py-3 text-sm font-black text-white shadow-xl shadow-amber-500/20 transition hover:bg-amber-500 lg:w-auto">
+                        Bersihkan Cache
+                    </button>
+
+                </form>
+
+            @endcan
+
+        </div>
+
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+
+            <div class="rounded-3xl border border-white/10 bg-slate-950/50 p-5">
+
+                <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                    Cache Key
+                </p>
+
+                <p class="mt-3 break-all text-sm font-black text-white">
+                    system_settings.all
+                </p>
+
+            </div>
+
+            <div class="rounded-3xl border border-white/10 bg-slate-950/50 p-5">
+
+                <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                    Public Cache Key
+                </p>
+
+                <p class="mt-3 break-all text-sm font-black text-white">
+                    system_settings.public
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    {{-- =========================================================
+        DETAIL MODAL
+    ========================================================== --}}
+    <div
+        x-cloak
+        x-show="detailOpen"
+        x-transition.opacity
+        class="fixed inset-0 z-100 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+
+        <div
+            @click.away="closeModals()"
+            x-transition.scale
+            class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-4xl border border-white/10 bg-slate-950 shadow-2xl shadow-black">
+
+            <div class="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-slate-950/95 px-6 py-5 backdrop-blur">
+
+                <div>
+                    <p class="text-xs font-black uppercase tracking-[0.18em] text-violet-300">
+                        Setting Detail
+                    </p>
+
+                    <h3 class="mt-1 text-xl font-black text-white" x-text="selected?.label || '-'"></h3>
+                </div>
+
+                <button
+                    type="button"
+                    @click="closeModals()"
+                    class="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/4 text-xl text-slate-300 transition hover:bg-white/8">
+                    ×
+                </button>
+
+            </div>
+
+            <div class="space-y-6 p-6" x-show="selected">
+
+                <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+
+                    <div class="rounded-3xl border border-white/10 bg-white/3 p-5">
+                        <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                            Group
+                        </p>
+                        <p class="mt-3 text-sm font-black text-white" x-text="selected?.group_label"></p>
+                    </div>
+
+                    <div class="rounded-3xl border border-white/10 bg-white/3 p-5">
+                        <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                            Type
+                        </p>
+                        <p class="mt-3 text-sm font-black text-white" x-text="selected?.type_label"></p>
+                    </div>
+
+                    <div class="rounded-3xl border border-white/10 bg-white/3 p-5">
+                        <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                            Status
+                        </p>
+                        <p class="mt-3 text-sm font-black text-white" x-text="selected?.status_label"></p>
+                    </div>
+
+                    <div class="rounded-3xl border border-white/10 bg-white/3 p-5">
+                        <p class="text-xs font-black uppercase tracking-[0.18em] text-slate-500">
+                            Visibility
+                        </p>
+                        <p class="mt-3 text-sm font-black text-white" x-text="selected?.visibility_label"></p>
+                    </div>
+
+                </div>
+
+                <div class="rounded-4xl border border-white/10 bg-white/3 p-5">
+
+                    <h4 class="text-lg font-black text-white">
+                        Key
+                    </h4>
+
+                    <p class="mt-4 break-all rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm font-bold text-slate-300" x-text="selected?.key"></p>
+
+                </div>
+
+                <div class="rounded-4xl border border-white/10 bg-white/3 p-5">
+
+                    <h4 class="text-lg font-black text-white">
+                        Current Value
+                    </h4>
+
+                    <p class="mt-4 whitespace-pre-wrap wrap-break-word rounded-2xl border border-white/10 bg-slate-950 px-4 py-3 text-sm leading-7 text-slate-300" x-text="selected?.display_value"></p>
+
+                </div>
+
+                <div class="rounded-4xl border border-white/10 bg-white/3 p-5">
+
+                    <h4 class="text-lg font-black text-white">
+                        Description
+                    </h4>
+
+                    <p class="mt-4 whitespace-pre-wrap wrap-break-word text-sm leading-7 text-slate-300" x-text="selected?.description || '-'"></p>
+
+                </div>
+
+                <div
+                    x-show="selected?.type === 'select'"
+                    class="rounded-4xl border border-white/10 bg-white/3 p-5">
+
+                    <h4 class="text-lg font-black text-white">
+                        Select Options
+                    </h4>
+
+                    <pre class="mt-5 max-h-72 overflow-auto rounded-3xl border border-white/10 bg-slate-950 p-5 text-xs leading-6 text-slate-300" x-text="JSON.stringify(selected?.options || {}, null, 2)"></pre>
+
+                </div>
+
+                <div class="rounded-4xl border border-white/10 bg-white/3 p-5">
+
+                    <h4 class="text-lg font-black text-white">
+                        Raw Setting JSON
+                    </h4>
+
+                    <pre class="mt-5 max-h-72 overflow-auto rounded-3xl border border-white/10 bg-slate-950 p-5 text-xs leading-6 text-slate-300" x-text="JSON.stringify(selected || {}, null, 2)"></pre>
+
+                </div>
+
+            </div>
 
         </div>
 
     </div>
 
-    {{-- =========================================================
-        OVERVIEW HERO
-    ========================================================== --}}
-    <article class="relative overflow-hidden rounded-4xl border border-violet-500/20 bg-linear-to-r from-violet-700 via-violet-950 to-slate-900 p-5 sm:p-7 lg:p-8">
+</div>
 
-        <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl"></div>
-
-        <div class="absolute -bottom-24 left-20 h-64 w-64 rounded-full bg-violet-300/10 blur-3xl"></div>
-
-        <div class="relative grid grid-cols-1 gap-7 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
-
-            <div class="min-w-0">
-
-                <span class="inline-flex rounded-full border border-green-500/20 bg-green-500/10 px-3 py-2 text-xs font-bold text-green-300">
-                    ✅ Centralized Configuration Ready
-                </span>
-
-                <h2 class="mt-5 text-3xl font-black leading-tight sm:text-4xl">
-
-                    Kelola Website
-
-                    <span class="gradient-text block">
-                        Tanpa Mengubah Coding
-                    </span>
-
-                </h2>
-
-                <p class="mt-4 max-w-2xl text-sm leading-relaxed text-gray-300 sm:text-base">
-                    Seluruh konfigurasi utama dapat diatur melalui Super Admin Panel agar website mudah digunakan dan dijual kembali.
-                </p>
-
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:min-w-[420px]">
-
-                @foreach([
-                    [
-                        'title' => 'Settings Groups',
-                        'value' => '6',
-                        'icon' => '⚙️',
-                        'class' => 'text-violet-300',
-                    ],
-                    [
-                        'title' => 'Website Status',
-                        'value' => 'Online',
-                        'icon' => '🌐',
-                        'class' => 'text-green-400',
-                    ],
-                    [
-                        'title' => 'Guest Checkout',
-                        'value' => 'Active',
-                        'icon' => '🛒',
-                        'class' => 'text-cyan-400',
-                    ],
-                    [
-                        'title' => 'Maintenance',
-                        'value' => 'Off',
-                        'icon' => '🛠️',
-                        'class' => 'text-yellow-400',
-                    ],
-                ] as $overview)
-
-                    <article class="rounded-3xl border border-white/10 bg-white/10 p-4 backdrop-blur-xl sm:p-5">
-
-                        <div class="text-xl sm:text-2xl">
-                            {{ $overview['icon'] }}
-                        </div>
-
-                        <p class="mt-3 text-xs text-gray-300 sm:text-sm">
-                            {{ $overview['title'] }}
-                        </p>
-
-                        <h3 class="mt-1 text-sm font-black sm:text-base {{ $overview['class'] }}">
-                            {{ $overview['value'] }}
-                        </h3>
-
-                    </article>
-
-                @endforeach
-
-            </div>
-
-        </div>
-
-    </article>
-
-    {{-- =========================================================
-        NAVIGATION TABS
-    ========================================================== --}}
-    <article class="rounded-3xl border border-white/10 bg-slate-900 p-3 sm:p-4">
-
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-
-            <template
-                x-for="tab in tabs"
-                :key="tab.id">
-
-                <button
-                    type="button"
-                    @click="activeTab = tab.id"
-                    :class="activeTab === tab.id
-                        ? 'bg-violet-600 text-white'
-                        : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'"
-                    class="rounded-2xl px-3 py-3 text-xs font-bold transition sm:px-4 sm:py-3.5 sm:text-sm">
-
-                    <span x-text="tab.icon"></span>
-
-                    <span
-                        x-text="tab.label"
-                        class="ml-1">
-                    </span>
-
-                </button>
-
-            </template>
-
-        </div>
-
-    </article>
-
-    {{-- =========================================================
-        TAB 1 — WEBSITE IDENTITY
-    ========================================================== --}}
-    <article
-        x-show="activeTab === 'identity'"
-        x-transition.opacity.duration.200ms
-        class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-        <div>
-
-            <p class="text-xs font-semibold uppercase tracking-widest text-violet-400">
-                Website Branding
-            </p>
-
-            <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                Website Identity
-            </h2>
-
-            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-gray-400">
-                Atur nama website, tagline, logo, favicon, dan informasi dasar branding.
-            </p>
-
-        </div>
-
-        <div class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-
-            {{-- Form --}}
-            <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
-
-                <h3 class="font-black">
-                    General Information
-                </h3>
-
-                <div class="mt-5 space-y-5">
-
-                    <div>
-
-                        <label
-                            for="site_name"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Website Name *
-
-                        </label>
-
-                        <input
-                            id="site_name"
-                            name="site_name"
-                            x-model="identity.siteName"
-                            type="text"
-                            placeholder="Contoh: TOPUPGAME"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="site_tagline"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Website Tagline
-
-                        </label>
-
-                        <input
-                            id="site_tagline"
-                            name="site_tagline"
-                            x-model="identity.tagline"
-                            type="text"
-                            placeholder="Top up game cepat, aman, dan murah."
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="site_description"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Short Description
-
-                        </label>
-
-                        <textarea
-                            id="site_description"
-                            name="site_description"
-                            x-model="identity.description"
-                            rows="4"
-                            placeholder="Deskripsi singkat website..."
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-                        </textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="site_logo_url"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Logo URL
-
-                        </label>
-
-                        <input
-                            id="site_logo_url"
-                            name="site_logo_url"
-                            x-model="identity.logoUrl"
-                            type="text"
-                            placeholder="https://example.com/logo.webp"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="site_favicon_url"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Favicon URL
-
-                        </label>
-
-                        <input
-                            id="site_favicon_url"
-                            name="site_favicon_url"
-                            x-model="identity.faviconUrl"
-                            type="text"
-                            placeholder="https://example.com/favicon.png"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-violet-500 focus:outline-none focus:ring-4 focus:ring-violet-500/20">
-
-                    </div>
-
-                </div>
-
-            </article>
-
-            {{-- Preview --}}
-            <div class="space-y-5">
-
-                <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-5">
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-violet-300">
-                        Logo Preview
-                    </p>
-
-                    <div class="mt-5 flex min-h-44 items-center justify-center rounded-3xl border border-white/10 bg-slate-950 p-5">
-
-                        <img
-                            :src="identity.logoUrl || defaultLogo"
-                            alt="Website Logo Preview"
-                            class="max-h-28 max-w-full object-contain">
-
-                    </div>
-
-                </article>
-
-                <article class="rounded-3xl border border-cyan-500/20 bg-cyan-500/10 p-5">
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-cyan-300">
-                        Favicon Preview
-                    </p>
-
-                    <div class="mt-5 flex items-center gap-4 rounded-3xl border border-white/10 bg-slate-950 p-5">
-
-                        <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/5">
-
-                            <img
-                                :src="identity.faviconUrl || defaultFavicon"
-                                alt="Favicon Preview"
-                                class="h-10 w-10 object-contain">
-
-                        </div>
-
-                        <div class="min-w-0">
-
-                            <h3
-                                x-text="identity.siteName || 'Website Name'"
-                                class="truncate font-black">
-                            </h3>
-
-                            <p
-                                x-text="identity.tagline || 'Website tagline'"
-                                class="mt-1 wrap-break-word text-xs text-gray-400">
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </article>
-
-            </div>
-
-        </div>
-
-        <button
-            type="button"
-            @click="saveIdentitySettings()"
-            class="mt-6 w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-            💾 Save Identity Settings
-
-        </button>
-
-    </article>
-
-    {{-- =========================================================
-        TAB 2 — SUPPORT & SOCIAL
-    ========================================================== --}}
-    <article
-        x-show="activeTab === 'support'"
-        x-transition.opacity.duration.200ms
-        class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-        <div>
-
-            <p class="text-xs font-semibold uppercase tracking-widest text-cyan-400">
-                Customer Support
-            </p>
-
-            <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                Support & Social Media
-            </h2>
-
-            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-gray-400">
-                Atur informasi kontak bantuan pelanggan dan tautan media sosial website.
-            </p>
-
-        </div>
-
-        <div class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
-
-            {{-- Support Contact --}}
-            <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
-
-                <h3 class="font-black">
-                    Support Contact
-                </h3>
-
-                <div class="mt-5 space-y-5">
-
-                    <div>
-
-                        <label
-                            for="support_email"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Support Email *
-
-                        </label>
-
-                        <input
-                            id="support_email"
-                            name="support_email"
-                            x-model="support.email"
-                            type="email"
-                            placeholder="support@topupgame.com"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="support_whatsapp"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            WhatsApp Support
-
-                        </label>
-
-                        <input
-                            id="support_whatsapp"
-                            name="support_whatsapp"
-                            x-model="support.whatsapp"
-                            type="text"
-                            placeholder="6281234567890"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="support_hours"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Support Hours
-
-                        </label>
-
-                        <input
-                            id="support_hours"
-                            name="support_hours"
-                            x-model="support.hours"
-                            type="text"
-                            placeholder="Setiap hari, 09:00 - 22:00 WIB"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="support_address"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Business Address
-
-                        </label>
-
-                        <textarea
-                            id="support_address"
-                            name="support_address"
-                            x-model="support.address"
-                            rows="4"
-                            placeholder="Alamat bisnis atau kantor..."
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20">
-                        </textarea>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-            {{-- Social Media --}}
-            <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
-
-                <h3 class="font-black">
-                    Social Media
-                </h3>
-
-                <div class="mt-5 space-y-5">
-
-                    <template
-                        x-for="social in socialMedia"
-                        :key="social.id">
-
-                        <div>
-
-                            <label
-                                x-text="social.label"
-                                class="block text-sm font-semibold text-gray-300">
-                            </label>
-
-                            <div class="relative mt-3">
-
-                                <div class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base">
-
-                                    <span x-text="social.icon"></span>
-
-                                </div>
-
-                                <input
-                                    x-model="social.url"
-                                    type="text"
-                                    :placeholder="social.placeholder"
-                                    class="w-full rounded-2xl border border-white/10 bg-slate-950 py-4 pl-12 pr-5 text-sm text-white placeholder:text-gray-500 transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20">
-
-                            </div>
-
-                        </div>
-
-                    </template>
-
-                </div>
-
-            </article>
-
-        </div>
-
-        <button
-            type="button"
-            @click="saveSupportSettings()"
-            class="mt-6 w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-            💾 Save Support Settings
-
-        </button>
-
-    </article>
-
-    {{-- =========================================================
-        TAB 3 — SEO SETTINGS
-    ========================================================== --}}
-    <article
-        x-show="activeTab === 'seo'"
-        x-transition.opacity.duration.200ms
-        class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-        <div>
-
-            <p class="text-xs font-semibold uppercase tracking-widest text-green-400">
-                Search Engine Optimization
-            </p>
-
-            <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                Global SEO Settings
-            </h2>
-
-            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-gray-400">
-                Atur metadata global untuk membantu mesin pencarian memahami website.
-            </p>
-
-        </div>
-
-        <div class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-
-            {{-- Form --}}
-            <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
-
-                <h3 class="font-black">
-                    SEO Metadata
-                </h3>
-
-                <div class="mt-5 space-y-5">
-
-                    <div>
-
-                        <label
-                            for="seo_title"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Meta Title *
-
-                        </label>
-
-                        <input
-                            id="seo_title"
-                            name="seo_title"
-                            x-model="seo.metaTitle"
-                            type="text"
-                            maxlength="70"
-                            placeholder="TOPUPGAME - Top Up Game Cepat dan Aman"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-green-500 focus:outline-none focus:ring-4 focus:ring-green-500/20">
-
-                        <p class="mt-2 text-right text-xs text-gray-500">
-
-                            <span x-text="seo.metaTitle.length"></span>
-
-                            / 70 characters
-
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="seo_description"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Meta Description *
-
-                        </label>
-
-                        <textarea
-                            id="seo_description"
-                            name="seo_description"
-                            x-model="seo.metaDescription"
-                            rows="4"
-                            maxlength="160"
-                            placeholder="Top up game online cepat, aman, dan murah..."
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-green-500 focus:outline-none focus:ring-4 focus:ring-green-500/20">
-                        </textarea>
-
-                        <p class="mt-2 text-right text-xs text-gray-500">
-
-                            <span x-text="seo.metaDescription.length"></span>
-
-                            / 160 characters
-
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="seo_keywords"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Keywords
-
-                        </label>
-
-                        <textarea
-                            id="seo_keywords"
-                            name="seo_keywords"
-                            x-model="seo.keywords"
-                            rows="3"
-                            placeholder="top up game, diamond mobile legends, voucher game..."
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-green-500 focus:outline-none focus:ring-4 focus:ring-green-500/20">
-                        </textarea>
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="seo_og_image"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Open Graph Image URL
-
-                        </label>
-
-                        <input
-                            id="seo_og_image"
-                            name="seo_og_image"
-                            x-model="seo.ogImage"
-                            type="text"
-                            placeholder="https://example.com/og-image.webp"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-green-500 focus:outline-none focus:ring-4 focus:ring-green-500/20">
-
-                    </div>
-
-                </div>
-
-            </article>
-
-            {{-- Preview --}}
-            <article class="rounded-3xl border border-green-500/20 bg-green-500/10 p-4 sm:p-5">
-
-                <p class="text-xs font-semibold uppercase tracking-widest text-green-300">
-                    Search Preview
-                </p>
-
-                <div class="mt-5 rounded-3xl border border-white/10 bg-slate-950 p-5">
-
-                    <p class="text-xs text-green-400">
-                        topupgame.example.com
-                    </p>
-
-                    <h3
-                        x-text="seo.metaTitle || 'Website Meta Title'"
-                        class="mt-2 wrap-break-word text-lg font-bold text-blue-400">
-                    </h3>
-
-                    <p
-                        x-text="seo.metaDescription || 'Website meta description akan tampil di sini.'"
-                        class="mt-3 text-sm leading-relaxed text-gray-400">
-                    </p>
-
-                </div>
-
-                <div class="mt-5 overflow-hidden rounded-3xl border border-white/10 bg-slate-950">
-
-                    <img
-                        :src="seo.ogImage || defaultOgImage"
-                        alt="Open Graph Preview"
-                        class="aspect-video w-full object-cover">
-
-                </div>
-
-            </article>
-
-        </div>
-
-        <button
-            type="button"
-            @click="saveSeoSettings()"
-            class="mt-6 w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-            💾 Save SEO Settings
-
-        </button>
-
-    </article>
-
-    {{-- =========================================================
-        TAB 4 — TRANSACTION SETTINGS
-    ========================================================== --}}
-    <article
-        x-show="activeTab === 'transactions'"
-        x-transition.opacity.duration.200ms
-        class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-        <div>
-
-            <p class="text-xs font-semibold uppercase tracking-widest text-yellow-400">
-                Transaction Configuration
-            </p>
-
-            <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                Transaction Settings
-            </h2>
-
-            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-gray-400">
-                Atur invoice, expiry transaksi, mata uang, batas pembayaran, dan zona waktu sistem.
-            </p>
-
-        </div>
-
-        <div class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
-
-            {{-- Transaction Rules --}}
-            <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
-
-                <h3 class="font-black">
-                    Transaction Rules
-                </h3>
-
-                <div class="mt-5 space-y-5">
-
-                    <div>
-
-                        <label
-                            for="invoice_prefix"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Invoice Prefix *
-
-                        </label>
-
-                        <input
-                            id="invoice_prefix"
-                            name="invoice_prefix"
-                            x-model="transactions.invoicePrefix"
-                            type="text"
-                            maxlength="12"
-                            placeholder="TRX"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm uppercase text-white placeholder:text-gray-500 transition focus:border-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-500/20">
-
-                        <p class="mt-2 text-xs text-gray-500">
-
-                            Preview:
-
-                            <span
-                                x-text="invoicePreview()"
-                                class="font-black text-yellow-300">
-                            </span>
-
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="transaction_expiry"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Transaction Expiry
-
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <input
-                                id="transaction_expiry"
-                                name="transaction_expiry"
-                                x-model.number="transactions.expiryMinutes"
-                                type="number"
-                                min="5"
-                                max="1440"
-                                class="w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-20 text-sm text-white transition focus:border-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-500/20">
-
-                            <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-500">
-                                minutes
-                            </span>
-
-                        </div>
-
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-5 min-[440px]:grid-cols-2">
-
-                        <div>
-
-                            <label
-                                for="minimum_transaction"
-                                class="block text-sm font-semibold text-gray-300">
-
-                                Minimum Amount
-
-                            </label>
-
-                            <input
-                                id="minimum_transaction"
-                                name="minimum_transaction"
-                                x-model.number="transactions.minimumAmount"
-                                type="number"
-                                min="0"
-                                class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white transition focus:border-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-500/20">
-
-                        </div>
-
-                        <div>
-
-                            <label
-                                for="maximum_transaction"
-                                class="block text-sm font-semibold text-gray-300">
-
-                                Maximum Amount
-
-                            </label>
-
-                            <input
-                                id="maximum_transaction"
-                                name="maximum_transaction"
-                                x-model.number="transactions.maximumAmount"
-                                type="number"
-                                min="0"
-                                class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white transition focus:border-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-500/20">
-
-                        </div>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        @click="transactions.autoCancelExpired = !transactions.autoCancelExpired"
-                        :class="transactions.autoCancelExpired
-                            ? 'border-green-500/20 bg-green-500/10 text-green-300'
-                            : 'border-gray-500/20 bg-gray-500/10 text-gray-400'"
-                        class="flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-sm font-bold transition">
-
-                        <span>
-                            ⏳ Auto Cancel Expired Transactions
-                        </span>
-
-                        <span x-text="transactions.autoCancelExpired ? 'ON' : 'OFF'"></span>
-
-                    </button>
-
-                </div>
-
-            </article>
-
-            {{-- Regional Settings --}}
-            <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
-
-                <h3 class="font-black">
-                    Regional Settings
-                </h3>
-
-                <div class="mt-5 space-y-5">
-
-                    <div>
-
-                        <label
-                            for="currency"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Currency
-
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <select
-                                id="currency"
-                                name="currency"
-                                x-model="transactions.currency"
-                                class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-12 text-sm text-white transition focus:border-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-500/20">
-
-                                <option value="IDR">
-                                    IDR — Indonesian Rupiah
-                                </option>
-
-                                <option value="USD">
-                                    USD — United States Dollar
-                                </option>
-
-                                <option value="MYR">
-                                    MYR — Malaysian Ringgit
-                                </option>
-
-                                <option value="SGD">
-                                    SGD — Singapore Dollar
-                                </option>
-
-                            </select>
-
-                            <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                                ▼
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="currency_symbol"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Currency Symbol
-
-                        </label>
-
-                        <input
-                            id="currency_symbol"
-                            name="currency_symbol"
-                            x-model="transactions.currencySymbol"
-                            type="text"
-                            placeholder="Rp"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="timezone"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Timezone
-
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <select
-                                id="timezone"
-                                name="timezone"
-                                x-model="transactions.timezone"
-                                class="w-full appearance-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-12 text-sm text-white transition focus:border-yellow-500 focus:outline-none focus:ring-4 focus:ring-yellow-500/20">
-
-                                <option value="Asia/Jakarta">
-                                    Asia/Jakarta — WIB
-                                </option>
-
-                                <option value="Asia/Makassar">
-                                    Asia/Makassar — WITA
-                                </option>
-
-                                <option value="Asia/Jayapura">
-                                    Asia/Jayapura — WIT
-                                </option>
-
-                                <option value="UTC">
-                                    UTC
-                                </option>
-
-                            </select>
-
-                            <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-400">
-                                ▼
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <article class="rounded-3xl border border-cyan-500/20 bg-cyan-500/10 p-4">
-
-                        <p class="text-xs font-semibold text-cyan-300">
-                            Price Preview
-                        </p>
-
-                        <h3
-                            x-text="formatCurrency(68500)"
-                            class="mt-3 text-2xl font-black">
-                        </h3>
-
-                        <p class="mt-2 text-sm text-gray-400">
-                            Contoh tampilan harga pada halaman frontend.
-                        </p>
-
-                    </article>
-
-                </div>
-
-            </article>
-
-        </div>
-
-        <button
-            type="button"
-            @click="saveTransactionSettings()"
-            class="mt-6 w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-            💾 Save Transaction Settings
-
-        </button>
-
-    </article>
-
-    {{-- =========================================================
-        TAB 5 — USER ACCESS SETTINGS
-    ========================================================== --}}
-    <article
-        x-show="activeTab === 'access'"
-        x-transition.opacity.duration.200ms
-        class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-        <div>
-
-            <p class="text-xs font-semibold uppercase tracking-widest text-cyan-400">
-                Account & Checkout
-            </p>
-
-            <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                User Access Settings
-            </h2>
-
-            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-gray-400">
-                Atur registrasi akun, checkout guest, verifikasi email, dan upgrade membership.
-            </p>
-
-        </div>
-
-        <div class="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
-
-            <template
-                x-for="setting in accessSettings"
-                :key="setting.id">
-
-                <button
-                    type="button"
-                    @click="setting.enabled = !setting.enabled"
-                    :class="setting.enabled
-                        ? 'border-green-500/20 bg-green-500/10'
-                        : 'border-white/10 bg-white/5'"
-                    class="flex w-full items-start justify-between gap-4 rounded-3xl border p-4 text-left transition hover:bg-white/10 sm:p-5">
-
-                    <div class="min-w-0">
-
-                        <div class="flex items-center gap-3">
-
-                            <span
-                                x-text="setting.icon"
-                                class="text-xl">
-                            </span>
-
-                            <h3
-                                x-text="setting.title"
-                                class="font-black">
-                            </h3>
-
-                        </div>
-
-                        <p
-                            x-text="setting.description"
-                            class="mt-3 text-sm leading-relaxed text-gray-400">
-                        </p>
-
-                    </div>
-
-                    <span
-                        x-text="setting.enabled ? 'ON' : 'OFF'"
-                        :class="setting.enabled
-                            ? 'text-green-300'
-                            : 'text-gray-500'"
-                        class="shrink-0 text-xs font-black">
-                    </span>
-
-                </button>
-
-            </template>
-
-        </div>
-
-        <div class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-2">
-
-            <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
-
-                <h3 class="font-black">
-                    Membership Configuration
-                </h3>
-
-                <div class="mt-5 space-y-5">
-
-                    <div>
-
-                        <label
-                            for="membership_minimum_transactions"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Minimum Transactions for Upgrade
-
-                        </label>
-
-                        <input
-                            id="membership_minimum_transactions"
-                            name="membership_minimum_transactions"
-                            x-model.number="membership.minimumTransactions"
-                            type="number"
-                            min="0"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="membership_minimum_spending"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Minimum Total Spending
-
-                        </label>
-
-                        <input
-                            id="membership_minimum_spending"
-                            name="membership_minimum_spending"
-                            x-model.number="membership.minimumSpending"
-                            type="number"
-                            min="0"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="membership_default_discount"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Default Member Discount
-
-                        </label>
-
-                        <div class="relative mt-3">
-
-                            <input
-                                id="membership_default_discount"
-                                name="membership_default_discount"
-                                x-model.number="membership.defaultDiscount"
-                                type="number"
-                                min="0"
-                                max="100"
-                                class="w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 pr-14 text-sm text-white transition focus:border-cyan-500 focus:outline-none focus:ring-4 focus:ring-cyan-500/20">
-
-                            <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-xs text-gray-500">
-                                %
-                            </span>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-            <article class="rounded-3xl border border-violet-500/20 bg-violet-500/10 p-4 sm:p-5">
-
-                <h3 class="font-black text-violet-300">
-                    Membership Preview
-                </h3>
-
-                <div class="mt-5 space-y-3">
-
-                    <div class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-
-                        <span class="text-sm text-gray-400">
-                            Minimum transactions
-                        </span>
-
-                        <span
-                            x-text="formatNumber(membership.minimumTransactions)"
-                            class="font-black">
-                        </span>
-
-                    </div>
-
-                    <div class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-
-                        <span class="text-sm text-gray-400">
-                            Minimum spending
-                        </span>
-
-                        <span
-                            x-text="formatCurrency(membership.minimumSpending)"
-                            class="text-right font-black">
-                        </span>
-
-                    </div>
-
-                    <div class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-950/50 p-4">
-
-                        <span class="text-sm text-gray-400">
-                            Member discount
-                        </span>
-
-                        <span
-                            x-text="`${membership.defaultDiscount}%`"
-                            class="font-black text-green-300">
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-        </div>
-
-        <button
-            type="button"
-            @click="saveAccessSettings()"
-            class="mt-6 w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-            💾 Save User Access Settings
-
-        </button>
-
-    </article>
-
-    {{-- =========================================================
-        TAB 6 — MAINTENANCE MODE
-    ========================================================== --}}
-    <article
-        x-show="activeTab === 'maintenance'"
-        x-transition.opacity.duration.200ms
-        class="rounded-3xl border border-white/10 bg-slate-900 p-4 sm:p-6">
-
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-
-            <div>
-
-                <p class="text-xs font-semibold uppercase tracking-widest text-red-400">
-                    Website Availability
-                </p>
-
-                <h2 class="mt-2 text-xl font-black sm:text-2xl">
-                    Maintenance Mode
-                </h2>
-
-                <p class="mt-2 max-w-3xl text-sm leading-relaxed text-gray-400">
-                    Aktifkan maintenance mode ketika sistem sedang diperbarui atau ketika layanan perlu dihentikan sementara.
-                </p>
-
-            </div>
-
-            <button
-                type="button"
-                @click="maintenance.enabled = !maintenance.enabled"
-                :class="maintenance.enabled
-                    ? 'border-red-500/20 bg-red-500/10 text-red-300'
-                    : 'border-green-500/20 bg-green-500/10 text-green-300'"
-                class="rounded-2xl border px-5 py-3.5 text-sm font-bold transition">
-
-                <span x-text="maintenance.enabled
-                    ? '🛠️ Maintenance ON'
-                    : '✅ Website Online'">
-                </span>
-
-            </button>
-
-        </div>
-
-        <div class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
-
-            {{-- Form --}}
-            <article class="rounded-3xl border border-white/10 bg-white/5 p-4 sm:p-5">
-
-                <h3 class="font-black">
-                    Maintenance Configuration
-                </h3>
-
-                <div class="mt-5 space-y-5">
-
-                    <div>
-
-                        <label
-                            for="maintenance_title"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Maintenance Title
-
-                        </label>
-
-                        <input
-                            id="maintenance_title"
-                            name="maintenance_title"
-                            x-model="maintenance.title"
-                            type="text"
-                            placeholder="Website Sedang Dalam Pemeliharaan"
-                            class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/20">
-
-                    </div>
-
-                    <div>
-
-                        <label
-                            for="maintenance_message"
-                            class="block text-sm font-semibold text-gray-300">
-
-                            Maintenance Message
-
-                        </label>
-
-                        <textarea
-                            id="maintenance_message"
-                            name="maintenance_message"
-                            x-model="maintenance.message"
-                            rows="5"
-                            placeholder="Tambahkan informasi maintenance..."
-                            class="mt-3 w-full resize-none rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white placeholder:text-gray-500 transition focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/20">
-                        </textarea>
-
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-5 min-[440px]:grid-cols-2">
-
-                        <div>
-
-                            <label
-                                for="maintenance_start"
-                                class="block text-sm font-semibold text-gray-300">
-
-                                Start Time
-
-                            </label>
-
-                            <input
-                                id="maintenance_start"
-                                name="maintenance_start"
-                                x-model="maintenance.startTime"
-                                type="datetime-local"
-                                class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white transition focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/20">
-
-                        </div>
-
-                        <div>
-
-                            <label
-                                for="maintenance_end"
-                                class="block text-sm font-semibold text-gray-300">
-
-                                Estimated End Time
-
-                            </label>
-
-                            <input
-                                id="maintenance_end"
-                                name="maintenance_end"
-                                x-model="maintenance.endTime"
-                                type="datetime-local"
-                                class="mt-3 w-full rounded-2xl border border-white/10 bg-slate-950 px-5 py-4 text-sm text-white transition focus:border-red-500 focus:outline-none focus:ring-4 focus:ring-red-500/20">
-
-                        </div>
-
-                    </div>
-
-                    <button
-                        type="button"
-                        @click="maintenance.allowAdminAccess = !maintenance.allowAdminAccess"
-                        :class="maintenance.allowAdminAccess
-                            ? 'border-green-500/20 bg-green-500/10 text-green-300'
-                            : 'border-gray-500/20 bg-gray-500/10 text-gray-400'"
-                        class="flex w-full items-center justify-between rounded-2xl border px-5 py-4 text-sm font-bold transition">
-
-                        <span>
-                            🔐 Allow Admin Login During Maintenance
-                        </span>
-
-                        <span x-text="maintenance.allowAdminAccess ? 'ON' : 'OFF'"></span>
-
-                    </button>
-
-                </div>
-
-            </article>
-
-            {{-- Preview --}}
-            <article class="overflow-hidden rounded-3xl border border-red-500/20 bg-slate-950">
-
-                <div class="bg-linear-to-r from-red-950 via-violet-950 to-slate-950 p-5 sm:p-6">
-
-                    <p class="text-xs font-semibold uppercase tracking-widest text-red-300">
-                        Maintenance Preview
-                    </p>
-
-                    <div class="mt-12 text-center">
-
-                        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/20 text-3xl">
-                            🛠️
-                        </div>
-
-                        <h3
-                            x-text="maintenance.title || 'Website Sedang Dalam Pemeliharaan'"
-                            class="mt-5 wrap-break-word text-xl font-black">
-                        </h3>
-
-                        <p
-                            x-text="maintenance.message || 'Silakan kembali beberapa saat lagi.'"
-                            class="mt-3 text-sm leading-7 text-gray-400">
-                        </p>
-
-                        <div class="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
-
-                            <p class="text-xs text-gray-500">
-                                Estimated End Time
-                            </p>
-
-                            <p
-                                x-text="maintenance.endTime || 'Belum ditentukan'"
-                                class="mt-2 wrap-break-word text-sm font-black text-yellow-300">
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-        </div>
-
-        <article
-            x-show="maintenance.enabled"
-            x-cloak
-            class="mt-6 rounded-3xl border border-yellow-500/20 bg-yellow-500/10 p-4 sm:p-5">
-
-            <h3 class="font-black text-yellow-300">
-                ⚠ Website Akan Tidak Dapat Diakses Pelanggan
-            </h3>
-
-            <p class="mt-3 text-sm leading-relaxed text-gray-300">
-                Pastikan informasi maintenance sudah benar sebelum menyimpan pengaturan.
-            </p>
-
-        </article>
-
-        <button
-            type="button"
-            @click="saveMaintenanceSettings()"
-            class="mt-6 w-full rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-bold transition hover:bg-violet-700">
-
-            💾 Save Maintenance Settings
-
-        </button>
-
-    </article>
-
-</section>
-
+@push('scripts')
 <script>
-    function systemSettingsManager()
+    function systemSettingsPage(settings)
     {
         return {
-            activeTab:
-                'identity',
+            settings:
+                settings || {},
 
-            tabs: [
-                {
-                    id: 'identity',
-                    icon: '🏷️',
-                    label: 'Identity',
-                },
-                {
-                    id: 'support',
-                    icon: '💬',
-                    label: 'Support',
-                },
-                {
-                    id: 'seo',
-                    icon: '🔎',
-                    label: 'SEO',
-                },
-                {
-                    id: 'transactions',
-                    icon: '🧾',
-                    label: 'Transactions',
-                },
-                {
-                    id: 'access',
-                    icon: '👥',
-                    label: 'User Access',
-                },
-                {
-                    id: 'maintenance',
-                    icon: '🛠️',
-                    label: 'Maintenance',
-                },
-            ],
+            selected:
+                null,
 
-            defaultLogo:
-                'https://placehold.co/520x180/4c1d95/ffffff?text=TOPUPGAME',
+            detailOpen:
+                false,
 
-            defaultFavicon:
-                'https://placehold.co/96x96/7c3aed/ffffff?text=T',
-
-            defaultOgImage:
-                'https://placehold.co/1200x630/4c1d95/ffffff?text=TOPUPGAME',
-
-            identity: {
-                siteName:
-                    'TOPUPGAME',
-                tagline:
-                    'Top up game cepat, aman, dan murah.',
-                description:
-                    'Platform top up game online otomatis dengan berbagai pilihan game dan metode pembayaran.',
-                logoUrl:
-                    'https://placehold.co/520x180/4c1d95/ffffff?text=TOPUPGAME',
-                faviconUrl:
-                    'https://placehold.co/96x96/7c3aed/ffffff?text=T',
-            },
-
-            support: {
-                email:
-                    'support@topupgame.com',
-                whatsapp:
-                    '6281234567890',
-                hours:
-                    'Setiap hari, 09:00 - 22:00 WIB',
-                address:
-                    'Indonesia',
-            },
-
-            socialMedia: [
-                {
-                    id: 'instagram',
-                    icon: '📸',
-                    label: 'Instagram',
-                    placeholder:
-                        'https://instagram.com/topupgame',
-                    url:
-                        'https://instagram.com/topupgame',
-                },
-                {
-                    id: 'tiktok',
-                    icon: '🎵',
-                    label: 'TikTok',
-                    placeholder:
-                        'https://tiktok.com/@topupgame',
-                    url:
-                        'https://tiktok.com/@topupgame',
-                },
-                {
-                    id: 'youtube',
-                    icon: '▶️',
-                    label: 'YouTube',
-                    placeholder:
-                        'https://youtube.com/@topupgame',
-                    url:
-                        'https://youtube.com/@topupgame',
-                },
-                {
-                    id: 'discord',
-                    icon: '💬',
-                    label: 'Discord',
-                    placeholder:
-                        'https://discord.gg/example',
-                    url:
-                        '',
-                },
-            ],
-
-            seo: {
-                metaTitle:
-                    'TOPUPGAME - Top Up Game Cepat dan Aman',
-                metaDescription:
-                    'Top up game online cepat, aman, dan murah untuk Mobile Legends, Free Fire, Valorant, PUBG Mobile, dan game populer lainnya.',
-                keywords:
-                    'top up game, diamond mobile legends, free fire, valorant points, pubg mobile',
-                ogImage:
-                    'https://placehold.co/1200x630/4c1d95/ffffff?text=TOPUPGAME',
-            },
-
-            transactions: {
-                invoicePrefix:
-                    'TRX',
-                expiryMinutes:
-                    60,
-                minimumAmount:
-                    10000,
-                maximumAmount:
-                    5000000,
-                autoCancelExpired:
-                    true,
-                currency:
-                    'IDR',
-                currencySymbol:
-                    'Rp',
-                timezone:
-                    'Asia/Jakarta',
-            },
-
-            accessSettings: [
-                {
-                    id: 'user-registration',
-                    icon: '📝',
-                    title: 'User Registration',
-                    description:
-                        'Izinkan pelanggan membuat akun baru melalui halaman registrasi.',
-                    enabled:
-                        true,
-                },
-                {
-                    id: 'guest-checkout',
-                    icon: '🛒',
-                    title: 'Guest Checkout',
-                    description:
-                        'Izinkan pelanggan melakukan top up tanpa membuat akun.',
-                    enabled:
-                        true,
-                },
-                {
-                    id: 'email-verification',
-                    icon: '📧',
-                    title: 'Email Verification',
-                    description:
-                        'Minta pengguna melakukan verifikasi email setelah registrasi.',
-                    enabled:
-                        true,
-                },
-                {
-                    id: 'member-upgrade',
-                    icon: '⭐',
-                    title: 'Member Upgrade',
-                    description:
-                        'Izinkan pengguna mengajukan atau memperoleh upgrade membership.',
-                    enabled:
-                        true,
-                },
-                {
-                    id: 'transaction-history',
-                    icon: '🧾',
-                    title: 'User Transaction History',
-                    description:
-                        'Tampilkan riwayat transaksi pada dashboard pengguna.',
-                    enabled:
-                        true,
-                },
-                {
-                    id: 'public-transaction-check',
-                    icon: '🔍',
-                    title: 'Public Transaction Check',
-                    description:
-                        'Izinkan guest mengecek status transaksi menggunakan invoice ID.',
-                    enabled:
-                        true,
-                },
-            ],
-
-            membership: {
-                minimumTransactions:
-                    5,
-                minimumSpending:
-                    250000,
-                defaultDiscount:
-                    2,
-            },
-
-            maintenance: {
-                enabled:
-                    false,
-                title:
-                    'Website Sedang Dalam Pemeliharaan',
-                message:
-                    'Kami sedang melakukan peningkatan sistem untuk memberikan pengalaman yang lebih baik. Silakan kembali beberapa saat lagi.',
-                startTime:
-                    '',
-                endTime:
-                    '',
-                allowAdminAccess:
-                    true,
-            },
-
-            formatNumber(value)
+            openDetail(key)
             {
-                return new Intl.NumberFormat('id-ID')
-                    .format(Number(value) || 0);
-            },
+                this.selected =
+                    this.settings[key] || null;
 
-            formatCurrency(value)
-            {
-                const amount =
-                    Number(value) || 0;
-
-                const locale =
-                    this.transactions.currency === 'IDR'
-                        ? 'id-ID'
-                        : 'en-US';
-
-                try
-                {
-                    return new Intl.NumberFormat(
-                        locale,
-                        {
-                            style: 'currency',
-                            currency:
-                                this.transactions.currency,
-                            maximumFractionDigits:
-                                this.transactions.currency === 'IDR'
-                                    ? 0
-                                    : 2,
-                        }
-                    ).format(amount);
-                }
-                catch (error)
-                {
-                    return `${this.transactions.currencySymbol} ${this.formatNumber(amount)}`;
-                }
-            },
-
-            invoicePreview()
-            {
-                const prefix =
-                    this.transactions.invoicePrefix
-                        .trim()
-                        .toUpperCase() ||
-                    'TRX';
-
-                return `${prefix}20260528XXXX`;
-            },
-
-            validateIdentity()
-            {
-                if (
-                    this.identity.siteName.trim() === ''
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Website name wajib diisi.'
-                    );
-
-                    return false;
-                }
-
-                return true;
-            },
-
-            validateSupport()
-            {
-                if (
-                    this.support.email.trim() === ''
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Support email wajib diisi.'
-                    );
-
-                    return false;
-                }
-
-                return true;
-            },
-
-            validateSeo()
-            {
-                if (
-                    this.seo.metaTitle.trim() === '' ||
-                    this.seo.metaDescription.trim() === ''
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Meta title dan meta description wajib diisi.'
-                    );
-
-                    return false;
-                }
-
-                if (
-                    this.seo.metaTitle.length > 70
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Meta title maksimal 70 karakter.'
-                    );
-
-                    return false;
-                }
-
-                if (
-                    this.seo.metaDescription.length > 160
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Meta description maksimal 160 karakter.'
-                    );
-
-                    return false;
-                }
-
-                return true;
-            },
-
-            validateTransactions()
-            {
-                if (
-                    this.transactions.invoicePrefix
-                        .trim() === ''
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Invoice prefix wajib diisi.'
-                    );
-
-                    return false;
-                }
-
-                if (
-                    Number(
-                        this.transactions.expiryMinutes
-                    ) < 5 ||
-                    Number(
-                        this.transactions.expiryMinutes
-                    ) > 1440
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Transaction expiry harus berada antara 5 sampai 1440 menit.'
-                    );
-
-                    return false;
-                }
-
-                if (
-                    Number(
-                        this.transactions.minimumAmount
-                    ) < 0 ||
-                    Number(
-                        this.transactions.maximumAmount
-                    ) < 0
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Minimum dan maximum amount tidak boleh negatif.'
-                    );
-
-                    return false;
-                }
-
-                if (
-                    Number(
-                        this.transactions.minimumAmount
-                    ) >
-                    Number(
-                        this.transactions.maximumAmount
-                    )
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Minimum amount tidak boleh melebihi maximum amount.'
-                    );
-
-                    return false;
-                }
-
-                return true;
-            },
-
-            validateMembership()
-            {
-                if (
-                    Number(
-                        this.membership.minimumTransactions
-                    ) < 0 ||
-                    Number(
-                        this.membership.minimumSpending
-                    ) < 0
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Ketentuan membership tidak boleh bernilai negatif.'
-                    );
-
-                    return false;
-                }
-
-                if (
-                    Number(
-                        this.membership.defaultDiscount
-                    ) < 0 ||
-                    Number(
-                        this.membership.defaultDiscount
-                    ) > 100
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Member discount harus berada antara 0 sampai 100 persen.'
-                    );
-
-                    return false;
-                }
-
-                return true;
-            },
-
-            validateMaintenance()
-            {
-                if (!this.maintenance.enabled)
-                {
-                    return true;
-                }
-
-                if (
-                    this.maintenance.title.trim() === '' ||
-                    this.maintenance.message.trim() === ''
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Judul dan pesan maintenance wajib diisi.'
-                    );
-
-                    return false;
-                }
-
-                if (
-                    this.maintenance.startTime !== '' &&
-                    this.maintenance.endTime !== '' &&
-                    this.maintenance.startTime >
-                    this.maintenance.endTime
-                )
-                {
-                    showToast(
-                        'warning',
-                        'Waktu mulai maintenance tidak boleh melebihi waktu selesai.'
-                    );
-
-                    return false;
-                }
-
-                return true;
-            },
-
-            saveIdentitySettings()
-            {
-                if (!this.validateIdentity())
+                if (! this.selected)
                 {
                     return;
                 }
 
-                showToast(
-                    'success',
-                    'Website identity berhasil disimpan sebagai preview UI.'
-                );
+                this.detailOpen =
+                    true;
             },
 
-            saveSupportSettings()
+            closeModals()
             {
-                if (!this.validateSupport())
-                {
-                    return;
-                }
+                this.detailOpen =
+                    false;
 
-                showToast(
-                    'success',
-                    'Support dan social media berhasil disimpan sebagai preview UI.'
-                );
-            },
-
-            saveSeoSettings()
-            {
-                if (!this.validateSeo())
-                {
-                    return;
-                }
-
-                showToast(
-                    'success',
-                    'SEO settings berhasil disimpan sebagai preview UI.'
-                );
-            },
-
-            saveTransactionSettings()
-            {
-                if (!this.validateTransactions())
-                {
-                    return;
-                }
-
-                showToast(
-                    'success',
-                    'Transaction settings berhasil disimpan sebagai preview UI.'
-                );
-            },
-
-            saveAccessSettings()
-            {
-                if (!this.validateMembership())
-                {
-                    return;
-                }
-
-                showToast(
-                    'success',
-                    'User access settings berhasil disimpan sebagai preview UI.'
-                );
-            },
-
-            saveMaintenanceSettings()
-            {
-                if (!this.validateMaintenance())
-                {
-                    return;
-                }
-
-                showToast(
-                    'success',
-                    this.maintenance.enabled
-                        ? 'Maintenance mode berhasil diaktifkan sebagai preview UI.'
-                        : 'Maintenance mode berhasil dinonaktifkan sebagai preview UI.'
-                );
-            },
-
-            saveAllSettings()
-            {
-                if (
-                    !this.validateIdentity() ||
-                    !this.validateSupport() ||
-                    !this.validateSeo() ||
-                    !this.validateTransactions() ||
-                    !this.validateMembership() ||
-                    !this.validateMaintenance()
-                )
-                {
-                    return;
-                }
-
-                showToast(
-                    'success',
-                    'Seluruh system settings berhasil disimpan sebagai preview UI.'
-                );
-            },
-
-            resetSettings()
-            {
-                showToast(
-                    'info',
-                    'Reset preview hanya menampilkan notifikasi. Data asli akan direset setelah backend terhubung.'
-                );
+                this.selected =
+                    null;
             },
         };
     }
 </script>
+@endpush
 
 @endsection

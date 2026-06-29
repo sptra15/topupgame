@@ -279,20 +279,70 @@
                 Kelola katalog supplier dan petakan SKU supplier ke produk website. Sinkronisasi API Digiflazz akan ditambahkan setelah credential tersedia.
             </p>
 
+            @if (! empty($stats['last_synced_at'] ?? null))
+
+                <p class="mt-2 text-xs font-bold text-cyan-300">
+                    Last Digiflazz Sync:
+                    {{ $stats['last_synced_at']->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB
+                </p>
+
+            @endif
+
         </div>
 
-        @can('supplier-products.create')
+        <div class="flex flex-wrap gap-3">
 
-            <button
-                type="button"
-                @click="addOpen = true"
-                class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-black text-white transition hover:bg-violet-700">
+            @can('supplier-products.view')
 
-                ＋ Tambah Produk Supplier
+                @if (Route::has('admin.supplier-products.digiflazz.check-balance'))
 
-            </button>
+                    <form
+                        method="POST"
+                        action="{{ route('admin.supplier-products.digiflazz.check-balance') }}">
+                        @csrf
 
-        @endcan
+                        <button
+                            type="submit"
+                            class="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-3.5 text-sm font-black text-emerald-300 transition hover:bg-emerald-500/20">
+                            💰 Cek Saldo Digiflazz
+                        </button>
+
+                    </form>
+
+                @endif
+
+            @endcan
+
+            @can('supplier-products.create')
+
+                @if (Route::has('admin.supplier-products.digiflazz.sync'))
+
+                    <form
+                        method="POST"
+                        action="{{ route('admin.supplier-products.digiflazz.sync') }}"
+                        onsubmit="return confirm('Sync produk Digiflazz sekarang? Proses ini akan mengambil price list dan menyimpan ke database lokal.')">
+                        @csrf
+
+                        <button
+                            type="submit"
+                            class="rounded-2xl border border-cyan-500/20 bg-cyan-500/10 px-5 py-3.5 text-sm font-black text-cyan-300 transition hover:bg-cyan-500/20">
+                            🔄 Sync Digiflazz
+                        </button>
+
+                    </form>
+
+                @endif
+
+                <button
+                    type="button"
+                    @click="addOpen = true"
+                    class="rounded-2xl bg-violet-600 px-5 py-3.5 text-sm font-black text-white transition hover:bg-violet-700">
+                    ＋ Tambah Produk Supplier
+                </button>
+
+            @endcan
+
+        </div>
 
     </div>
 

@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\Payment;
 use App\Models\Transaction;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class MidtransNotificationService
 {
@@ -21,47 +23,44 @@ class MidtransNotificationService
     /**
      * Memproses webhook perubahan status pembayaran Midtrans.
      *
-     * Seluruh perubahan dilakukan secara atomik:
+     * Proteksi utama:
      *
-     * 1. validasi payload wajib
-     * 2. verifikasi signature SHA-512
-     * 3. kunci transaksi lokal
-     * 4. kunci payment record
-     * 5. verifikasi nominal pembayaran
-     * 6. cegah webhook duplikat diproses dua kali
-     * 7. petakan status Midtrans ke status lokal
-     * 8. cegah status final turun kembali menjadi pending
-     * 9. simpan metadata webhook tanpa signature_key
-     * 10. simpan timeline transaksi
+     * - signature diverifikasi
+     * - invoice dikunci lockForUpdate
+     * - payment dikunci lockForUpdate
+     * - nominal wajib cocok
+     * - webhook duplikat tidak membuat timeline ganda
+     * - status final tidak diturunkan menjadi pending
+     * - invoice expired tidak sembarangan menjadi paid
      *
      * @param array<string, mixed> $payload
      *
      * @throws AuthorizationException
      * @throws ValidationException
      */
-    public function process(
-        array $payload
-    ): Transaction {
-        $normalizedPayload = $this->normalizeRequiredPayload(
-            $payload
-        );
+    public function process(array $payload): Transaction
+    {
+        $normalizedPayload =
+            $this->normalizeRequiredPayload(
+                payload:
+                    $payload,
+            );
 
         $this->verifySignature(
             payload:
                 $normalizedPayload,
         );
 
-        return DB::transaction(
-            function () use (
-                $normalizedPayload
-            ): Transaction {
-                /**
-                 * Kunci invoice untuk mencegah dua webhook mengubah
-                 * transaksi yang sama secara bersamaan.
-                 *
-                 * @var Transaction|null $transaction
-                 */
-                $transaction = Transaction::query()
+        return DB::transaction(function () use ($normalizedPayload): Transaction {
+            /*
+            |--------------------------------------------------------------------------
+            | LOCK TRANSACTION
+            |--------------------------------------------------------------------------
+            */
+
+            /** @var Transaction|null $transaction */
+            $transaction =
+                Transaction::query()
                     ->where(
                         'invoice_code',
                         $normalizedPayload['order_id']
@@ -69,19 +68,22 @@ class MidtransNotificationService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $transaction instanceof Transaction) {
-                    throw ValidationException::withMessages([
-                        'order_id' =>
-                            'Invoice lokal tidak ditemukan.',
-                    ]);
-                }
+            if (! $transaction instanceof Transaction) {
+                throw ValidationException::withMessages([
+                    'order_id' =>
+                        'Invoice lokal tidak ditemukan.',
+                ]);
+            }
 
-                /**
-                 * Kunci payment record yang terkait dengan invoice.
-                 *
-                 * @var Payment|null $payment
-                 */
-                $payment = Payment::query()
+            /*
+            |--------------------------------------------------------------------------
+            | LOCK PAYMENT
+            |--------------------------------------------------------------------------
+            */
+
+            /** @var Payment|null $payment */
+            $payment =
+                Payment::query()
                     ->where(
                         'transaction_id',
                         $transaction->id
@@ -89,115 +91,156 @@ class MidtransNotificationService
                     ->lockForUpdate()
                     ->first();
 
-                if (! $payment instanceof Payment) {
-                    throw ValidationException::withMessages([
-                        'payment' =>
-                            'Payment record lokal tidak ditemukan.',
-                    ]);
-                }
+            if (! $payment instanceof Payment) {
+                throw ValidationException::withMessages([
+                    'payment' =>
+                        'Payment record lokal tidak ditemukan.',
+                ]);
+            }
 
-                /**
-                 * Wallet internal tidak boleh menerima webhook Midtrans.
-                 */
-                if (
-                    $payment->provider
-                    !==
-                    'midtrans'
-                ) {
-                    throw ValidationException::withMessages([
-                        'payment' =>
-                            'Payment record lokal bukan transaksi Midtrans.',
-                    ]);
-                }
+            if (
+                strtolower(
+                    trim(
+                        (string) $payment->provider
+                    )
+                )
+                !==
+                'midtrans'
+            ) {
+                throw ValidationException::withMessages([
+                    'payment' =>
+                        'Payment record lokal bukan transaksi Midtrans.',
+                ]);
+            }
 
-                /*
-                |--------------------------------------------------------------------------
-                | VERIFY PAYMENT AMOUNT
-                |--------------------------------------------------------------------------
-                */
+            /*
+            |--------------------------------------------------------------------------
+            | VERIFY AMOUNT
+            |--------------------------------------------------------------------------
+            */
 
-                $this->verifyGrossAmount(
+            $this->verifyGrossAmount(
+                payment:
+                    $payment,
+
+                grossAmount:
+                    $normalizedPayload['gross_amount'],
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | SAFE PAYLOAD + IDEMPOTENCY
+            |--------------------------------------------------------------------------
+            */
+
+            $safePayload =
+                $this->safePayload(
+                    payload:
+                        $normalizedPayload,
+                );
+
+            $notificationFingerprint =
+                $this->notificationFingerprint(
+                    safePayload:
+                        $safePayload,
+                );
+
+            $paymentMetadata =
+                $this->paymentMetadata(
                     payment:
                         $payment,
-
-                    grossAmount:
-                        $normalizedPayload['gross_amount'],
                 );
 
-                /*
-                |--------------------------------------------------------------------------
-                | IDEMPOTENCY PROTECTION
-                |--------------------------------------------------------------------------
-                |
-                | Midtrans dapat mengirim payload webhook yang sama lebih
-                | dari satu kali.
-                |
-                | Fingerprint digunakan agar payload identik tidak membuat:
-                |
-                | - update database berulang
-                | - timeline duplikat
-                | - pemrosesan pesanan ganda
-                |
-                */
+            if (
+                data_get(
+                    $paymentMetadata,
+                    'midtrans.last_notification_fingerprint'
+                )
+                ===
+                $notificationFingerprint
+            ) {
+                return $transaction->fresh([
+                    'game.category',
+                    'product',
+                    'paymentMethod',
+                    'payment',
+                    'logs',
+                ]);
+            }
 
-                $safePayload = $this->safePayload(
-                    $normalizedPayload
+            /*
+            |--------------------------------------------------------------------------
+            | OLD STATUS
+            |--------------------------------------------------------------------------
+            */
+
+            $oldPaymentStatus =
+                (string) $payment->status;
+
+            $oldTransactionStatus =
+                (string) $transaction->status;
+
+            /*
+            |--------------------------------------------------------------------------
+            | MIDTRANS STATUS → LOCAL CANDIDATE
+            |--------------------------------------------------------------------------
+            */
+
+            $candidatePaymentStatus =
+                $this->resolveCandidatePaymentStatus(
+                    transactionStatus:
+                        $normalizedPayload['transaction_status'],
+
+                    fraudStatus:
+                        $normalizedPayload['fraud_status'],
+
+                    currentPaymentStatus:
+                        $oldPaymentStatus,
                 );
 
-                $notificationFingerprint =
-                    $this->notificationFingerprint(
-                        $safePayload
-                    );
-
-                $paymentMetadata = $this->paymentMetadata(
-                    $payment
+            $paidAt =
+                $this->paidAtFromPayload(
+                    payload:
+                        $normalizedPayload,
                 );
 
-                if (
-                    data_get(
-                        $paymentMetadata,
-                        'midtrans.last_notification_fingerprint'
-                    )
-                    ===
-                    $notificationFingerprint
-                ) {
-                    return $transaction->fresh([
-                        'game.category',
-                        'product',
-                        'paymentMethod',
-                        'payment',
-                        'logs',
-                    ]);
-                }
+            /*
+            |--------------------------------------------------------------------------
+            | LATE PAID AFTER EXPIRED SAFETY
+            |--------------------------------------------------------------------------
+            |
+            | Jika Midtrans mengirim settlement/capture tetapi waktu bayar
+            | sudah melewati expires_at lokal, transaksi TIDAK langsung
+            | diproses sebagai paid.
+            |
+            | Alurnya:
+            |
+            | - Payment dicatat paid karena Midtrans menerima uang.
+            | - Transaction tetap expired agar top up tidak otomatis dikirim.
+            | - Metadata diberi manual_review_required.
+            | - Admin dapat cek manual untuk refund / proses manual.
+            |
+            */
 
-                /*
-                |--------------------------------------------------------------------------
-                | RESOLVE LOCAL STATUS
-                |--------------------------------------------------------------------------
-                */
+            $latePaidAfterExpired =
+                $this->isLatePaidAfterExpired(
+                    transaction:
+                        $transaction,
 
-                $oldPaymentStatus =
-                    (string) $payment->status;
+                    candidatePaymentStatus:
+                        $candidatePaymentStatus,
 
-                $oldTransactionStatus =
-                    (string) $transaction->status;
+                    paidAt:
+                        $paidAt,
+                );
 
-                $candidatePaymentStatus =
-                    $this->resolveCandidatePaymentStatus(
-                        transactionStatus:
-                            $normalizedPayload[
-                                'transaction_status'
-                            ],
+            if ($latePaidAfterExpired) {
+                $newPaymentStatus =
+                    Payment::STATUS_PAID;
 
-                        fraudStatus:
-                            $normalizedPayload[
-                                'fraud_status'
-                            ],
-
-                        currentPaymentStatus:
-                            $oldPaymentStatus,
-                    );
-
+                $newTransactionStatus =
+                    Transaction::STATUS_EXPIRED;
+            } else {
                 $newPaymentStatus =
                     $this->protectPaymentStatusFromRegression(
                         currentStatus:
@@ -209,199 +252,258 @@ class MidtransNotificationService
 
                 $newTransactionStatus =
                     $this->resolveTransactionStatus(
+                        transaction:
+                            $transaction,
+
                         currentStatus:
                             $oldTransactionStatus,
 
                         paymentStatus:
                             $newPaymentStatus,
+
+                        paidAt:
+                            $paidAt,
                     );
+            }
 
-                $now =
-                    now();
+            $now =
+                now();
 
-                /*
-                |--------------------------------------------------------------------------
-                | STORE SAFE NOTIFICATION METADATA
-                |--------------------------------------------------------------------------
-                |
-                | signature_key tidak disimpan ke database.
-                |
-                | Simpan maksimal 10 histori webhook terakhir pada metadata.
-                | Timeline utama tetap disimpan pada transaction_logs.
-                |
-                */
+            /*
+            |--------------------------------------------------------------------------
+            | UPDATE METADATA
+            |--------------------------------------------------------------------------
+            */
 
-                $notificationHistory =
-                    data_get(
-                        $paymentMetadata,
-                        'midtrans.notification_history',
-                        []
-                    );
-
-                if (! is_array($notificationHistory)) {
-                    $notificationHistory =
-                        [];
-                }
-
-                $notificationHistory =
-                    array_slice(
-                        $notificationHistory,
-                        -9
-                    );
-
-                $notificationHistory[] = [
-                    'fingerprint' =>
-                        $notificationFingerprint,
-
-                    'received_at' =>
-                        $now->toIso8601String(),
-
-                    'transaction_status' =>
-                        $normalizedPayload[
-                            'transaction_status'
-                        ],
-
-                    'payment_status_before' =>
-                        $oldPaymentStatus,
-
-                    'payment_status_after' =>
-                        $newPaymentStatus,
-                ];
-
-                data_set(
-                    $paymentMetadata,
-                    'midtrans.last_notification',
-                    $safePayload
-                );
-
-                data_set(
-                    $paymentMetadata,
-                    'midtrans.last_notification_at',
-                    $now->toIso8601String()
-                );
-
-                data_set(
-                    $paymentMetadata,
-                    'midtrans.last_notification_fingerprint',
-                    $notificationFingerprint
-                );
-
-                data_set(
+            $notificationHistory =
+                data_get(
                     $paymentMetadata,
                     'midtrans.notification_history',
-                    $notificationHistory
+                    []
                 );
 
-                /*
-                |--------------------------------------------------------------------------
-                | UPDATE PAYMENT RECORD
-                |--------------------------------------------------------------------------
-                */
+            if (! is_array($notificationHistory)) {
+                $notificationHistory =
+                    [];
+            }
 
-                $paymentPayload = [
-                    'provider_transaction_id' =>
-                        $normalizedPayload[
-                            'transaction_id'
-                        ]
-                        !==
-                        ''
-                            ? $normalizedPayload[
-                                'transaction_id'
-                            ]
-                            : $payment
-                                ->provider_transaction_id,
+            $notificationHistory =
+                array_slice(
+                    $notificationHistory,
+                    -9
+                );
 
-                    'status' =>
-                        $newPaymentStatus,
+            $notificationHistory[] = [
+                'fingerprint' =>
+                    $notificationFingerprint,
 
-                    'metadata_json' =>
-                        $paymentMetadata,
-                ];
+                'received_at' =>
+                    $now->toIso8601String(),
 
-                if (
-                    $newPaymentStatus
-                    ===
-                    Payment::STATUS_PAID
-                    &&
-                    $payment->paid_at
-                    ===
-                    null
-                ) {
-                    $paymentPayload[
-                        'paid_at'
-                    ] =
-                        $now;
-                }
+                'transaction_status' =>
+                    $normalizedPayload['transaction_status'],
 
-                if (
-                    $newPaymentStatus
-                    ===
-                    Payment::STATUS_EXPIRED
-                    &&
-                    $payment->expired_at
-                    ===
-                    null
-                ) {
-                    $paymentPayload[
-                        'expired_at'
-                    ] =
-                        $now;
-                }
+                'fraud_status' =>
+                    $normalizedPayload['fraud_status'] !== ''
+                        ? $normalizedPayload['fraud_status']
+                        : null,
 
-                $payment->forceFill(
+                'payment_status_before' =>
+                    $oldPaymentStatus,
+
+                'payment_status_after' =>
+                    $newPaymentStatus,
+
+                'transaction_status_before' =>
+                    $oldTransactionStatus,
+
+                'transaction_status_after' =>
+                    $newTransactionStatus,
+
+                'late_paid_after_expired' =>
+                    $latePaidAfterExpired,
+            ];
+
+            data_set(
+                $paymentMetadata,
+                'midtrans.last_notification',
+                $safePayload
+            );
+
+            data_set(
+                $paymentMetadata,
+                'midtrans.last_notification_at',
+                $now->toIso8601String()
+            );
+
+            data_set(
+                $paymentMetadata,
+                'midtrans.last_notification_fingerprint',
+                $notificationFingerprint
+            );
+
+            data_set(
+                $paymentMetadata,
+                'midtrans.notification_history',
+                $notificationHistory
+            );
+
+            if ($latePaidAfterExpired) {
+                data_set(
+                    $paymentMetadata,
+                    'midtrans.manual_review_required',
+                    true
+                );
+
+                data_set(
+                    $paymentMetadata,
+                    'midtrans.manual_review_reason',
+                    'Pembayaran Midtrans diterima setelah expires_at invoice lokal.'
+                );
+
+                data_set(
+                    $paymentMetadata,
+                    'midtrans.late_paid_after_expired',
+                    [
+                        'detected_at' =>
+                            $now->toIso8601String(),
+
+                        'local_expires_at' =>
+                            $transaction
+                                ->expires_at
+                                ?->toIso8601String(),
+
+                        'midtrans_paid_at' =>
+                            $paidAt
+                                ?->toIso8601String(),
+
+                        'old_transaction_status' =>
+                            $oldTransactionStatus,
+
+                        'new_transaction_status' =>
+                            $newTransactionStatus,
+
+                        'old_payment_status' =>
+                            $oldPaymentStatus,
+
+                        'new_payment_status' =>
+                            $newPaymentStatus,
+                    ]
+                );
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | UPDATE PAYMENT
+            |--------------------------------------------------------------------------
+            */
+
+            $paymentPayload = [
+                'provider_transaction_id' =>
+                    $normalizedPayload['transaction_id'] !== ''
+                        ? $normalizedPayload['transaction_id']
+                        : $payment->provider_transaction_id,
+
+                'status' =>
+                    $newPaymentStatus,
+
+                'metadata_json' =>
+                    $paymentMetadata,
+            ];
+
+            if (
+                $newPaymentStatus === Payment::STATUS_PAID
+                &&
+                $payment->paid_at === null
+            ) {
+                $paymentPayload['paid_at'] =
+                    $paidAt
+                    ??
+                    $now;
+            }
+
+            if (
+                $newPaymentStatus === Payment::STATUS_EXPIRED
+                &&
+                $payment->expired_at === null
+            ) {
+                $paymentPayload['expired_at'] =
+                    $now;
+            }
+
+            $payment
+                ->forceFill(
                     $paymentPayload
-                )->save();
+                )
+                ->save();
 
-                /*
-                |--------------------------------------------------------------------------
-                | UPDATE TOP UP TRANSACTION
-                |--------------------------------------------------------------------------
-                */
+            /*
+            |--------------------------------------------------------------------------
+            | UPDATE TRANSACTION
+            |--------------------------------------------------------------------------
+            */
 
-                $transactionPayload = [
-                    'status' =>
-                        $newTransactionStatus,
-                ];
+            $transactionPayload = [
+                'status' =>
+                    $newTransactionStatus,
+            ];
 
-                if (
-                    $newPaymentStatus
-                    ===
-                    Payment::STATUS_PAID
-                    &&
-                    $transaction->paid_at
-                    ===
-                    null
-                ) {
-                    $transactionPayload[
-                        'paid_at'
-                    ] =
-                        $now;
-                }
+            if (
+                in_array(
+                    $newTransactionStatus,
+                    [
+                        Transaction::STATUS_PAID,
+                        Transaction::STATUS_PROCESSING,
+                        Transaction::STATUS_SUCCESS,
+                    ],
+                    true
+                )
+                &&
+                $transaction->paid_at === null
+            ) {
+                $transactionPayload['paid_at'] =
+                    $paidAt
+                    ??
+                    $now;
+            }
 
-                $transaction->forceFill(
+            if (
+                $newTransactionStatus === Transaction::STATUS_SUCCESS
+                &&
+                $transaction->completed_at === null
+            ) {
+                $transactionPayload['completed_at'] =
+                    $now;
+            }
+
+            $transaction
+                ->forceFill(
                     $transactionPayload
-                )->save();
+                )
+                ->save();
 
-                /*
-                |--------------------------------------------------------------------------
-                | CREATE TRANSACTION TIMELINE
-                |--------------------------------------------------------------------------
-                */
+            /*
+            |--------------------------------------------------------------------------
+            | CREATE LOG
+            |--------------------------------------------------------------------------
+            */
 
-                $statusChanged =
-                    $oldPaymentStatus
-                    !==
-                    $newPaymentStatus
-                    ||
-                    $oldTransactionStatus
-                    !==
-                    $newTransactionStatus;
+            $statusChanged =
+                $oldPaymentStatus !== $newPaymentStatus
+                ||
+                $oldTransactionStatus !== $newTransactionStatus;
 
-                $transaction->logs()->create([
+            $transaction
+                ->logs()
+                ->create([
                     'event' =>
-                        $statusChanged
-                            ? 'midtrans_payment_status_updated'
-                            : 'midtrans_notification_received',
+                        $latePaidAfterExpired
+                            ? 'midtrans_late_paid_after_expired'
+                            : (
+                                $statusChanged
+                                    ? 'midtrans_payment_status_updated'
+                                    : 'midtrans_notification_received'
+                            ),
 
                     'from_status' =>
                         $oldTransactionStatus,
@@ -412,15 +514,16 @@ class MidtransNotificationService
                     'message' =>
                         $this->buildLogMessage(
                             transactionStatus:
-                                $normalizedPayload[
-                                    'transaction_status'
-                                ],
+                                $normalizedPayload['transaction_status'],
 
                             localTransactionStatus:
                                 $newTransactionStatus,
 
                             changed:
                                 $statusChanged,
+
+                            latePaidAfterExpired:
+                                $latePaidAfterExpired,
                         ),
 
                     'context_json' => [
@@ -431,41 +534,21 @@ class MidtransNotificationService
                             $notificationFingerprint,
 
                         'midtrans_transaction_id' =>
-                            $normalizedPayload[
-                                'transaction_id'
-                            ]
-                            !==
-                            ''
-                                ? $normalizedPayload[
-                                    'transaction_id'
-                                ]
+                            $normalizedPayload['transaction_id'] !== ''
+                                ? $normalizedPayload['transaction_id']
                                 : null,
 
                         'midtrans_transaction_status' =>
-                            $normalizedPayload[
-                                'transaction_status'
-                            ],
+                            $normalizedPayload['transaction_status'],
 
                         'fraud_status' =>
-                            $normalizedPayload[
-                                'fraud_status'
-                            ]
-                            !==
-                            ''
-                                ? $normalizedPayload[
-                                    'fraud_status'
-                                ]
+                            $normalizedPayload['fraud_status'] !== ''
+                                ? $normalizedPayload['fraud_status']
                                 : null,
 
                         'payment_type' =>
-                            $normalizedPayload[
-                                'payment_type'
-                            ]
-                            !==
-                            ''
-                                ? $normalizedPayload[
-                                    'payment_type'
-                                ]
+                            $normalizedPayload['payment_type'] !== ''
+                                ? $normalizedPayload['payment_type']
                                 : null,
 
                         'payment_status_before' =>
@@ -473,18 +556,38 @@ class MidtransNotificationService
 
                         'payment_status_after' =>
                             $newPaymentStatus,
+
+                        'transaction_status_before' =>
+                            $oldTransactionStatus,
+
+                        'transaction_status_after' =>
+                            $newTransactionStatus,
+
+                        'local_expires_at' =>
+                            $transaction
+                                ->expires_at
+                                ?->toIso8601String(),
+
+                        'midtrans_paid_at' =>
+                            $paidAt
+                                ?->toIso8601String(),
+
+                        'late_paid_after_expired' =>
+                            $latePaidAfterExpired,
+
+                        'manual_review_required' =>
+                            $latePaidAfterExpired,
                     ],
                 ]);
 
-                return $transaction->fresh([
-                    'game.category',
-                    'product',
-                    'paymentMethod',
-                    'payment',
-                    'logs',
-                ]);
-            }
-        );
+            return $transaction->fresh([
+                'game.category',
+                'product',
+                'paymentMethod',
+                'payment',
+                'logs',
+            ]);
+        });
     }
 
     /*
@@ -494,24 +597,19 @@ class MidtransNotificationService
     */
 
     /**
-     * Memastikan payload webhook memiliki field wajib.
-     *
      * @param array<string, mixed> $payload
      *
      * @return array<string, string>
      *
      * @throws ValidationException
      */
-    private function normalizeRequiredPayload(
-        array $payload
-    ): array {
+    private function normalizeRequiredPayload(array $payload): array
+    {
         $normalizedPayload = [
             'order_id' =>
                 trim(
                     (string) (
-                        $payload[
-                            'order_id'
-                        ]
+                        $payload['order_id']
                         ??
                         ''
                     )
@@ -520,9 +618,7 @@ class MidtransNotificationService
             'status_code' =>
                 trim(
                     (string) (
-                        $payload[
-                            'status_code'
-                        ]
+                        $payload['status_code']
                         ??
                         ''
                     )
@@ -531,9 +627,7 @@ class MidtransNotificationService
             'gross_amount' =>
                 trim(
                     (string) (
-                        $payload[
-                            'gross_amount'
-                        ]
+                        $payload['gross_amount']
                         ??
                         ''
                     )
@@ -542,9 +636,7 @@ class MidtransNotificationService
             'signature_key' =>
                 trim(
                     (string) (
-                        $payload[
-                            'signature_key'
-                        ]
+                        $payload['signature_key']
                         ??
                         ''
                     )
@@ -554,9 +646,7 @@ class MidtransNotificationService
                 strtolower(
                     trim(
                         (string) (
-                            $payload[
-                                'transaction_status'
-                            ]
+                            $payload['transaction_status']
                             ??
                             ''
                         )
@@ -566,9 +656,7 @@ class MidtransNotificationService
             'transaction_id' =>
                 trim(
                     (string) (
-                        $payload[
-                            'transaction_id'
-                        ]
+                        $payload['transaction_id']
                         ??
                         ''
                     )
@@ -578,9 +666,7 @@ class MidtransNotificationService
                 strtolower(
                     trim(
                         (string) (
-                            $payload[
-                                'payment_type'
-                            ]
+                            $payload['payment_type']
                             ??
                             ''
                         )
@@ -591,9 +677,7 @@ class MidtransNotificationService
                 strtolower(
                     trim(
                         (string) (
-                            $payload[
-                                'fraud_status'
-                            ]
+                            $payload['fraud_status']
                             ??
                             ''
                         )
@@ -604,9 +688,7 @@ class MidtransNotificationService
                 strtoupper(
                     trim(
                         (string) (
-                            $payload[
-                                'currency'
-                            ]
+                            $payload['currency']
                             ??
                             'IDR'
                         )
@@ -616,9 +698,7 @@ class MidtransNotificationService
             'transaction_time' =>
                 trim(
                     (string) (
-                        $payload[
-                            'transaction_time'
-                        ]
+                        $payload['transaction_time']
                         ??
                         ''
                     )
@@ -627,9 +707,7 @@ class MidtransNotificationService
             'settlement_time' =>
                 trim(
                     (string) (
-                        $payload[
-                            'settlement_time'
-                        ]
+                        $payload['settlement_time']
                         ??
                         ''
                     )
@@ -638,9 +716,7 @@ class MidtransNotificationService
             'expiry_time' =>
                 trim(
                     (string) (
-                        $payload[
-                            'expiry_time'
-                        ]
+                        $payload['expiry_time']
                         ??
                         ''
                     )
@@ -649,9 +725,7 @@ class MidtransNotificationService
             'status_message' =>
                 trim(
                     (string) (
-                        $payload[
-                            'status_message'
-                        ]
+                        $payload['status_message']
                         ??
                         ''
                     )
@@ -689,34 +763,22 @@ class MidtransNotificationService
         }
 
         if (
-            $normalizedPayload[
-                'gross_amount'
-            ]
-            !==
-            ''
+            $normalizedPayload['gross_amount'] !== ''
             &&
             ! is_numeric(
-                $normalizedPayload[
-                    'gross_amount'
-                ]
+                $normalizedPayload['gross_amount']
             )
         ) {
-            $errors[
-                'gross_amount'
-            ] =
+            $errors['gross_amount'] =
                 'Nominal webhook Midtrans tidak valid.';
         }
 
         if (
-            $normalizedPayload[
-                'currency'
-            ]
+            $normalizedPayload['currency']
             !==
             'IDR'
         ) {
-            $errors[
-                'currency'
-            ] =
+            $errors['currency'] =
                 'Currency webhook Midtrans harus menggunakan IDR.';
         }
 
@@ -736,53 +798,35 @@ class MidtransNotificationService
     */
 
     /**
-     * Memverifikasi signature webhook menggunakan Server Key terenkripsi
-     * dari panel super admin.
-     *
-     * Formula resmi:
-     *
-     * SHA512(order_id + status_code + gross_amount + ServerKey)
-     *
      * @param array<string, string> $payload
      *
      * @throws AuthorizationException
      */
-    private function verifySignature(
-        array $payload
-    ): void {
-        /**
-         * Webhook invoice lama tetap dapat diproses meskipun super admin
-         * menonaktifkan Midtrans sementara.
-         */
-        $integration = $this
-            ->apiIntegrationService
-            ->getMidtransForWebhook();
+    private function verifySignature(array $payload): void
+    {
+        $integration =
+            $this
+                ->apiIntegrationService
+                ->getMidtransForWebhook();
 
-        $serverKey = trim(
-            (string) $integration
-                ->midtransServerKey()
-        );
+        $serverKey =
+            trim(
+                (string) $integration->midtransServerKey()
+            );
 
-        $expectedSignature = hash(
-            'sha512',
-            $payload[
-                'order_id'
-            ]
-            .$payload[
-                'status_code'
-            ]
-            .$payload[
-                'gross_amount'
-            ]
-            .$serverKey
-        );
+        $expectedSignature =
+            hash(
+                'sha512',
+                $payload['order_id']
+                .$payload['status_code']
+                .$payload['gross_amount']
+                .$serverKey
+            );
 
         if (
             ! hash_equals(
                 $expectedSignature,
-                $payload[
-                    'signature_key'
-                ]
+                $payload['signature_key']
             )
         ) {
             throw new AuthorizationException(
@@ -792,28 +836,27 @@ class MidtransNotificationService
     }
 
     /**
-     * Memastikan nominal webhook sesuai total payment lokal.
-     *
      * @throws ValidationException
      */
     private function verifyGrossAmount(
         Payment $payment,
         string $grossAmount
     ): void {
-        $expectedAmount = number_format(
-            (float) $payment
-                ->total_amount,
-            2,
-            '.',
-            ''
-        );
+        $expectedAmount =
+            number_format(
+                (float) $payment->total_amount,
+                2,
+                '.',
+                ''
+            );
 
-        $receivedAmount = number_format(
-            (float) $grossAmount,
-            2,
-            '.',
-            ''
-        );
+        $receivedAmount =
+            number_format(
+                (float) $grossAmount,
+                2,
+                '.',
+                ''
+            );
 
         if (
             ! hash_equals(
@@ -834,25 +877,12 @@ class MidtransNotificationService
     |--------------------------------------------------------------------------
     */
 
-    /**
-     * Memetakan status Midtrans menjadi kandidat status Payment lokal.
-     */
     private function resolveCandidatePaymentStatus(
         string $transactionStatus,
         string $fraudStatus,
         string $currentPaymentStatus
     ): string {
-        /**
-         * Capture umumnya digunakan kartu kredit.
-         *
-         * Jangan langsung menganggap pembayaran aman jika fraud_status
-         * belum accept.
-         */
-        if (
-            $transactionStatus
-            ===
-            'capture'
-        ) {
+        if ($transactionStatus === 'capture') {
             return match ($fraudStatus) {
                 'accept' =>
                     Payment::STATUS_PAID,
@@ -860,10 +890,6 @@ class MidtransNotificationService
                 'deny' =>
                     Payment::STATUS_FAILED,
 
-                /**
-                 * challenge atau fraud_status kosong tetap menunggu
-                 * pemeriksaan lanjutan.
-                 */
                 default =>
                     Payment::STATUS_PENDING,
             };
@@ -891,56 +917,27 @@ class MidtransNotificationService
             'partial_refund' =>
                 Payment::STATUS_REFUNDED,
 
-            /**
-             * Status baru yang belum dikenali tidak boleh menurunkan
-             * status lokal secara tidak sengaja.
-             */
             default =>
                 $currentPaymentStatus,
         };
     }
 
-    /**
-     * Mencegah webhook terlambat menurunkan payment final menjadi pending.
-     */
     private function protectPaymentStatusFromRegression(
         string $currentStatus,
         string $candidateStatus
     ): string {
-        /**
-         * Refund adalah status akhir tertinggi.
-         */
         if (
-            $currentStatus
-            ===
-            Payment::STATUS_REFUNDED
+            $currentStatus === Payment::STATUS_REFUNDED
+            ||
+            $candidateStatus === Payment::STATUS_REFUNDED
         ) {
             return Payment::STATUS_REFUNDED;
         }
 
-        if (
-            $candidateStatus
-            ===
-            Payment::STATUS_REFUNDED
-        ) {
-            return Payment::STATUS_REFUNDED;
-        }
-
-        /**
-         * Payment yang sudah berhasil tidak boleh turun menjadi pending,
-         * failed, expired, atau cancelled akibat webhook terlambat.
-         */
-        if (
-            $currentStatus
-            ===
-            Payment::STATUS_PAID
-        ) {
+        if ($currentStatus === Payment::STATUS_PAID) {
             return Payment::STATUS_PAID;
         }
 
-        /**
-         * Status gagal final tidak dikembalikan menjadi pending.
-         */
         if (
             in_array(
                 $currentStatus,
@@ -952,9 +949,7 @@ class MidtransNotificationService
                 true
             )
             &&
-            $candidateStatus
-            ===
-            Payment::STATUS_PENDING
+            $candidateStatus === Payment::STATUS_PENDING
         ) {
             return $currentStatus;
         }
@@ -962,36 +957,20 @@ class MidtransNotificationService
         return $candidateStatus;
     }
 
-    /**
-     * Menentukan status Transaction berdasarkan Payment terbaru.
-     *
-     * Status fulfillment processing dan success tidak diturunkan kembali
-     * menjadi paid atau pending apabila webhook pembayaran terlambat masuk.
-     */
     private function resolveTransactionStatus(
+        Transaction $transaction,
         string $currentStatus,
-        string $paymentStatus
+        string $paymentStatus,
+        ?Carbon $paidAt
     ): string {
         if (
-            $currentStatus
-            ===
-            Transaction::STATUS_REFUNDED
+            $currentStatus === Transaction::STATUS_REFUNDED
+            ||
+            $paymentStatus === Payment::STATUS_REFUNDED
         ) {
             return Transaction::STATUS_REFUNDED;
         }
 
-        if (
-            $paymentStatus
-            ===
-            Payment::STATUS_REFUNDED
-        ) {
-            return Transaction::STATUS_REFUNDED;
-        }
-
-        /**
-         * Pesanan yang sedang diproses atau sudah berhasil dikirim tidak
-         * boleh kembali menjadi paid atau pending.
-         */
         if (
             in_array(
                 $currentStatus,
@@ -1005,14 +984,37 @@ class MidtransNotificationService
             return $currentStatus;
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | EXPIRED BUT PAID BEFORE DEADLINE
+        |--------------------------------------------------------------------------
+        |
+        | Jika scheduler sudah menandai expired, tetapi webhook datang
+        | terlambat dan paid_at Midtrans menunjukkan pembayaran terjadi
+        | sebelum expires_at, transaksi boleh kembali menjadi paid.
+        |
+        */
+
         if (
-            $currentStatus
-            ===
-            Transaction::STATUS_PAID
+            $currentStatus === Transaction::STATUS_EXPIRED
             &&
-            $paymentStatus
-            !==
-            Payment::STATUS_REFUNDED
+            $paymentStatus === Payment::STATUS_PAID
+            &&
+            $this->paidBeforeOrAtExpiry(
+                transaction:
+                    $transaction,
+
+                paidAt:
+                    $paidAt,
+            )
+        ) {
+            return Transaction::STATUS_PAID;
+        }
+
+        if (
+            $currentStatus === Transaction::STATUS_PAID
+            &&
+            $paymentStatus !== Payment::STATUS_REFUNDED
         ) {
             return Transaction::STATUS_PAID;
         }
@@ -1028,9 +1030,7 @@ class MidtransNotificationService
                 true
             )
             &&
-            $paymentStatus
-            ===
-            Payment::STATUS_PENDING
+            $paymentStatus === Payment::STATUS_PENDING
         ) {
             return $currentStatus;
         }
@@ -1058,135 +1058,166 @@ class MidtransNotificationService
 
     /*
     |--------------------------------------------------------------------------
+    | EXPIRED SAFETY
+    |--------------------------------------------------------------------------
+    */
+
+    private function isLatePaidAfterExpired(
+        Transaction $transaction,
+        string $candidatePaymentStatus,
+        ?Carbon $paidAt
+    ): bool {
+        if (
+            $candidatePaymentStatus
+            !==
+            Payment::STATUS_PAID
+        ) {
+            return false;
+        }
+
+        if (
+            $transaction->expires_at
+            ===
+            null
+        ) {
+            return false;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Jika paidAt tersedia, bandingkan dengan expires_at lokal.
+        |--------------------------------------------------------------------------
+        */
+
+        if ($paidAt instanceof Carbon) {
+            return $paidAt->greaterThan(
+                $transaction->expires_at
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Jika paidAt tidak tersedia dan invoice sudah expired,
+        | anggap butuh manual review agar aman.
+        |--------------------------------------------------------------------------
+        */
+
+        return $transaction->isExpired();
+    }
+
+    private function paidBeforeOrAtExpiry(
+        Transaction $transaction,
+        ?Carbon $paidAt
+    ): bool {
+        if (
+            ! $paidAt instanceof Carbon
+            ||
+            $transaction->expires_at === null
+        ) {
+            return false;
+        }
+
+        return $paidAt->lessThanOrEqualTo(
+            $transaction->expires_at
+        );
+    }
+
+    /**
+     * @param array<string, string> $payload
+     */
+    private function paidAtFromPayload(array $payload): ?Carbon
+    {
+        $paidAt =
+            $payload['settlement_time']
+            ?:
+            $payload['transaction_time']
+            ?:
+            '';
+
+        if ($paidAt === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse(
+                $paidAt
+            );
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | SAFE METADATA HELPERS
     |--------------------------------------------------------------------------
     */
 
     /**
-     * Payload aman untuk metadata database.
-     *
-     * signature_key sengaja tidak disimpan.
-     *
      * @param array<string, string> $payload
      *
      * @return array<string, string|null>
      */
-    private function safePayload(
-        array $payload
-    ): array {
+    private function safePayload(array $payload): array
+    {
         return [
             'order_id' =>
-                $payload[
-                    'order_id'
-                ],
+                $payload['order_id'],
 
             'transaction_id' =>
-                $payload[
-                    'transaction_id'
-                ]
-                !==
-                ''
-                    ? $payload[
-                        'transaction_id'
-                    ]
+                $payload['transaction_id'] !== ''
+                    ? $payload['transaction_id']
                     : null,
 
             'transaction_status' =>
-                $payload[
-                    'transaction_status'
-                ],
+                $payload['transaction_status'],
 
             'status_code' =>
-                $payload[
-                    'status_code'
-                ],
+                $payload['status_code'],
 
             'gross_amount' =>
-                $payload[
-                    'gross_amount'
-                ],
+                $payload['gross_amount'],
 
             'currency' =>
-                $payload[
-                    'currency'
-                ],
+                $payload['currency'],
 
             'payment_type' =>
-                $payload[
-                    'payment_type'
-                ]
-                !==
-                ''
-                    ? $payload[
-                        'payment_type'
-                    ]
+                $payload['payment_type'] !== ''
+                    ? $payload['payment_type']
                     : null,
 
             'fraud_status' =>
-                $payload[
-                    'fraud_status'
-                ]
-                !==
-                ''
-                    ? $payload[
-                        'fraud_status'
-                    ]
+                $payload['fraud_status'] !== ''
+                    ? $payload['fraud_status']
                     : null,
 
             'transaction_time' =>
-                $payload[
-                    'transaction_time'
-                ]
-                !==
-                ''
-                    ? $payload[
-                        'transaction_time'
-                    ]
+                $payload['transaction_time'] !== ''
+                    ? $payload['transaction_time']
                     : null,
 
             'settlement_time' =>
-                $payload[
-                    'settlement_time'
-                ]
-                !==
-                ''
-                    ? $payload[
-                        'settlement_time'
-                    ]
+                $payload['settlement_time'] !== ''
+                    ? $payload['settlement_time']
                     : null,
 
             'expiry_time' =>
-                $payload[
-                    'expiry_time'
-                ]
-                !==
-                ''
-                    ? $payload[
-                        'expiry_time'
-                    ]
+                $payload['expiry_time'] !== ''
+                    ? $payload['expiry_time']
                     : null,
 
             'status_message' =>
-                $payload[
-                    'status_message'
-                ]
-                !==
-                ''
-                    ? $payload[
-                        'status_message'
-                    ]
+                $payload['status_message'] !== ''
+                    ? $payload['status_message']
                     : null,
         ];
     }
 
     /**
-     * Fingerprint webhook untuk perlindungan idempotensi.
-     *
      * @param array<string, string|null> $safePayload
      */
-    private function notificationFingerprint(
-        array $safePayload
-    ): string {
+    private function notificationFingerprint(array $safePayload): string
+    {
         return hash(
             'sha256',
             (string) json_encode(
@@ -1201,19 +1232,14 @@ class MidtransNotificationService
     }
 
     /**
-     * Mengambil metadata Payment dengan aman.
-     *
      * @return array<string, mixed>
      */
-    private function paymentMetadata(
-        Payment $payment
-    ): array {
+    private function paymentMetadata(Payment $payment): array
+    {
         return is_array(
-            $payment
-                ->metadata_json
+            $payment->metadata_json
         )
-            ? $payment
-                ->metadata_json
+            ? $payment->metadata_json
             : [];
     }
 
@@ -1223,14 +1249,16 @@ class MidtransNotificationService
     |--------------------------------------------------------------------------
     */
 
-    /**
-     * Menyiapkan pesan timeline transaksi.
-     */
     private function buildLogMessage(
         string $transactionStatus,
         string $localTransactionStatus,
-        bool $changed
+        bool $changed,
+        bool $latePaidAfterExpired
     ): string {
+        if ($latePaidAfterExpired) {
+            return 'Pembayaran Midtrans diterima setelah invoice lokal kedaluwarsa. Transaksi tetap expired dan membutuhkan pengecekan manual/refund.';
+        }
+
         if (! $changed) {
             return 'Webhook Midtrans diterima tanpa perubahan status lokal.';
         }

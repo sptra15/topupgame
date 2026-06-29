@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\RedirectIfMaintenancePreviewEnabled;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -118,7 +119,10 @@ return Application::configure(
                  */
                 'active.account' =>
                     EnsureAccountIsActive::class,
-
+                    
+                'maintenance.preview' =>
+                    RedirectIfMaintenancePreviewEnabled::class,
+                    
                 /**
                  * Middleware Spatie Permission.
                  */
@@ -130,6 +134,7 @@ return Application::configure(
 
                 'role_or_permission' =>
                     RoleOrPermissionMiddleware::class,
+                
             ]);
         }
     )
